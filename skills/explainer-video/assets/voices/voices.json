@@ -1,6 +1,6 @@
 {
   "calm-male": {
-    "label": "沉稳男声（默认）",
+    "label": "沉稳男声",
     "file": "calm-male.wav",
     "prompt_text": "然后以较低的价格再次申报网签，市卫生局法监处相关负责人介绍，重点城市指数上涨两千点儿。",
     "f0_median_hz": 129.0,
@@ -46,7 +46,7 @@
     "instruct": "请用自然、亲切的语气讲解。"
   },
   "bright-female": {
-    "label": "元气女声",
+    "label": "元气女声（默认）",
     "file": "bright-female.wav",
     "prompt_text": "但以今日楼市的规模消费者的理性程度，三线城市签约十六点九万套，通过竞争降低承办费用和管理成本。",
     "f0_median_hz": 205.2,

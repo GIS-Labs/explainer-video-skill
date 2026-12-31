@@ -1,4 +1,4 @@
-<!-- create: slot 9.03s. cues: git branch 1.68s, 再写一个指针 4.42s, 一个文件都没复制 7.59s -->
+<!-- create: slot 8.009s. cues: git branch 0.96s, 再写一个指针 3.76s, 一个文件都没复制 6.56s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,7 +10,7 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#create-stage");
-    const DUR = 9.03;
+    const DUR = 8.009;
     const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
       lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
       commits: [
@@ -26,10 +26,10 @@
     code.el.style.opacity = 0;
     const zero = K.callout(stage, { x: 180, y: 200, w: 440, center: true, icon: "check", text: "复制的文件：*0* 个", tone: "good" });
     K.T.rise(tl, code.el, 0.5);
-    code.type(tl, 0, 1.58, 16);
-    G.branch(tl, "feature", 4.32);
-    G.highlightRef(tl, "feature", 4.82);
-    K.T.pop(tl, zero, 6.99);
+    code.type(tl, 0, 0.86, 16);
+    G.branch(tl, "feature", 3.66);
+    G.highlightRef(tl, "feature", 4.16);
+    K.T.pop(tl, zero, 5.96);
 
     K.enter(tl, stage, "zoom", 0);
     K.exit(tl, stage, "push", DUR);

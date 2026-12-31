@@ -1,4 +1,4 @@
-<!-- move: slot 7.704s. cues: 新提交 2.24s, 往前走一步 4.66s, 原地不动 6.86s -->
+<!-- move: slot 7.729s. cues: 新提交 2.74s, 往前走一步 4.8s, 原地不动 6.74s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,7 +10,7 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#move-stage");
-    const DUR = 7.704;
+    const DUR = 7.729;
     const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
       lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
       commits: [
@@ -24,10 +24,10 @@
     G.ref("feature", "c3", { visible: true });
     G.head("feature", { visible: true });
     const still = K.callout(stage, { x: 150, y: 40, w: 500, center: true, icon: "eye", text: "main：*原地不动*", tone: "blue" });
-    G.commit(tl, "c4", 2.14);
-    G.move(tl, "feature", "c4", 4.56);
-    G.highlightRef(tl, "main", 6.76);
-    K.T.rise(tl, still, 6.16);
+    G.commit(tl, "c4", 2.64);
+    G.move(tl, "feature", "c4", 4.7);
+    G.highlightRef(tl, "main", 6.64);
+    K.T.rise(tl, still, 6.04);
 
     K.enter(tl, stage, "left", 0);
     K.exit(tl, stage, "zoom", DUR);

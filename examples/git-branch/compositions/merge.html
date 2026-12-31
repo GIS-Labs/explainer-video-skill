@@ -1,4 +1,4 @@
-<!-- merge: slot 9.107s. cues: 合并回 main 0.52s, 挪到 feature 5.4s, 快进合并 7.73s -->
+<!-- merge: slot 7.065s. cues: 合并回 main 0.52s, 挪到 feature 4.16s, 快进合并 5.84s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,7 +10,7 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#merge-stage");
-    const DUR = 9.107;
+    const DUR = 7.065;
     const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
       lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
       commits: [
@@ -32,9 +32,9 @@
     G.checkout(tl, "main", 1.1199999999999999);
     code.type(tl, 1, 2.02, 20);
     code.show(tl, 2, 3.2199999999999998);
-    K.T.out(tl, code.el, 4.95);
-    G.move(tl, "main", "c4", 5.3);
-    K.T.rise(tl, ff, 6.93);
+    K.T.out(tl, code.el, 3.7099999999999995);
+    G.move(tl, "main", "c4", 4.06);
+    K.T.rise(tl, ff, 5.04);
 
     K.enter(tl, stage, "zoom", 0);
     K.exit(tl, stage, "zoom", DUR);

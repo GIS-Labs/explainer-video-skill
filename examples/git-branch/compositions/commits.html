@@ -1,4 +1,4 @@
-<!-- commits: slot 9.672s. cues: 快照 4.67s, 上一张 5.91s, 一条链 8.88s -->
+<!-- commits: slot 9.749s. cues: 快照 4.34s, 上一张 5.8s, 一条链 8.84s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,7 +10,7 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#commits-stage");
-    const DUR = 9.672;
+    const DUR = 9.749;
     const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
       lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
       commits: [
@@ -22,12 +22,12 @@
     const snap = K.card(stage, { x: 40, y: 40, w: 560, title: "快照 · C1", icon: "file", sub: "index.js · README.md · app.css" });
     const hist = K.callout(stage, { x: 130, y: 170, w: 540, center: true, icon: "commit", text: "一条链 = *提交历史*", tone: "blue" });
     G.commit(tl, "c1", 0.5);
-    K.T.rise(tl, snap, 4.57);
-    G.commit(tl, "c2", 5.81);
-    G.commit(tl, "c3", 6.91);
-    K.T.out(tl, snap, 8.03);
-    K.T.rise(tl, hist, 8.28);
-    ["c1", "c2", "c3"].forEach((id, i) => G.highlight(tl, id, 8.979999999999999 + i * 0.15, "rgba(79,140,255,0.55)"));
+    K.T.rise(tl, snap, 4.24);
+    G.commit(tl, "c2", 5.7);
+    G.commit(tl, "c3", 6.800000000000001);
+    K.T.out(tl, snap, 7.99);
+    K.T.rise(tl, hist, 8.24);
+    ["c1", "c2", "c3"].forEach((id, i) => G.highlight(tl, id, 8.94 + i * 0.15, "rgba(79,140,255,0.55)"));
 
     K.enter(tl, stage, "push", 0);
     K.exit(tl, stage, "left", DUR);

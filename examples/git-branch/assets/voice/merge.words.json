@@ -1,223 +1,177 @@
 {
- "sentences": [
-  {
-   "text": "最后合并回 main。",
-   "start": 0.0,
-   "end": 1.196,
-   "match": 0.67
-  },
-  {
-   "text": "main 这边没有新提交，所以 Git 直接把 main 挪到 feature 那儿。",
-   "start": 1.496,
-   "end": 6.151,
-   "match": 0.82
-  },
-  {
-   "text": "这就叫，快进合并。",
-   "start": 6.451,
-   "end": 8.657,
-   "match": 1.0
-  }
- ],
+ "match": 0.99,
+ "duration": 6.615,
  "words": [
   {
    "text": "最",
    "start": 0.0,
-   "end": 0.2,
-   "sentence": 0
+   "end": 0.3
   },
   {
    "text": "后",
-   "start": 0.2,
-   "end": 0.42,
-   "sentence": 0
+   "start": 0.3,
+   "end": 0.42
   },
   {
    "text": "合",
    "start": 0.42,
-   "end": 0.56,
-   "sentence": 0
+   "end": 0.58
   },
   {
    "text": "并",
-   "start": 0.56,
-   "end": 0.72,
-   "sentence": 0
+   "start": 0.58,
+   "end": 0.66
   },
   {
    "text": "回",
-   "start": 0.72,
-   "end": 0.88,
-   "sentence": 0
-  },
-  {
-   "text": "眉。",
-   "start": 0.88,
-   "end": 1.06,
-   "sentence": 0
+   "start": 0.66,
+   "end": 0.86
   },
   {
    "text": "M",
-   "start": 1.496,
-   "end": 1.716,
-   "sentence": 1
+   "start": 0.86,
+   "end": 0.98
+  },
+  {
+   "text": "ain,",
+   "start": 0.98,
+   "end": 1.28
+  },
+  {
+   "text": "M",
+   "start": 1.48,
+   "end": 1.56
   },
   {
    "text": "ain",
-   "start": 1.716,
-   "end": 1.816,
-   "sentence": 1
+   "start": 1.56,
+   "end": 1.64
   },
   {
    "text": "这",
-   "start": 1.816,
-   "end": 1.976,
-   "sentence": 1
+   "start": 1.64,
+   "end": 1.76
   },
   {
    "text": "边",
-   "start": 1.976,
-   "end": 2.116,
-   "sentence": 1
+   "start": 1.76,
+   "end": 1.86
   },
   {
    "text": "没有",
-   "start": 2.116,
-   "end": 2.336,
-   "sentence": 1
+   "start": 1.86,
+   "end": 2.08
   },
   {
    "text": "新",
-   "start": 2.336,
-   "end": 2.516,
-   "sentence": 1
+   "start": 2.08,
+   "end": 2.26
   },
   {
    "text": "提",
-   "start": 2.516,
-   "end": 2.696,
-   "sentence": 1
+   "start": 2.26,
+   "end": 2.44
   },
   {
    "text": "交,",
-   "start": 2.696,
-   "end": 3.236,
-   "sentence": 1
+   "start": 2.44,
+   "end": 2.72
   },
   {
    "text": "所以",
-   "start": 3.976,
-   "end": 4.056,
-   "sentence": 1
+   "start": 3.06,
+   "end": 3.12
   },
   {
    "text": "G",
-   "start": 4.056,
-   "end": 4.276,
-   "sentence": 1
+   "start": 3.12,
+   "end": 3.28
   },
   {
-   "text": "ate",
-   "start": 4.276,
-   "end": 4.496,
-   "sentence": 1
+   "text": "it",
+   "start": 3.28,
+   "end": 3.42
   },
   {
    "text": "直接",
-   "start": 4.496,
-   "end": 4.796,
-   "sentence": 1
+   "start": 3.42,
+   "end": 3.7
   },
   {
    "text": "把",
-   "start": 4.796,
-   "end": 4.976,
-   "sentence": 1
+   "start": 3.7,
+   "end": 3.84
   },
   {
    "text": "M",
-   "start": 4.976,
-   "end": 5.136,
-   "sentence": 1
+   "start": 3.84,
+   "end": 4.0
   },
   {
    "text": "ain",
-   "start": 5.136,
-   "end": 5.296,
-   "sentence": 1
+   "start": 4.0,
+   "end": 4.06
   },
   {
    "text": "挪",
-   "start": 5.296,
-   "end": 5.496,
-   "sentence": 1
+   "start": 4.06,
+   "end": 4.22
   },
   {
    "text": "到",
-   "start": 5.496,
-   "end": 5.656,
-   "sentence": 1
+   "start": 4.22,
+   "end": 4.38
   },
   {
-   "text": "F",
-   "start": 5.656,
-   "end": 5.796,
-   "sentence": 1
+   "text": "Fe",
+   "start": 4.38,
+   "end": 4.54
   },
   {
-   "text": "itch",
-   "start": 5.796,
-   "end": 5.896,
-   "sentence": 1
+   "text": "ature",
+   "start": 4.54,
+   "end": 4.7
   },
   {
-   "text": "那。",
-   "start": 5.896,
-   "end": 6.016,
-   "sentence": 1
+   "text": "那,",
+   "start": 4.7,
+   "end": 4.86
   },
   {
    "text": "这",
-   "start": 6.451,
-   "end": 6.811,
-   "sentence": 2
+   "start": 5.2,
+   "end": 5.36
   },
   {
    "text": "就",
-   "start": 6.811,
-   "end": 6.951,
-   "sentence": 2
+   "start": 5.36,
+   "end": 5.48
   },
   {
    "text": "叫",
-   "start": 6.951,
-   "end": 7.631,
-   "sentence": 2
+   "start": 5.48,
+   "end": 5.74
   },
   {
    "text": "快",
-   "start": 7.631,
-   "end": 7.991,
-   "sentence": 2
+   "start": 5.74,
+   "end": 6.0
   },
   {
    "text": "进",
-   "start": 7.991,
-   "end": 8.231,
-   "sentence": 2
+   "start": 6.0,
+   "end": 6.18
   },
   {
    "text": "合",
-   "start": 8.231,
-   "end": 8.471,
-   "sentence": 2
+   "start": 6.18,
+   "end": 6.36
   },
   {
    "text": "并。",
-   "start": 8.471,
-   "end": 8.631,
-   "sentence": 2
+   "start": 6.36,
+   "end": 6.56
   }
  ],
- "key": "2cbcfab963cb"
+ "key": "a3a688c8ca61"
 }

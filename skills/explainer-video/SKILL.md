@@ -35,6 +35,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 `EV voice <dir>`：
 
+- 默认：CosyVoice3 + 音色 `bright-female`（元气女声，盲听选定）。
 - 本地引擎（CosyVoice / IndexTTS-2.5）：每个场景的旁白**整段**送进模型，由模型自己断句和停顿；不逐句拼接，也不事后变速（语速就是模型和参考音本身的语速，想快就换语速快的参考音）。合成后用 Whisper 听一遍：和原文差太多就整段重合成；逐字时间由 Whisper + 原文对齐得到。
 - 语气：CosyVoice 年轻女声预设只带一句温和的指令“请用自然、亲切的语气讲解。”；IndexTTS 情绪向量只给一点“开心”（0.15），其余为 0。不要加“活泼”“带笑意”这类强指令，听着假。
 - 音色预设在 `assets/voices/voices.json`（7 个，来自 AISHELL-3，Apache-2.0）：`calm-male` 沉稳男声、`tech-male` 讲解男声、`young-male` 年轻男声、`warm-female` 温和女声，以及年轻女声 `soft-female` 温柔、`bright-female` 元气、`sweet-female` 甜美。`EV voices --engine <cosyvoice|indextts> --out <dir>` 用同一段旁白给每个预设出一段试听，让用户挑。

@@ -4,8 +4,8 @@
   "audience": "会用 git 命令、但没想过分支是什么的开发者",
   "one_idea": "分支就是指针，提交才是历史",
   "voice": {
-    "engine": "auto",
-    "preset": "calm-male",
+    "engine": "cosyvoice",
+    "preset": "bright-female",
     "edge": {
       "name": "zh-CN-XiaoxiaoNeural",
       "rate": "+12%"

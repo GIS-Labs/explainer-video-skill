@@ -62,17 +62,18 @@ CosyVoice 是“照着一段参考录音说话”（零样本克隆），所以�
 
 | 预设 | 音色 | 基频中位数 | 来源 |
 | --- | --- | --- | --- |
-| `calm-male`（默认） | 沉稳男声 | 129 Hz | AISHELL-3 说话人 SSB0434 |
+| `calm-male` | 沉稳男声 | 129 Hz | AISHELL-3 说话人 SSB0434 |
 | `tech-male` | 讲解男声 | 132 Hz | AISHELL-3 说话人 SSB0609 |
 | `young-male` | 年轻男声 | 146 Hz | AISHELL-3 说话人 SSB0629 |
 | `warm-female` | 温和女声（中低音） | 183 Hz | AISHELL-3 说话人 SSB0341 |
 | `soft-female` | 温柔女声（年轻） | 210 Hz / 227 Hz* | AISHELL-3 说话人 SSB0482 |
-| `bright-female` | 元气女声（年轻） | 212 Hz / 213 Hz* | AISHELL-3 说话人 SSB0786 |
+| `bright-female`（默认） | 元气女声（年轻） | 212 Hz / 213 Hz* | AISHELL-3 说话人 SSB0786 |
 | `sweet-female` | 甜美女声（年轻） | 219 Hz / 210 Hz* | AISHELL-3 说话人 SSB0700 |
 
 \* 年轻女声的基频是合成后实测值，前一个是 CosyVoice（带一句温和指令“请用自然、亲切的语气讲解。”），后一个是 IndexTTS-2.5（情绪向量只给 0.15 的“开心”）。
 
 - 出处：[AISHELL-3](https://www.openslr.org/93/)（希尔贝壳，218 人中文普通话朗读语料，录音棚录制），Hugging Face 镜像 https://huggingface.co/datasets/AISHELL/AISHELL-3 ，许可 **Apache License 2.0**，允许使用、修改和再分发。每段由同一说话人的 2–3 句原始录音拼接，去掉首尾静音、响度归一；具体文件名和原文写在 `voices.json` 里。
+- 默认引擎 CosyVoice3 + 默认音色 `bright-female`，是在 6 段盲听（CosyVoice3 / IndexTTS-2.5 × 3 个年轻女声）里选出来的；合成时只带一句指令“请用自然、亲切的语气讲解。”。
 - CosyVoice 官方示例里的提示音（`zero_shot_prompt.wav`）基频约 261 Hz，是高音女声，听感偏尖，所以不再作为默认音色。
 - 试听：`python skills/explainer-video/scripts/ev.py voices --engine cosyvoice|indextts --out auditions [--presets a,b] [--instruct "…"]`，同一段约 16 秒、4 句的旁白整段合成，每个预设出一段 MP3，并打印语速。
 - 换音色：`script.json` 里写 `"voice": {"preset": "tech-male"}`（两个引擎通用）；用自己的录音就在对应引擎下写 `prompt_wav`（CosyVoice 还要 `prompt_text`），录音的许可要允许这样使用。

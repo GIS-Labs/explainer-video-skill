@@ -1,4 +1,4 @@
-<!-- pointer: slot 14.357s. cues: 指针 3.33s, 小文本文件 8.88s, 四十一个字节 12.34s -->
+<!-- pointer: slot 11.304s. cues: 指针 2.34s, 小文本文件 6.88s, 四十一个字节 9.9s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,7 +10,7 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#pointer-stage");
-    const DUR = 14.357;
+    const DUR = 11.304;
     const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
       lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
       commits: [
@@ -25,12 +25,12 @@
     code.el.style.fontSize = "30px";
     code.el.style.opacity = 0;
     const size = K.callout(stage, { x: 240, y: 230, w: 320, center: true, icon: "file", text: "*41* 字节" });
-    G.branch(tl, "main", 3.23);
-    G.highlightRef(tl, "main", 3.73);
-    K.T.rise(tl, code.el, 7.18);
-    code.type(tl, 0, 7.4799999999999995, 22);
-    code.show(tl, 1, 8.979999999999999);
-    K.T.pop(tl, size, 12.24);
+    G.branch(tl, "main", 2.24);
+    G.highlightRef(tl, "main", 2.74);
+    K.T.rise(tl, code.el, 5.18);
+    code.type(tl, 0, 5.48, 22);
+    code.show(tl, 1, 6.98);
+    K.T.pop(tl, size, 9.8);
 
     K.enter(tl, stage, "left", 0);
     K.exit(tl, stage, "zoom", DUR);

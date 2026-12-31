@@ -2,143 +2,143 @@
   "width": 1080,
   "height": 1920,
   "fps": 30,
-  "duration": 73.525,
+  "duration": 68.381,
   "voice": {
     "engine": "cosyvoice",
     "model": "C:\\Users\\zhou\\.cache\\explainer-video\\cosyvoice\\pretrained_models\\Fun-CosyVoice3-0.5B",
-    "speed": 1.25,
-    "preset": "calm-male",
-    "prompt_wav": "C:\\Users\\zhou\\multica_workspaces_desktop-localhost-18090\\general-too-a0c83f3599e3\\gt-215-30a0b6fd6bae\\workdir\\explainer-video-skill\\skills\\explainer-video\\assets\\voices\\calm-male.wav",
-    "prompt_text": "然后以较低的价格再次申报网签，市卫生局法监处相关负责人介绍，重点城市指数上涨两千点儿。",
-    "instruct": "",
-    "whisper_model": "medium"
+    "preset": "bright-female",
+    "prompt_wav": "C:\\Users\\zhou\\multica_workspaces_desktop-localhost-18090\\general-too-a0c83f3599e3\\gt-215-30a0b6fd6bae\\workdir\\explainer-video-skill\\skills\\explainer-video\\assets\\voices\\bright-female.wav",
+    "whisper_model": "medium",
+    "speed": 1.0,
+    "prompt_text": "但以今日楼市的规模消费者的理性程度，三线城市签约十六点九万套，通过竞争降低承办费用和管理成本。",
+    "instruct": "请用自然、亲切的语气讲解。"
   },
   "scenes": [
     {
       "id": "hook",
       "start": 0.0,
-      "duration": 7.511,
+      "duration": 8.005,
       "voice": {
         "src": "assets/voice/hook.wav",
         "start": 0.35,
-        "duration": 6.811,
+        "duration": 7.305,
         "local_start": 0.35
       },
       "cues": {
-        "一秒都不用": 3.37,
-        "压根": 5.67
+        "一秒都不用": 3.81,
+        "压根": 6.11
       }
     },
     {
       "id": "commits",
-      "start": 7.511,
-      "duration": 9.672,
+      "start": 8.005,
+      "duration": 9.749,
       "voice": {
         "src": "assets/voice/commits.wav",
-        "start": 7.611,
-        "duration": 9.222,
+        "start": 8.105,
+        "duration": 9.299,
         "local_start": 0.1
       },
       "cues": {
-        "快照": 4.67,
-        "上一张": 5.91,
-        "一条链": 8.88
+        "快照": 4.34,
+        "上一张": 5.8,
+        "一条链": 8.84
       }
     },
     {
       "id": "pointer",
-      "start": 17.183,
-      "duration": 14.357,
+      "start": 17.754,
+      "duration": 11.304,
       "voice": {
         "src": "assets/voice/pointer.wav",
-        "start": 17.283,
-        "duration": 13.907,
+        "start": 17.854,
+        "duration": 10.854,
         "local_start": 0.1
       },
       "cues": {
-        "指针": 3.33,
-        "小文本文件": 8.88,
-        "四十一个字节": 12.34
+        "指针": 2.34,
+        "小文本文件": 6.88,
+        "四十一个字节": 9.9
       }
     },
     {
       "id": "create",
-      "start": 31.54,
-      "duration": 9.03,
+      "start": 29.058,
+      "duration": 8.009,
       "voice": {
         "src": "assets/voice/create.wav",
-        "start": 31.64,
-        "duration": 8.58,
+        "start": 29.158,
+        "duration": 7.559,
         "local_start": 0.1
       },
       "cues": {
-        "git branch": 1.68,
-        "再写一个指针": 4.42,
-        "一个文件都没复制": 7.59
+        "git branch": 0.96,
+        "再写一个指针": 3.76,
+        "一个文件都没复制": 6.56
       }
     },
     {
       "id": "head",
-      "start": 40.571,
-      "duration": 10.217,
+      "start": 37.067,
+      "duration": 10.43,
       "voice": {
         "src": "assets/voice/head.wav",
-        "start": 40.671,
-        "duration": 9.767,
+        "start": 37.167,
+        "duration": 9.98,
         "local_start": 0.1
       },
       "cues": {
-        "HEAD": 3.6,
-        "指的是分支": 5.94,
-        "切换分支": 7.44,
-        "挪过去": 9.42
+        "HEAD": 3.52,
+        "指的是分支": 5.78,
+        "切换分支": 7.16,
+        "挪过去": 9.4
       }
     },
     {
       "id": "move",
-      "start": 50.787,
-      "duration": 7.704,
+      "start": 47.498,
+      "duration": 7.729,
       "voice": {
         "src": "assets/voice/move.wav",
-        "start": 50.887,
-        "duration": 7.254,
+        "start": 47.598,
+        "duration": 7.279,
         "local_start": 0.1
       },
       "cues": {
-        "新提交": 2.24,
-        "往前走一步": 4.66,
-        "原地不动": 6.86
+        "新提交": 2.74,
+        "往前走一步": 4.8,
+        "原地不动": 6.74
       }
     },
     {
       "id": "merge",
-      "start": 58.491,
-      "duration": 9.107,
+      "start": 55.227,
+      "duration": 7.065,
       "voice": {
         "src": "assets/voice/merge.wav",
-        "start": 58.591,
-        "duration": 8.657,
+        "start": 55.327,
+        "duration": 6.615,
         "local_start": 0.1
       },
       "cues": {
         "合并回 main": 0.52,
-        "挪到 feature": 5.4,
-        "快进合并": 7.73
+        "挪到 feature": 4.16,
+        "快进合并": 5.84
       }
     },
     {
       "id": "outro",
-      "start": 67.598,
-      "duration": 5.927,
+      "start": 62.292,
+      "duration": 6.089,
       "voice": {
         "src": "assets/voice/outro.wav",
-        "start": 67.698,
-        "duration": 4.227,
+        "start": 62.392,
+        "duration": 4.389,
         "local_start": 0.1
       },
       "cues": {
-        "分支就是指针": 0.96,
-        "提交才是历史": 2.78
+        "分支就是指针": 1.6,
+        "提交才是历史": 3.28
       }
     }
   ],
@@ -147,307 +147,307 @@
       "scene": "hook",
       "text": "你有没有想过",
       "start": 0.3,
-      "end": 1.7
+      "end": 2.0
     },
     {
       "scene": "hook",
       "text": "新建一个 Git 分支",
-      "start": 1.7,
-      "end": 3.12
+      "start": 2.0,
+      "end": 3.52
     },
     {
       "scene": "hook",
       "text": "为什么一秒都不用",
-      "start": 3.12,
-      "end": 4.662
+      "start": 3.52,
+      "end": 4.58
     },
     {
       "scene": "hook",
       "text": "因为啊",
-      "start": 4.662,
-      "end": 5.182
+      "start": 5.18,
+      "end": 5.92
     },
     {
       "scene": "hook",
       "text": "它压根就没",
-      "start": 5.182,
-      "end": 6.262
+      "start": 5.92,
+      "end": 6.58
     },
     {
       "scene": "hook",
       "text": "复制你的代码",
-      "start": 6.262,
-      "end": 7.561
+      "start": 6.58,
+      "end": 7.58
     },
     {
       "scene": "commits",
       "text": "先说提交",
-      "start": 7.561,
-      "end": 9.235
+      "start": 8.055,
+      "end": 9.275
     },
     {
       "scene": "commits",
       "text": "你每提交一次",
-      "start": 9.235,
-      "end": 10.375
+      "start": 9.275,
+      "end": 10.715
     },
     {
       "scene": "commits",
       "text": "Git 就给整个",
-      "start": 10.375,
-      "end": 11.545
+      "start": 10.715,
+      "end": 11.735
     },
     {
       "scene": "commits",
       "text": "项目拍张快照",
-      "start": 11.545,
-      "end": 12.715
+      "start": 11.735,
+      "end": 13.295
     },
     {
       "scene": "commits",
       "text": "再记下上一张是谁",
-      "start": 12.715,
-      "end": 14.586
+      "start": 13.295,
+      "end": 14.935
     },
     {
       "scene": "commits",
       "text": "一张接一张",
-      "start": 14.586,
-      "end": 15.686
+      "start": 14.935,
+      "end": 16.195
     },
     {
       "scene": "commits",
       "text": "就串成了一条链",
-      "start": 15.686,
-      "end": 16.886
+      "start": 16.195,
+      "end": 17.435
     },
     {
       "scene": "pointer",
       "text": "那分支是啥",
-      "start": 17.833,
-      "end": 19.082
+      "start": 17.804,
+      "end": 19.264
     },
     {
       "scene": "pointer",
       "text": "其实就是一个指针",
-      "start": 19.082,
-      "end": 21.322
+      "start": 19.264,
+      "end": 20.624
     },
     {
       "scene": "pointer",
       "text": "指着某一次提交",
-      "start": 21.322,
-      "end": 23.294
+      "start": 20.624,
+      "end": 22.164
     },
     {
       "scene": "pointer",
       "text": "你打开 .git",
-      "start": 23.294,
-      "end": 24.194
+      "start": 22.164,
+      "end": 22.864
     },
     {
       "scene": "pointer",
       "text": "文件夹看看",
-      "start": 24.194,
-      "end": 25.414
+      "start": 22.864,
+      "end": 24.064
     },
     {
       "scene": "pointer",
       "text": "它就是个小文本文件",
-      "start": 25.414,
-      "end": 27.154
+      "start": 24.064,
+      "end": 26.064
     },
     {
       "scene": "pointer",
       "text": "里面就一串提交编号",
-      "start": 27.154,
-      "end": 29.474
+      "start": 26.064,
+      "end": 27.604
     },
     {
       "scene": "pointer",
       "text": "四十一个字节",
-      "start": 29.474,
-      "end": 31.234
+      "start": 27.604,
+      "end": 28.704
     },
     {
       "scene": "create",
       "text": "所以你敲下",
-      "start": 31.59,
-      "end": 33.17
+      "start": 29.108,
+      "end": 29.968
     },
     {
       "scene": "create",
       "text": "git branch feature",
-      "start": 33.17,
-      "end": 34.59
+      "start": 29.968,
+      "end": 31.348
     },
     {
       "scene": "create",
       "text": "Git 就干一件事",
-      "start": 34.59,
-      "end": 35.91
+      "start": 31.348,
+      "end": 32.768
     },
     {
       "scene": "create",
       "text": "再写一个指针",
-      "start": 35.91,
-      "end": 37.13
+      "start": 32.768,
+      "end": 34.028
     },
     {
       "scene": "create",
       "text": "指向你现在这次提交",
-      "start": 37.13,
-      "end": 39.078
+      "start": 34.028,
+      "end": 35.568
     },
     {
       "scene": "create",
       "text": "一个文件都没复制",
-      "start": 39.078,
-      "end": 40.258
+      "start": 35.568,
+      "end": 37.117
     },
     {
       "scene": "head",
       "text": "那 Git 怎么知道",
-      "start": 40.621,
-      "end": 42.161
+      "start": 37.117,
+      "end": 38.577
     },
     {
       "scene": "head",
       "text": "你在哪个分支",
-      "start": 42.161,
-      "end": 43.584
+      "start": 38.577,
+      "end": 39.877
     },
     {
       "scene": "head",
       "text": "靠一个叫 HEAD 的指针",
-      "start": 43.584,
-      "end": 45.523
+      "start": 39.877,
+      "end": 41.937
     },
     {
       "scene": "head",
       "text": "只不过",
-      "start": 45.523,
-      "end": 46.323
+      "start": 41.937,
+      "end": 42.717
     },
     {
       "scene": "head",
       "text": "它指的是分支",
-      "start": 46.323,
-      "end": 47.662
+      "start": 42.717,
+      "end": 44.017
     },
     {
       "scene": "head",
       "text": "你切换分支",
-      "start": 47.662,
-      "end": 48.862
+      "start": 44.017,
+      "end": 45.477
     },
     {
       "scene": "head",
       "text": "其实就是把",
-      "start": 48.862,
-      "end": 49.622
+      "start": 45.477,
+      "end": 46.137
     },
     {
       "scene": "head",
       "text": "HEAD 挪过去",
-      "start": 49.622,
-      "end": 50.837
+      "start": 46.137,
+      "end": 47.177
     },
     {
       "scene": "move",
       "text": "现在在 feature",
-      "start": 50.837,
-      "end": 51.837
+      "start": 47.548,
+      "end": 48.728
     },
     {
       "scene": "move",
       "text": "上提交一次",
-      "start": 51.837,
-      "end": 52.975
+      "start": 48.728,
+      "end": 50.188
     },
     {
       "scene": "move",
       "text": "新提交接在后面",
-      "start": 52.975,
-      "end": 54.615
+      "start": 50.188,
+      "end": 51.668
     },
     {
       "scene": "move",
       "text": "feature 跟着",
-      "start": 54.615,
-      "end": 55.395
+      "start": 51.668,
+      "end": 52.248
     },
     {
       "scene": "move",
       "text": "往前走一步",
-      "start": 55.395,
-      "end": 56.44
+      "start": 52.248,
+      "end": 53.528
     },
     {
       "scene": "move",
       "text": "main 呢",
-      "start": 56.44,
-      "end": 57.6
+      "start": 53.528,
+      "end": 54.188
     },
     {
       "scene": "move",
       "text": "原地不动",
-      "start": 57.6,
-      "end": 58.541
+      "start": 54.188,
+      "end": 54.888
     },
     {
       "scene": "merge",
       "text": "最后合并回 main",
-      "start": 58.541,
-      "end": 60.037
+      "start": 55.277,
+      "end": 56.757
     },
     {
       "scene": "merge",
       "text": "main 这边没有新提交",
-      "start": 60.037,
-      "end": 61.977
+      "start": 56.757,
+      "end": 58.337
     },
     {
       "scene": "merge",
       "text": "所以 Git 直接把 main",
-      "start": 62.517,
-      "end": 63.837
+      "start": 58.337,
+      "end": 59.337
     },
     {
       "scene": "merge",
       "text": "挪到 feature 那儿",
-      "start": 63.837,
-      "end": 64.992
+      "start": 59.337,
+      "end": 60.477
     },
     {
       "scene": "merge",
       "text": "这就叫",
-      "start": 64.992,
-      "end": 66.172
+      "start": 60.477,
+      "end": 61.017
     },
     {
       "scene": "merge",
       "text": "快进合并",
-      "start": 66.172,
-      "end": 67.648
+      "start": 61.017,
+      "end": 62.342
     },
     {
       "scene": "outro",
       "text": "所以记住",
-      "start": 67.648,
-      "end": 68.508
+      "start": 62.342,
+      "end": 63.842
     },
     {
       "scene": "outro",
       "text": "分支就是指针",
-      "start": 68.508,
-      "end": 70.328
+      "start": 63.842,
+      "end": 65.522
     },
     {
       "scene": "outro",
       "text": "提交才是历史",
-      "start": 70.328,
-      "end": 71.968
+      "start": 65.522,
+      "end": 66.842
     }
   ]
 }

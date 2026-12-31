@@ -1,4 +1,4 @@
-<!-- hook: slot 7.511s. cues: 一秒都不用 3.37s, 压根 5.67s -->
+<!-- hook: slot 8.005s. cues: 一秒都不用 3.81s, 压根 6.11s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,14 +10,14 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#hook-stage");
-    const DUR = 7.511;
+    const DUR = 8.005;
     const C = K.compare(stage, { h: 440,
       a: { title: "复制整个项目", icon: "copy", rows: ["所有文件再拷一份", "项目越大越慢"] },
       b: { title: "只写一个指针", icon: "pointer", rows: ["一个很小的文件", "*瞬间*完成"] } });
     C.reveal(tl, "a", 0.15);
     C.reveal(tl, "b", 0.9);
-    C.verdict(tl, "a", false, 5.57);
-    C.verdict(tl, "b", true, 6.0200000000000005);
+    C.verdict(tl, "a", false, 6.01);
+    C.verdict(tl, "b", true, 6.46);
 
     K.enter(tl, stage, "zoom", 0);
     K.exit(tl, stage, "zoom", DUR);
