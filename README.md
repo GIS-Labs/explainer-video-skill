@@ -6,7 +6,7 @@
 
 - **画面**：[HyperFrames](https://github.com/heygen-com/hyperframes)（HeyGen 开源，HTML/CSS/GSAP 渲染成视频）+ 自带的可复用组件库 EVKit：提交图、流程图、对比、步骤、代码块、大数字、提示卡片，每个场景都有会动的主视觉和转场。
 - **版式**：一套写死的设计规范（字号层级、栅格、配色、圆角阴影），背景、章节标签、标题、字幕、进度条自动生成；安全区按抖音、小红书普通作品的实际遮挡高度设置，并有自动版面审核（文字不出安全区、主视觉宽度 ≥ 70%、竖直空带 ≤ 15%）。
-- **配音**：本地 [CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B，需要 NVIDIA 显卡），自带 4 个中低音音色预设（来自 AISHELL-3，Apache-2.0）和去齿音后处理；没有显卡时自动退回 [edge-tts](https://github.com/rany2/edge-tts)。
+- **配音**：两个本地引擎可选（需要 NVIDIA 显卡）：[CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B）和 B 站的 [IndexTTS-2.5](https://github.com/index-tts/index-tts)；每个场景整段合成，自带 7 个音色预设（来自 AISHELL-3，Apache-2.0）和轻度去齿音；没有显卡时退回 [edge-tts](https://github.com/rany2/edge-tts)。
 - **字幕**：CosyVoice 不给逐字时间，用 Whisper 识别 + 原文对齐补上；识别结果和原文对不上的句子会自动重合成。
 - **中文字体**：Noto Sans SC 按用到的字做子集打包进工程，渲染不依赖系统字体。
 - 不自动发布、不加背景音乐，最后由你手动上传。
@@ -66,22 +66,40 @@ CosyVoice 是“照着一段参考录音说话”（零样本克隆），所以�
 | `tech-male` | 讲解男声 | 132 Hz | AISHELL-3 说话人 SSB0609 |
 | `young-male` | 年轻男声 | 146 Hz | AISHELL-3 说话人 SSB0629 |
 | `warm-female` | 温和女声（中低音） | 183 Hz | AISHELL-3 说话人 SSB0341 |
-| `soft-female` | 温柔女声（年轻） | 226 Hz* | AISHELL-3 说话人 SSB0482 |
-| `bright-female` | 元气女声（年轻） | 230 Hz* | AISHELL-3 说话人 SSB0786 |
-| `sweet-female` | 甜美女声（年轻） | 222 Hz* | AISHELL-3 说话人 SSB0700 |
+| `soft-female` | 温柔女声（年轻） | 210 Hz / 227 Hz* | AISHELL-3 说话人 SSB0482 |
+| `bright-female` | 元气女声（年轻） | 212 Hz / 213 Hz* | AISHELL-3 说话人 SSB0786 |
+| `sweet-female` | 甜美女声（年轻） | 219 Hz / 210 Hz* | AISHELL-3 说话人 SSB0700 |
 
-\* 三个年轻女声自带风格指令（`voices.json` 的 `instruct`，如“请用活泼、亲切、带点笑意的语气说，像在跟朋友聊天。”），用 CosyVoice 的 instruct 模式合成：语调更有起伏，但音高会比参考录音高 10–30 Hz。表里是加指令后实际输出的基频，都控制在 235 Hz 以下。`voice.cosyvoice.instruct` 可覆盖，设为空字符串即关闭。
+\* 年轻女声的基频是合成后实测值，前一个是 CosyVoice（带一句温和指令“请用自然、亲切的语气讲解。”），后一个是 IndexTTS-2.5（情绪向量只给 0.15 的“开心”）。
 
 - 出处：[AISHELL-3](https://www.openslr.org/93/)（希尔贝壳，218 人中文普通话朗读语料，录音棚录制），Hugging Face 镜像 https://huggingface.co/datasets/AISHELL/AISHELL-3 ，许可 **Apache License 2.0**，允许使用、修改和再分发。每段由同一说话人的 2–3 句原始录音拼接，去掉首尾静音、响度归一；具体文件名和原文写在 `voices.json` 里。
 - CosyVoice 官方示例里的提示音（`zero_shot_prompt.wav`）基频约 261 Hz，是高音女声，听感偏尖，所以不再作为默认音色。
-- 试听：`python skills/explainer-video/scripts/ev.py voices --out auditions [--presets a,b] [--instruct "…"]`，同一段 15 秒左右的旁白，每个预设出一段 MP3。
-- 换音色：`script.json` 里写 `"voice": {"cosyvoice": {"preset": "tech-male"}}`；用自己的录音就写 `prompt_wav` 和 `prompt_text`，录音的许可要允许这样使用。
+- 试听：`python skills/explainer-video/scripts/ev.py voices --engine cosyvoice|indextts --out auditions [--presets a,b] [--instruct "…"]`，同一段约 16 秒、4 句的旁白整段合成，每个预设出一段 MP3，并打印语速。
+- 换音色：`script.json` 里写 `"voice": {"preset": "tech-male"}`（两个引擎通用）；用自己的录音就在对应引擎下写 `prompt_wav`（CosyVoice 还要 `prompt_text`），录音的许可要允许这样使用。
 
 ### 后处理
 
-配音合成后默认过一道 FFmpeg 滤镜：去齿音（`deesser`）+ 6 kHz 和 9 kHz 以上各衰减 3 dB，让声音不刺耳。`script.json` 的 `voice.post` 可调强度或关闭（`{"enabled": false}`）。
+配音合成后默认过一道很轻的 FFmpeg 滤镜：去齿音（`deesser`，强度 0.25，只在有明显齿音时起作用）+ 9 kHz 以上衰减 1.5 dB，目标是不尖、但保留气息感。`script.json` 的 `voice.post` 可调强度或关闭（`{"enabled": false}`）。
 
-装好后 `ev.py doctor` 会显示 `✓ CosyVoice`，`ev.py voice` 自动用它。想强制用 edge-tts：`script.json` 里写 `"voice": {"engine": "edge"}`，或设环境变量 `EV_TTS_ENGINE=edge`。
+### 合成方式
+
+- 每个场景的旁白整段送进模型，由模型自己断句、换气；不逐句合成再拼接。
+- 不事后变速：语速就是模型和参考音本身的语速。想快一点就换语速快的参考音。
+- 合成后用 Whisper 听一遍，识别结果和原文差太多就整段重合成；字幕和画面的时间点由 Whisper 的逐字时间对齐回原文得到。
+
+装好后 `ev.py doctor` 会显示 `✓ CosyVoice`。选引擎：`script.json` 里写 `"voice": {"engine": "cosyvoice"}`（或 `indextts`、`edge`），也可以设环境变量 `EV_TTS_ENGINE`；`auto` 按默认引擎、另一个本地引擎、edge-tts 的顺序找已安装的。
+
+## 安装 IndexTTS-2.5（本地配音，可选）
+
+B 站开源的 [IndexTTS](https://github.com/index-tts/index-tts)，2.5 版支持中文，音色和情绪可以分开控制。需要 NVIDIA 显卡（bf16 推理约 8–10 GB 显存）、约 12 GB 磁盘、`git`、`uv`。
+
+```bash
+python skills/explainer-video/scripts/setup_indextts.py
+```
+
+它会：克隆仓库到 `~/.cache/explainer-video/indextts`（`EV_INDEXTTS_HOME` 可改）→ `uv sync`（项目自带 PyTorch 2.8 + CUDA 12.8 的配置，RTX 50 系列可直接用）→ 在同一环境装 Whisper → 从 Hugging Face 下载 IndexTTS-2.5（约 5 GB）→ 合成一句测试语音。旧版用 `--model IndexTTS-2`。
+
+用它：`"voice": {"engine": "indextts"}`。情绪默认只给一点“开心”：`"indextts": {"emo_vector": [0.15, 0, 0, 0, 0, 0, 0, 0]}`（8 维依次是开心、愤怒、悲伤、害怕、厌恶、忧郁、惊讶、平静），`[]` 关闭。模型许可见其仓库的 LICENSE（bilibili IndexTTS 许可，不随本仓库分发）。
 
 在作者的 RTX 5090 Laptop 上，约 70 秒样片的配音（8 个场景，含 Whisper 质检）约 3 分钟。
 
@@ -130,7 +148,7 @@ $EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3
 | `ev.py build <dir>` | 生成背景、章节标签、标题、进度条、字幕、场景草稿、字体子集 |
 | `ev.py render <dir> [--quality draft\|looks\|delivery]` | build + check + 渲染 + 校验 → out/video.mp4 |
 | `ev.py layout <dir>` | 版面审核：安全区、主视觉宽度、竖直空带 |
-| `ev.py voices [--out DIR]` | 4 个音色预设各出一段试听 MP3 |
+| `ev.py voices [--engine E] [--out DIR]` | 每个音色预设各出一段试听 MP3（cosyvoice 或 indextts） |
 | `ev.py keyframes <dir>` | 每场关键帧 → out/keyframes/、out/keyframes.jpg |
 | `ev.py cover <dir>` | 封面 → 9:16 和 3:4 两张 PNG |
 | `ev.py hf <dir> -- <args>` | 用固定版本调用 HyperFrames CLI（如 `-- preview`、`-- snapshot --at 12`） |
@@ -144,7 +162,10 @@ skills/explainer-video/
   references/                    脚本写法、设计规范、组件 API、HyperFrames 规则、封面和文案、常见问题
   scripts/ev.py                  配音、时间轴、字幕、字体、拼装、渲染、关键帧
   scripts/setup_cosyvoice.py     一键安装本地 CosyVoice
-  scripts/tts_cosyvoice.py       CosyVoice 合成 + Whisper 质检和对齐（在 CosyVoice 环境里运行）
+  scripts/tts_cosyvoice.py       CosyVoice 合成（在 CosyVoice 环境里运行）
+  scripts/tts_indextts.py        IndexTTS 合成（在 IndexTTS 环境里运行）
+  scripts/tts_common.py          两个引擎共用：Whisper 质检和逐字时间
+  scripts/setup_indextts.py      一键安装本地 IndexTTS-2.5
   templates/kit/                 EVKit 组件库（ev-kit.js）和设计规范样式（ev-kit.css）
   templates/                     场景草稿、封面模板
 examples/git-branch/             样片工程（配音和 MP4 不入库，跑 voice/render 重新生成）

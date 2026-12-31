@@ -20,7 +20,7 @@
 旁白是“说”给人听的，不是“写”给人看的。写完自己念一遍，拗口就改。
 
 - **短句**：一句不超过 15 个字；一个意思一句。长句拆开，用句号断。
-- **有停顿**：问句、句号是天然的停顿。“那分支是啥？其实就是一个指针。”比“分支其实是一个指针”更有节奏。CosyVoice 按句合成，句子之间会自然停顿。
+- **有停顿**：问句、句号是天然的停顿。“那分支是啥？其实就是一个指针。”比“分支其实是一个指针”更有节奏。整段旁白一起送进模型，标点就是它断句和换气的依据。
 - **跟观众说话**：用“你”“你看”“其实”“说白了”“那……呢？”；可以有“啊”“呢”这样的语气词，一场一两个就够。
 - **少书面语**：不说“该”“其”“进行”“从而”“即”“所述”；“执行 git branch 命令”说成“你敲下 git branch”。
 - **不说开场白**：不说“大家好”“今天我们来讲”。开口就是钩子。
@@ -29,7 +29,7 @@
 - **事实要准**：每个说法都要经得起懂行的人看。拿不准的数字不说，或者在画面上标“示意”。
 - 想让某处字幕断开，在旁白里加 `|`（会念出一个短停顿）。
 
-篇幅：每场 25–60 字，全片 250–330 字。CosyVoice 语速 1.15 约 5 字/秒，对应 50–65 秒。
+篇幅：每场 25–60 字，全片 250–330 字。本地引擎按模型自身语速约 4.5–5 字/秒，对应 55–70 秒。
 
 ### 改写示例
 
@@ -47,8 +47,10 @@
   "one_idea": "分支就是指针，提交才是历史",
   "voice": {
     "engine": "auto",
-    "cosyvoice": { "preset": "calm-male", "speed": 1.15 },
-    "post": { "enabled": true, "deess": 0.5, "high_cut_db": -3 },
+    "preset": "calm-male",
+    "cosyvoice": { "instruct": "" },
+    "indextts": { "emo_vector": [0.15, 0, 0, 0, 0, 0, 0, 0] },
+    "post": { "enabled": true, "deess": 0.25, "high_cut_db": -1.5 },
     "edge": { "name": "zh-CN-XiaoxiaoNeural", "rate": "+12%" }
   },
   "theme": {},
@@ -76,9 +78,11 @@
 | `scenes[].narration` | 旁白原文 = 字幕原文 |
 | `scenes[].cues` | 旁白里的原词；`voice` 算出它在场景里第几秒被念到 |
 | `scenes[].visual` | 这一场画面怎么演（分镜说明，写进场景草稿注释） |
-| `voice.engine` | `auto`（装了 CosyVoice 就用它，否则 edge-tts）/ `cosyvoice` / `edge` |
-| `voice.cosyvoice` | `preset`（音色预设，默认 `calm-male`，见 `assets/voices/voices.json`）、`speed`（默认 1.15）、`prompt_wav` + `prompt_text`（自带音色：一段 5–15 秒的干净人声和它的原文，会覆盖 preset）、`instruct`（风格指令）、`whisper_model`（默认 medium） |
-| `voice.post` | 配音后处理：`enabled`（默认 true）、`deess`（去齿音强度 0–1，默认 0.5）、`high_cut_db`（6 kHz 和 9 kHz 以上衰减，默认 -3 dB） |
+| `voice.engine` | `auto`（按默认引擎、另一个本地引擎、edge-tts 的顺序找已安装的）/ `cosyvoice` / `indextts` / `edge` |
+| `voice.preset` | 音色预设（两个本地引擎通用），见 `assets/voices/voices.json` |
+| `voice.indextts` | `emo_vector`（8 维情绪：开心、愤怒、悲伤、害怕、厌恶、忧郁、惊讶、平静，默认只给开心 0.15；`[]` 关闭）、`prompt_wav`（自带参考音）、`whisper_model` |
+| `voice.cosyvoice` | `instruct`（风格指令，宜轻，如“请用自然、亲切的语气讲解。”，空字符串为不加）、`speed`（模型自带语速参数，默认 1.0，不建议改）、`prompt_wav` + `prompt_text`（自带参考音和原文）、`whisper_model` |
+| `voice.post` | 配音后处理：`enabled`（默认 true）、`deess`（去齿音强度，默认 0.25，只在有齿音时起作用）、`high_cut_db`（9 kHz 以上衰减，默认 -1.5 dB，不会超过 -1.5） |
 | `voice.edge` | `name`（音色，`edge-tts --list-voices`）、`rate` |
 | `timing` | 片头留白、场景间隔、片尾停留（秒） |
 | `theme` | 覆盖设计规范里的颜色变量（`design-system.md`） |

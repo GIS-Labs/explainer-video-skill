@@ -10,7 +10,7 @@ by the agent. This script does the deterministic plumbing around HyperFrames:
   ev.py build <dir>            index.html, captions, scene stubs, Chinese font subset
   ev.py cover <dir>            render cover.html -> out/cover-9x16.png + out/cover-3x4.png
   ev.py render <dir>           build + hyperframes check + render -> out/video.mp4
-  ev.py voices [--out DIR]     audition every CosyVoice voice preset on the same text
+  ev.py voices [--engine E]    audition voice presets on the same paragraph (cosyvoice | indextts)
   ev.py layout <dir>           safe-area + fill audit of every scene's key frame
   ev.py keyframes <dir>        one still per scene from the render -> out/keyframes/, out/keyframes.jpg
   ev.py hf <dir> -- <args>     run the pinned HyperFrames CLI inside the project
@@ -40,7 +40,9 @@ TEMPLATES = HERE.parent / "templates"
 VOICES = HERE.parent / "assets" / "voices"
 HF_VERSION = os.environ.get("HYPERFRAMES_VERSION", "0.10.84")
 DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
-DEFAULT_PRESET = "calm-male"   # CosyVoice reference voice, see assets/voices/voices.json
+DEFAULT_PRESET = "calm-male"
+DEFAULT_ENGINE = "cosyvoice"
+DEFAULT_EMO = [0.15, 0, 0, 0, 0, 0, 0, 0]   # IndexTTS: [happy, angry, sad, afraid, disgusted, melancholic, surprised, calm]   # CosyVoice reference voice, see assets/voices/voices.json
 W, H, FPS = 1080, 1920, 30
 FONT_FAMILY = "EV Sans"
 NOTO_URL = "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
@@ -148,31 +150,52 @@ def cosyvoice_paths() -> dict:
     return {"repo": repo, "py": py, "model": model, "ok": py.exists() and model is not None}
 
 
-def voice_cfg(data: dict) -> dict:
-    """voice.engine: auto (CosyVoice when installed, else edge-tts) | cosyvoice | edge."""
+def indextts_paths() -> dict:
+    home = Path(os.environ.get("EV_INDEXTTS_HOME", CACHE)).expanduser()
+    repo = home / "indextts"
+    py = repo / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    model = next((m for m in (repo / "checkpoints", repo / "checkpoints_2") if (m / "config.yaml").exists()), None)
+    return {"repo": repo, "py": py, "model": model, "ok": py.exists() and model is not None}
+
+
+ENGINES = {"cosyvoice": (cosyvoice_paths, "tts_cosyvoice.py", "setup_cosyvoice.py"),
+           "indextts": (indextts_paths, "tts_indextts.py", "setup_indextts.py")}
+
+
+def voice_cfg(data: dict, engine: str | None = None) -> dict:
+    """voice.engine: auto | cosyvoice | indextts | edge. auto = DEFAULT_ENGINE when installed,
+    then the other local engine, then edge-tts."""
     v = data.get("voice") or {}
-    engine = os.environ.get("EV_TTS_ENGINE") or v.get("engine", "auto")
-    cv = cosyvoice_paths()
+    engine = engine or os.environ.get("EV_TTS_ENGINE") or v.get("engine", "auto")
     if engine == "auto":
-        engine = "cosyvoice" if cv["ok"] else "edge"
-    if engine == "cosyvoice" and not cv["ok"]:
-        die('CosyVoice is not installed: run scripts/setup_cosyvoice.py, or set voice.engine to "edge"')
+        order = [DEFAULT_ENGINE] + [e for e in ENGINES if e != DEFAULT_ENGINE]
+        engine = next((e for e in order if ENGINES[e][0]()["ok"]), "edge")
     if engine == "edge":
         e = v.get("edge") or v
         return {"engine": "edge", "name": e.get("name", DEFAULT_VOICE), "rate": e.get("rate", "+12%"),
                 "pitch": e.get("pitch", "+0Hz"), "volume": e.get("volume", "+0%")}
-    c = v.get("cosyvoice") or {}
+    if engine not in ENGINES:
+        die(f"unknown voice.engine '{engine}': auto, cosyvoice, indextts or edge")
+    paths = ENGINES[engine][0]()
+    if not paths["ok"]:
+        die(f'{engine} is not installed: run scripts/{ENGINES[engine][2]}, or set voice.engine to "edge"')
+    c = v.get(engine) or {}
     presets = voice_presets()
-    preset = c.get("preset", DEFAULT_PRESET)
+    preset = c.get("preset", v.get("preset", DEFAULT_PRESET))
     if preset not in presets and not c.get("prompt_wav"):
         die(f"unknown voice preset '{preset}': {', '.join(presets)}")
     pr = presets.get(preset, {})
-    prompt_wav = c.get("prompt_wav") or str(VOICES / pr["file"])
-    prompt_text = c.get("prompt_text") or pr.get("prompt_text", "")
-    return {"engine": "cosyvoice", "model": str(cv["model"]), "speed": float(c.get("speed", 1.2)),
-            "preset": preset if not c.get("prompt_wav") else "custom",
-            "prompt_wav": prompt_wav, "prompt_text": prompt_text,
-            "instruct": c.get("instruct", pr.get("instruct", "")), "whisper_model": c.get("whisper_model", "medium")}
+    base = {"engine": engine, "model": str(paths["model"]), "preset": preset if not c.get("prompt_wav") else "custom",
+            "prompt_wav": c.get("prompt_wav") or str(VOICES / pr["file"]),
+            "whisper_model": c.get("whisper_model", "medium")}
+    if engine == "cosyvoice":
+        # speed stays the model's own (1.0): no stretching; pick a faster reference voice instead
+        base.update({"speed": float(c.get("speed", 1.0)), "prompt_text": c.get("prompt_text") or pr.get("prompt_text", ""),
+                     "instruct": c.get("instruct", pr.get("instruct", ""))})
+    else:
+        # emotion only lightly: a little "happy" by default; [] turns it off
+        base.update({"emo_vector": c.get("emo_vector", pr.get("emo_vector", DEFAULT_EMO))})
+    return base
 
 
 def voice_presets() -> dict:
@@ -181,9 +204,8 @@ def voice_presets() -> dict:
 
 
 def post_cfg(data: dict) -> dict:
-    """voice.post: de-essing + gentle high-frequency cut, on by default."""
-    p = {"enabled": True, "deess": 0.5, "high_cut_db": -3.0, **((data.get("voice") or {}).get("post") or {})}
-    return p
+    """voice.post: light de-essing (only bites on real sibilance) + at most -1.5 dB above 9 kHz."""
+    return {"enabled": True, "deess": 0.25, "high_cut_db": -1.5, **((data.get("voice") or {}).get("post") or {})}
 
 
 def post_process(src: Path, dst: Path, p: dict) -> None:
@@ -191,9 +213,8 @@ def post_process(src: Path, dst: Path, p: dict) -> None:
     if not p.get("enabled", True):
         shutil.copy(src, dst)
         return
-    db = float(p.get("high_cut_db", -3.0))
-    af = (f"deesser=i={float(p.get('deess', 0.5)):.2f}:m=0.5:f=0.5:s=o,"
-          f"equalizer=f=6000:t=q:w=1.0:g={db:.1f},highshelf=f=9000:g={db:.1f}")
+    db = max(-1.5, float(p.get("high_cut_db", -1.5)))  # keep the breath: never more than -1.5 dB
+    af = f"deesser=i={float(p.get('deess', 0.25)):.2f}:m=0.3:f=0.5:s=o,highshelf=f=9000:g={db:.1f}"
     subprocess.run([ff, "-y", "-v", "error", "-i", str(src), "-af", af, str(dst)], check=True)
 
 
@@ -227,6 +248,9 @@ def cmd_doctor(_args) -> None:
     cv = cosyvoice_paths()
     print(f"{'✓' if cv['ok'] else '·'} {'CosyVoice':<12} " + (f"{cv['model'].name} at {cv['repo']}" if cv["ok"]
           else "not installed (optional, needs an NVIDIA GPU): python scripts/setup_cosyvoice.py; edge-tts is used meanwhile"))
+    ix = indextts_paths()
+    print(f"{'✓' if ix['ok'] else '·'} {'IndexTTS':<12} " + (f"{ix['model'].name} at {ix['repo']}" if ix["ok"]
+          else "not installed (optional, needs an NVIDIA GPU): python scripts/setup_indextts.py"))
     try:
         import jieba  # noqa: F401
         row("jieba", True, "caption word breaks ok")
@@ -481,24 +505,30 @@ def _split_long(s: str, a: int, b: int, max_units: float, cuts: set[int]) -> lis
     return _split_long(s, a, cut, max_units, cuts) + _split_long(s, cut, b, max_units, cuts)
 
 
-def _cosyvoice_batch(project: Path, cfg: dict, jobs: list[dict]) -> None:
-    cv = cosyvoice_paths()
-    spec = {"repo": str(cv["repo"]), "model_dir": cfg["model"], "prompt_wav": cfg["prompt_wav"],
-            "prompt_text": cfg["prompt_text"], "instruct": cfg["instruct"], "speed": cfg["speed"],
-            "whisper_model": cfg["whisper_model"], "jobs": jobs}
-    jp = project / ".hyperframes" / "cosyvoice-jobs.json"
+def _local_batch(project: Path, cfg: dict, jobs: list[dict]) -> None:
+    engine = cfg["engine"]
+    paths = ENGINES[engine][0]()
+    spec = {"repo": str(paths["repo"]), "model_dir": cfg["model"], **{k: v for k, v in cfg.items() if k not in ("engine", "model", "preset")},
+            "jobs": jobs}
+    jp = project / ".hyperframes" / f"{engine}-jobs.json"
     jp.parent.mkdir(parents=True, exist_ok=True)
     jp.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"  cosyvoice: {len(jobs)} scene(s) on {Path(cfg['model']).name}", flush=True)
+    print(f"  {engine}: {len(jobs)} paragraph(s) on {Path(cfg['model']).name}", flush=True)
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONWARNINGS="ignore")
-    r = subprocess.run([str(cv["py"]), str(HERE / "tts_cosyvoice.py"), str(jp)], env=env,
+    r = subprocess.run([str(paths["py"]), str(HERE / ENGINES[engine][1]), str(jp)], env=env,
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     for line in r.stdout.splitlines():
         if line.startswith(("ok ", "retry ")):
             print("   " + line)
     if r.returncode != 0:
         print(r.stderr[-3000:], file=sys.stderr)
-        die('CosyVoice failed (see above); set voice.engine to "edge" to fall back')
+        die(f'{engine} failed (see above); set voice.engine to "edge" to fall back')
+
+
+def tts_text(text: str) -> str:
+    """What the engine reads: the scene as one paragraph; a forced caption break '|' (stored as \n)
+    becomes a comma so the engine pauses there. Same length, so char positions still line up."""
+    return text.replace("\n", "，")
 
 
 def cmd_voice(args) -> None:
@@ -509,7 +539,7 @@ def cmd_voice(args) -> None:
     max_units = float(data.get("caption_max_chars", 10))
     vdir = project / "assets" / "voice"
     vdir.mkdir(parents=True, exist_ok=True)
-    ext = "wav" if cfg["engine"] == "cosyvoice" else "mp3"
+    ext = "mp3" if cfg["engine"] == "edge" else "wav"
 
     # 1. synthesise what is missing (cached per scene by text + voice settings)
     texts, pending = {}, []
@@ -533,11 +563,9 @@ def cmd_voice(args) -> None:
                         die(f"edge-tts failed for {sc['id']}: {e}")
             wj.write_text(json.dumps({"key": key, "words": words}, ensure_ascii=False, indent=1), encoding="utf-8")
         else:
-            spans = sentence_spans(text)
-            pending.append({"id": sc["id"], "key": key, "wav": str(audio), "words": str(wj),
-                            "sentences": [{"text": text[a:b].strip(), "pause": p} for a, b, p in spans]})
+            pending.append({"id": sc["id"], "key": key, "wav": str(audio), "words": str(wj), "text": tts_text(text)})
     if pending:
-        _cosyvoice_batch(project, cfg, pending)
+        _local_batch(project, cfg, pending)
         for j in pending:  # stamp the cache key
             wp = Path(j["words"])
             meta = json.loads(wp.read_text(encoding="utf-8"))
@@ -564,11 +592,7 @@ def cmd_voice(args) -> None:
         cursor = scene_end
         offset = audio_start - scene_start   # scene-local time of the voice's 0
 
-        if cfg["engine"] == "cosyvoice":
-            spans = [(a, b) for a, b, _ in sentence_spans(text)]
-            ct, cuts = char_times(text, meta["words"], meta["sentences"], spans)
-        else:
-            ct, cuts = char_times(text, meta["words"])
+        ct, cuts = char_times(text, meta["words"])
         cues = {}
         for cue in sc.get("cues", []):
             idx = text.lower().find(cue.lower())
@@ -1028,15 +1052,15 @@ def cmd_keyframes(args) -> None:
     print(f"✓ {kdir}\n✓ {sheet}")
 
 
-AUDITION_TEXT = ("你有没有想过，新建一个 Git 分支，为什么一秒都不用？因为啊，它压根就没复制你的代码。"
-                 "分支其实就是一个指针，指着某一次提交。你切换分支，就是把 HEAD 挪过去。")
+AUDITION_TEXT = ("你有没有想过，新建一个 Git 分支，为什么一秒都不用？其实啊，它根本没有复制你的代码。"
+                 "分支说白了就是一个指针，指着某一次提交。你切换分支的时候，Git 只是把 HEAD 挪过去而已。")
 
 
 def cmd_voices(args) -> None:
-    """Audition every CosyVoice preset on the same text -> <out>/<n>-<label>.mp3 (post-processed)."""
-    cv = cosyvoice_paths()
-    if not cv["ok"]:
-        die("CosyVoice is not installed: run scripts/setup_cosyvoice.py")
+    """Audition voice presets on the same paragraph -> <out>/<n>-<label>-<engine>.mp3 (post-processed)."""
+    engine = args.engine or DEFAULT_ENGINE
+    if engine not in ENGINES:
+        die("--engine must be cosyvoice or indextts")
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     text = args.text or AUDITION_TEXT
@@ -1047,23 +1071,30 @@ def cmd_voices(args) -> None:
         if bad:
             die(f"unknown preset(s): {', '.join(bad)}; known: {', '.join(presets)}")
         presets = {k: presets[k] for k in want}
-    base = voice_cfg({"voice": {"engine": "cosyvoice", "cosyvoice": {"speed": args.speed, "instruct": args.instruct or ""}}})
+    conf = {"engine": engine}
+    if args.instruct is not None:
+        conf["instruct"] = args.instruct
+    base = voice_cfg({"voice": {"engine": engine, engine: conf}}, engine)
     jobs = []
-    for i, (k, v) in enumerate(presets.items(), start=1):
-        jobs.append({"id": k, "key": k, "wav": str(out / f"{k}.raw.wav"), "words": str(out / f"{k}.words.json"),
-                     "prompt_wav": str(VOICES / v["file"]), "prompt_text": v["prompt_text"],
-                     "instruct": args.instruct if args.instruct is not None else v.get("instruct", ""),
-                     "sentences": [{"text": text[a:b].strip(), "pause": p} for a, b, p in sentence_spans(text)]})
-    _cosyvoice_batch(out, base, jobs)
+    for k, v in presets.items():
+        job = {"id": k, "wav": str(out / f"{k}.raw.wav"), "words": str(out / f"{k}.words.json"),
+               "prompt_wav": str(VOICES / v["file"]), "text": tts_text(text)}
+        if engine == "cosyvoice":
+            job["prompt_text"] = v["prompt_text"]
+            job["instruct"] = args.instruct if args.instruct is not None else v.get("instruct", "")
+        else:
+            job["emo_vector"] = v.get("emo_vector", DEFAULT_EMO)
+        jobs.append(job)
+    _local_batch(out, base, jobs)
     ff, _ = find_ffmpeg()
     pc = post_cfg({})
+    n_chars = len([c for c in text if c not in PUNCT])
     for i, (k, v) in enumerate(presets.items(), start=1):
-        raw = out / f"{k}.raw.wav"
-        post_process(raw, out / f"{k}.wav", pc)
-        mp3 = out / f"{i}-{v['label'].split('（')[0]}-{k}.mp3"
+        post_process(out / f"{k}.raw.wav", out / f"{k}.wav", pc)
+        mp3 = out / f"{i}-{v['label'].split('（')[0]}-{k}-{engine}.mp3"
         subprocess.run([ff, "-y", "-v", "error", "-i", str(out / f"{k}.wav"), "-b:a", "160k", str(mp3)], check=True)
-        ins = args.instruct if args.instruct is not None else v.get("instruct", "")
-        print(f"  {mp3.name}  {probe_duration(mp3):.1f}s  ({v['source']}, {v['license']})" + (f"  instruct: {ins}" if ins else ""))
+        d = probe_duration(mp3)
+        print(f"  {mp3.name}  {d:.1f}s  {n_chars / d:.1f} 字/秒  ({v['source']}, {v['license']})")
     print(f"✓ auditions in {out}")
 
 
@@ -1150,7 +1181,7 @@ def main() -> None:
     p.add_argument("--quality", default="delivery", choices=["draft", "looks", "delivery"])
     p.add_argument("-o", "--output"); p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_render)
     p = sp.add_parser("voices"); p.add_argument("--out", default="voice-auditions"); p.add_argument("--text")
-    p.add_argument("--speed", type=float, default=1.2); p.add_argument("--presets", help="comma-separated preset names (default: all)")
+    p.add_argument("--engine", choices=["cosyvoice", "indextts"]); p.add_argument("--presets", help="comma-separated preset names (default: all)")
     p.add_argument("--instruct", help="CosyVoice style instruction, e.g. 用活泼亲切、带点笑意的语气说"); p.set_defaults(fn=cmd_voices)
     p = sp.add_parser("layout"); p.add_argument("dir"); p.set_defaults(fn=cmd_layout)
     p = sp.add_parser("keyframes"); p.add_argument("dir"); p.set_defaults(fn=cmd_keyframes)

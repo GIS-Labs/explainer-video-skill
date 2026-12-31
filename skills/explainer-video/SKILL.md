@@ -19,7 +19,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 `EV doctor`，任何一项 ✗ 都把提示原样告诉用户。
 
 - 必需：Node 22.19+、FFmpeg、`pip install edge-tts fonttools brotli jieba`。
-- 配音：有 NVIDIA 显卡时用本地 CosyVoice（`python scripts/setup_cosyvoice.py` 一次装好，约 12 GB）；没装就自动退回 edge-tts。`script.json` 的 `voice.engine` 或环境变量 `EV_TTS_ENGINE` 可强制指定 `cosyvoice` / `edge`。
+- 配音：有 NVIDIA 显卡时用本地引擎，二选一或都装：CosyVoice（`python scripts/setup_cosyvoice.py`）、IndexTTS-2.5（`python scripts/setup_indextts.py`），各约 12 GB；都没装就退回 edge-tts。`script.json` 的 `voice.engine` 或环境变量 `EV_TTS_ENGINE` 指定 `cosyvoice` / `indextts` / `edge`。
 
 ## 1. 脚本（必读 `references/script.md`）
 
@@ -35,9 +35,10 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 `EV voice <dir>`：
 
-- CosyVoice：逐句合成（Fun-CosyVoice3-0.5B，默认音色预设 `calm-male` 沉稳男声、语速 1.15），再用 Whisper 听一遍：识别结果和原文对不上的句子自动重合成；逐字时间由 Whisper + 原文对齐得到。
-- 音色预设在 `assets/voices/voices.json`（7 个，来自 AISHELL-3，Apache-2.0）：`calm-male` 沉稳男声、`tech-male` 讲解男声、`young-male` 年轻男声、`warm-female` 温和女声，以及带风格指令的年轻女声 `soft-female` 温柔、`bright-female` 元气、`sweet-female` 甜美。`EV voices --out <dir>` 用同一段旁白给每个预设出一段试听，让用户挑。
-- 后处理默认开启：去齿音 + 4–9 kHz 轻微衰减，让声音不刺耳（`voice.post` 可调或关闭）。
+- 本地引擎（CosyVoice / IndexTTS-2.5）：每个场景的旁白**整段**送进模型，由模型自己断句和停顿；不逐句拼接，也不事后变速（语速就是模型和参考音本身的语速，想快就换语速快的参考音）。合成后用 Whisper 听一遍：和原文差太多就整段重合成；逐字时间由 Whisper + 原文对齐得到。
+- 语气：CosyVoice 年轻女声预设只带一句温和的指令“请用自然、亲切的语气讲解。”；IndexTTS 情绪向量只给一点“开心”（0.15），其余为 0。不要加“活泼”“带笑意”这类强指令，听着假。
+- 音色预设在 `assets/voices/voices.json`（7 个，来自 AISHELL-3，Apache-2.0）：`calm-male` 沉稳男声、`tech-male` 讲解男声、`young-male` 年轻男声、`warm-female` 温和女声，以及年轻女声 `soft-female` 温柔、`bright-female` 元气、`sweet-female` 甜美。`EV voices --engine <cosyvoice|indextts> --out <dir>` 用同一段旁白给每个预设出一段试听，让用户挑。
+- 后处理默认开启但很轻：去齿音只在有明显齿音时起作用，9 kHz 以上最多 -1.5 dB，保留气息感（`voice.post` 可调或关闭）。
 - edge-tts：直接拿逐词时间。
 - 输出 `timing.json`：场景起止（画面跟着声音走）、每个 cue 在场景内的秒数（终端会打印）、字幕分组（按词断句，每组不超过 10 个字宽）。字幕断得不好，在旁白里加 `|` 强制断开。
 

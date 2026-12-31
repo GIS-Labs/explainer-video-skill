@@ -5,18 +5,15 @@
   "one_idea": "分支就是指针，提交才是历史",
   "voice": {
     "engine": "auto",
-    "cosyvoice": {
-      "preset": "calm-male",
-      "speed": 1.25
-    },
+    "preset": "calm-male",
     "edge": {
       "name": "zh-CN-XiaoxiaoNeural",
       "rate": "+12%"
     },
     "post": {
       "enabled": true,
-      "deess": 0.5,
-      "high_cut_db": -3
+      "deess": 0.25,
+      "high_cut_db": -1.5
     }
   },
   "theme": {},

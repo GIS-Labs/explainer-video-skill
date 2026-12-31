@@ -12,6 +12,9 @@
 | 声音发尖、齿音重 | 加大 `voice.post.deess`（如 0.7）或 `high_cut_db`（如 -5）；换低一些的音色预设 |
 | `layout audit` 报 text outside safe area | 把那段文字移回安全区（`design-system.md`）；舞台下半部分右边界是 880 |
 | `layout audit` 报 main visual < 70% 或 empty band | 放大主视觉（提交图加大 `r`、`colW`），或把图往舞台下半部挪，填掉空带 |
+| `indextts is not installed` | 跑 `python scripts/setup_indextts.py`，或换 `"engine": "cosyvoice"` / `"edge"` |
+| IndexTTS 打印 `Failed to load custom CUDA kernel for BigVGAN` | 无害：没装 ninja，自动退回 PyTorch 实现，只是略慢 |
+| 声音假、太“演” | 去掉强语气指令；CosyVoice 用 `"instruct": ""` 或“请用自然、亲切的语气讲解。”，IndexTTS 把 `emo_vector` 调小或设为 `[]` |
 | `edge-tts failed` | edge-tts 要联网访问微软的服务。重试一次；公司网络需要代理时设置 `HTTPS_PROXY` |
 | 某个 cue 报 `not found in narration` | cue 必须是旁白里的原文（大小写不敏感），改成原文 |
 | 字幕把一个词拆开、或断在奇怪的地方 | 在旁白里加 `|` 强制断开，或调 `caption_max_chars`，再跑 `voice` 和 `build` |
