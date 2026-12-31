@@ -240,9 +240,10 @@ def speech_units(text: str) -> int:
 
 def pace_cfg(data: dict) -> dict:
     """voice.pace (pacing.PACE_DEFAULT): uniform pauses + one articulation rate for the whole film.
-    voice.rate.target from 0.7.0 is still read as the target."""
+    voice.rate (a number, e.g. 4.8) or voice.rate.target (0.7.0) is read as the target."""
     v = data.get("voice") or {}
-    old = {k: v["rate"][k] for k in ("target",) if isinstance(v.get("rate"), dict) and k in v["rate"]}
+    r = v.get("rate")
+    old = {"target": r} if isinstance(r, (int, float, str)) else {k: r[k] for k in ("target",) if isinstance(r, dict) and k in r}
     return {**pacing.PACE_DEFAULT, "enabled": True, **old, **(v.get("pace") or {})}
 
 

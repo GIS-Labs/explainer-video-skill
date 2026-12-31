@@ -22,7 +22,7 @@ FRAME = 0.01                                   # 10 ms analysis frames
 SENT_P = set("。！？!?；;")                      # sentence-level pause
 COMMA_P = set("，,、：:")                        # comma-level pause
 PACE_DEFAULT = {
-    "target": "auto",          # film rate in 字/秒 incl. the normalised pauses, or "auto" (median articulation)
+    "target": 4.8,             # film rate in 字/秒 incl. the normalised pauses (picked by ear), or "auto" (median articulation)
     "scene_tol": 0.03,         # each scene's articulation rate vs the film's
     "sentence_tol": 0.10,      # each sentence vs its scene
     "pause_sentence": 0.25, "pause_comma": 0.15, "pause_other_max": 0.12,

@@ -9,7 +9,7 @@
       "name": "explainer-video",
       "source": "./",
       "description": "小红书、抖音竖屏中文讲解视频制作（HyperFrames + CosyVoice）",
-      "version": "0.8.0"
+      "version": "0.8.1"
     }
   ]
 }
