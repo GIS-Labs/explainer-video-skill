@@ -1,4 +1,4 @@
-<!-- pointer: slot 10.95s. cues: 指针 2.8s, 小文本文件 7.12s, 四十一个字节 9.74s -->
+<!-- pointer: slot 14.357s. cues: 指针 3.33s, 小文本文件 8.88s, 四十一个字节 12.34s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,8 +10,8 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#pointer-stage");
-    const DUR = 10.95;
-    const G = K.gitGraph(stage, { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+    const DUR = 14.357;
+    const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
       lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
       commits: [
         { id: "c1", label: "C1", col: 0, lane: "main" },
@@ -21,16 +21,16 @@
       ] });
     G.show(["c1", "c2", "c3"]);
     G.ref("main", "c3");
-    const code = K.code(stage, { x: 0, y: 0, w: 768, title: "terminal", lines: ["$ cat .git/refs/heads/main", "a3f9c2e7b1d84f60c5e2a9b7d3f1c8e4a6b2d0f9"] });
-    code.el.style.fontSize = "28px";
+    const code = K.code(stage, { x: 0, y: 0, w: 800, title: "terminal", lines: ["$ cat .git/refs/heads/main", "a3f9c2e7b1d84f60c5e2a9b7d3f1c8e4a6b2d0f9"] });
+    code.el.style.fontSize = "30px";
     code.el.style.opacity = 0;
-    const size = K.callout(stage, { x: 214, y: 196, w: 340, center: true, icon: "file", text: "*41* 字节" });
-    G.branch(tl, "main", 2.7);
-    G.highlightRef(tl, "main", 3.2);
-    K.T.rise(tl, code.el, 5.42);
-    code.type(tl, 0, 5.72, 22);
-    code.show(tl, 1, 7.22);
-    K.T.pop(tl, size, 9.64);
+    const size = K.callout(stage, { x: 240, y: 230, w: 320, center: true, icon: "file", text: "*41* 字节" });
+    G.branch(tl, "main", 3.23);
+    G.highlightRef(tl, "main", 3.73);
+    K.T.rise(tl, code.el, 7.18);
+    code.type(tl, 0, 7.4799999999999995, 22);
+    code.show(tl, 1, 8.979999999999999);
+    K.T.pop(tl, size, 12.24);
 
     K.enter(tl, stage, "left", 0);
     K.exit(tl, stage, "zoom", DUR);

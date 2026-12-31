@@ -3,185 +3,185 @@
   {
    "text": "你有没有想过，新建一个 Git 分支，为什么一秒都不用？",
    "start": 0.0,
-   "end": 3.252,
+   "end": 4.062,
    "match": 0.91
   },
   {
    "text": "因为啊，它压根就没复制你的代码。",
-   "start": 3.552,
-   "end": 5.934,
-   "match": 0.93
+   "start": 4.362,
+   "end": 6.811,
+   "match": 0.96
   }
  ],
  "words": [
   {
-   "text": "你有",
+   "text": "您",
    "start": 0.0,
-   "end": 0.2,
+   "end": 0.26,
+   "sentence": 0
+  },
+  {
+   "text": "有",
+   "start": 0.26,
+   "end": 0.4,
    "sentence": 0
   },
   {
    "text": "没有",
-   "start": 0.2,
-   "end": 0.34,
+   "start": 0.4,
+   "end": 0.66,
    "sentence": 0
   },
   {
    "text": "想",
-   "start": 0.34,
-   "end": 0.52,
+   "start": 0.66,
+   "end": 0.86,
    "sentence": 0
   },
   {
-   "text": "过,",
-   "start": 0.52,
-   "end": 0.92,
+   "text": "过",
+   "start": 0.86,
+   "end": 1.4,
    "sentence": 0
   },
   {
-   "text": "行",
-   "start": 1.08,
-   "end": 1.18,
+   "text": "先",
+   "start": 1.4,
+   "end": 1.56,
    "sentence": 0
   },
   {
-   "text": "俭",
-   "start": 1.18,
-   "end": 1.28,
+   "text": "建",
+   "start": 1.56,
+   "end": 1.74,
    "sentence": 0
   },
   {
    "text": "一个",
-   "start": 1.28,
-   "end": 1.48,
+   "start": 1.74,
+   "end": 2.0,
    "sentence": 0
   },
   {
    "text": "G",
-   "start": 1.48,
-   "end": 1.62,
+   "start": 2.0,
+   "end": 2.1,
    "sentence": 0
   },
   {
-   "text": "IT",
-   "start": 1.62,
-   "end": 1.72,
+   "text": "it",
+   "start": 2.1,
+   "end": 2.2,
    "sentence": 0
   },
   {
    "text": "分",
-   "start": 1.72,
-   "end": 1.86,
+   "start": 2.2,
+   "end": 2.34,
    "sentence": 0
   },
   {
-   "text": "支,",
-   "start": 1.86,
-   "end": 2.14,
+   "text": "支?",
+   "start": 2.34,
+   "end": 2.58,
    "sentence": 0
   },
   {
    "text": "为什么",
-   "start": 2.46,
-   "end": 2.56,
+   "start": 2.82,
+   "end": 3.02,
    "sentence": 0
   },
   {
    "text": "一",
-   "start": 2.56,
-   "end": 2.72,
+   "start": 3.02,
+   "end": 3.34,
    "sentence": 0
   },
   {
    "text": "秒",
-   "start": 2.72,
-   "end": 2.84,
+   "start": 3.34,
+   "end": 3.48,
    "sentence": 0
   },
   {
    "text": "都",
-   "start": 2.84,
-   "end": 2.98,
+   "start": 3.48,
+   "end": 3.7,
    "sentence": 0
   },
   {
    "text": "不用?",
-   "start": 2.98,
-   "end": 3.16,
+   "start": 3.7,
+   "end": 3.88,
    "sentence": 0
   },
   {
    "text": "因为",
-   "start": 3.552,
-   "end": 3.832,
-   "sentence": 1
-  },
-  {
-   "text": "啊,",
-   "start": 3.832,
-   "end": 4.252,
+   "start": 4.362,
+   "end": 4.882,
    "sentence": 1
   },
   {
    "text": "它",
-   "start": 4.332,
-   "end": 4.372,
+   "start": 4.882,
+   "end": 5.322,
    "sentence": 1
   },
   {
    "text": "压",
-   "start": 4.372,
-   "end": 4.532,
+   "start": 5.322,
+   "end": 5.442,
    "sentence": 1
   },
   {
    "text": "根",
-   "start": 4.532,
-   "end": 4.732,
+   "start": 5.442,
+   "end": 5.602,
    "sentence": 1
   },
   {
    "text": "就",
-   "start": 4.732,
-   "end": 4.972,
+   "start": 5.602,
+   "end": 5.822,
    "sentence": 1
   },
   {
    "text": "没",
-   "start": 4.972,
-   "end": 5.132,
+   "start": 5.822,
+   "end": 5.962,
    "sentence": 1
   },
   {
    "text": "复",
-   "start": 5.132,
-   "end": 5.272,
+   "start": 5.962,
+   "end": 6.102,
    "sentence": 1
   },
   {
    "text": "制",
-   "start": 5.272,
-   "end": 5.392,
+   "start": 6.102,
+   "end": 6.262,
    "sentence": 1
   },
   {
    "text": "你的",
-   "start": 5.392,
-   "end": 5.592,
+   "start": 6.262,
+   "end": 6.482,
    "sentence": 1
   },
   {
-   "text": "弹",
-   "start": 5.592,
-   "end": 5.772,
+   "text": "代",
+   "start": 6.482,
+   "end": 6.622,
    "sentence": 1
   },
   {
    "text": "码。",
-   "start": 5.772,
-   "end": 5.912,
+   "start": 6.622,
+   "end": 6.782,
    "sentence": 1
   }
  ],
- "key": "d4117e84a6a8"
+ "key": "1300b2e41cd9"
 }

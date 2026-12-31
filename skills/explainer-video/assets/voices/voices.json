@@ -1,0 +1,38 @@
+{
+  "calm-male": {
+    "label": "沉稳男声（默认）",
+    "file": "calm-male.wav",
+    "prompt_text": "然后以较低的价格再次申报网签，市卫生局法监处相关负责人介绍，重点城市指数上涨两千点儿。",
+    "f0_median_hz": 129.0,
+    "source": "AISHELL-3 speaker SSB0434 (SSB04340001.wav, SSB04340011.wav, SSB04340012.wav)",
+    "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
+    "license": "Apache-2.0"
+  },
+  "tech-male": {
+    "label": "讲解男声",
+    "file": "tech-male.wav",
+    "prompt_text": "完成该工作量的需要两名工人，目前尚未形成一个成熟的运营模式，大河报记者也接到市民报料电话反映此事。",
+    "f0_median_hz": 131.5,
+    "source": "AISHELL-3 speaker SSB0609 (SSB06090002.wav, SSB06090006.wav, SSB06090008.wav)",
+    "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
+    "license": "Apache-2.0"
+  },
+  "young-male": {
+    "label": "年轻男声",
+    "file": "young-male.wav",
+    "prompt_text": "除了苹果上周公布的选定合作伙伴儿，速滑馆建成后将设置四百米滑道。",
+    "f0_median_hz": 145.5,
+    "source": "AISHELL-3 speaker SSB0629 (SSB06290388.wav, SSB06290003.wav)",
+    "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
+    "license": "Apache-2.0"
+  },
+  "warm-female": {
+    "label": "温和女声（中低音）",
+    "file": "warm-female.wav",
+    "prompt_text": "我们今年是第一次来到科纳目睹这项体育盛事，万达文化产业集团副总裁高群耀告诉记者。",
+    "f0_median_hz": 183.2,
+    "source": "AISHELL-3 speaker SSB0341 (SSB03410377.wav, SSB03410003.wav)",
+    "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
+    "license": "Apache-2.0"
+  }
+}

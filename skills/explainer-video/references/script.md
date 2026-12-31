@@ -29,7 +29,7 @@
 - **事实要准**：每个说法都要经得起懂行的人看。拿不准的数字不说，或者在画面上标“示意”。
 - 想让某处字幕断开，在旁白里加 `|`（会念出一个短停顿）。
 
-篇幅：每场 25–60 字，全片 250–330 字。CosyVoice 语速 1.18 约 5.3 字/秒，对应 50–65 秒。
+篇幅：每场 25–60 字，全片 250–330 字。CosyVoice 语速 1.15 约 5 字/秒，对应 50–65 秒。
 
 ### 改写示例
 
@@ -47,7 +47,8 @@
   "one_idea": "分支就是指针，提交才是历史",
   "voice": {
     "engine": "auto",
-    "cosyvoice": { "speed": 1.18 },
+    "cosyvoice": { "preset": "calm-male", "speed": 1.15 },
+    "post": { "enabled": true, "deess": 0.5, "high_cut_db": -3 },
     "edge": { "name": "zh-CN-XiaoxiaoNeural", "rate": "+12%" }
   },
   "theme": {},
@@ -76,7 +77,8 @@
 | `scenes[].cues` | 旁白里的原词；`voice` 算出它在场景里第几秒被念到 |
 | `scenes[].visual` | 这一场画面怎么演（分镜说明，写进场景草稿注释） |
 | `voice.engine` | `auto`（装了 CosyVoice 就用它，否则 edge-tts）/ `cosyvoice` / `edge` |
-| `voice.cosyvoice` | `speed`（默认 1.18）、`prompt_wav` + `prompt_text`（换音色：一段 3–10 秒的干净人声和它的文字）、`instruct`（风格指令，如“用轻快的语气说”）、`whisper_model`（默认 medium） |
+| `voice.cosyvoice` | `preset`（音色预设，默认 `calm-male`，见 `assets/voices/voices.json`）、`speed`（默认 1.15）、`prompt_wav` + `prompt_text`（自带音色：一段 5–15 秒的干净人声和它的原文，会覆盖 preset）、`instruct`（风格指令）、`whisper_model`（默认 medium） |
+| `voice.post` | 配音后处理：`enabled`（默认 true）、`deess`（去齿音强度 0–1，默认 0.5）、`high_cut_db`（6 kHz 和 9 kHz 以上衰减，默认 -3 dB） |
 | `voice.edge` | `name`（音色，`edge-tts --list-voices`）、`rate` |
 | `timing` | 片头留白、场景间隔、片尾停留（秒） |
 | `theme` | 覆盖设计规范里的颜色变量（`design-system.md`） |

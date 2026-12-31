@@ -1,4 +1,4 @@
-<!-- outro: slot 5.666s. cues: 分支就是指针 1.14s, 提交才是历史 2.72s -->
+<!-- outro: slot 5.927s. cues: 分支就是指针 0.96s, 提交才是历史 2.78s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,12 +10,12 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#outro-stage");
-    const DUR = 5.666;
-    const a = K.card(stage, { x: 34, y: 60, w: 700, h: 210, title: "分支 = *指针*", icon: "pointer", sub: "一个只有 41 字节的小文件" });
-    const b = K.card(stage, { x: 34, y: 320, w: 700, h: 210, title: "提交 = *历史*", icon: "commit", sub: "快照一张接一张，串成一条链" });
-    [a, b].forEach((c) => { c.querySelector("h3").style.fontSize = "64px"; c.querySelector(".sub").style.fontSize = "32px"; });
-    K.T.rise(tl, a, 1.04);
-    K.T.rise(tl, b, 2.62);
+    const DUR = 5.927;
+    const a = K.card(stage, { x: 0, y: 110, w: 800, h: 280, title: "分支 = *指针*", icon: "pointer", sub: "一个只有 41 字节的小文件" });
+    const b = K.card(stage, { x: 0, y: 450, w: 800, h: 280, title: "提交 = *历史*", icon: "commit", sub: "快照一张接一张，串成一条链" });
+    [a, b].forEach((c) => { c.querySelector("h3").style.fontSize = "80px"; c.querySelector(".sub").style.fontSize = "38px"; c.style.padding = "44px 48px"; });
+    K.T.rise(tl, a, 0.86);
+    K.T.rise(tl, b, 2.68);
 
     K.enter(tl, stage, "rise", 0);
     window.__timelines["outro"] = tl;

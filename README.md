@@ -5,8 +5,8 @@
 流程：主题 → 口语化脚本 → 分镜 → 图解动画 → 中文配音和字幕 → 1080x1920 MP4 → 每场关键帧自检 → 封面图 → 小红书、抖音的标题、简介和话题标签。
 
 - **画面**：[HyperFrames](https://github.com/heygen-com/hyperframes)（HeyGen 开源，HTML/CSS/GSAP 渲染成视频）+ 自带的可复用组件库 EVKit：提交图、流程图、对比、步骤、代码块、大数字、提示卡片，每个场景都有会动的主视觉和转场。
-- **版式**：一套写死的设计规范（字号层级、栅格、配色、圆角阴影），背景、章节标签、标题、字幕、进度条自动生成，全部避开两个平台的界面遮挡区。
-- **配音**：本地 [CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B，需要 NVIDIA 显卡）；没有显卡时自动退回 [edge-tts](https://github.com/rany2/edge-tts)。
+- **版式**：一套写死的设计规范（字号层级、栅格、配色、圆角阴影），背景、章节标签、标题、字幕、进度条自动生成；安全区按抖音、小红书普通作品的实际遮挡高度设置，并有自动版面审核（文字不出安全区、主视觉宽度 ≥ 70%、竖直空带 ≤ 15%）。
+- **配音**：本地 [CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B，需要 NVIDIA 显卡），自带 4 个中低音音色预设（来自 AISHELL-3，Apache-2.0）和去齿音后处理；没有显卡时自动退回 [edge-tts](https://github.com/rany2/edge-tts)。
 - **字幕**：CosyVoice 不给逐字时间，用 Whisper 识别 + 原文对齐补上；识别结果和原文对不上的句子会自动重合成。
 - **中文字体**：Noto Sans SC 按用到的字做子集打包进工程，渲染不依赖系统字体。
 - 不自动发布、不加背景音乐，最后由你手动上传。
@@ -56,9 +56,29 @@ python skills/explainer-video/scripts/setup_cosyvoice.py
 5. 预下载 Whisper medium（约 1.5 GB，用来对齐字幕）
 6. 合成一句测试语音
 
+### 音色预设和出处
+
+CosyVoice 是“照着一段参考录音说话”（零样本克隆），所以音色由参考录音决定。仓库自带 4 段参考录音（`skills/explainer-video/assets/voices/`），都选的是中低音、不尖锐的声音：
+
+| 预设 | 音色 | 基频中位数 | 来源 |
+| --- | --- | --- | --- |
+| `calm-male`（默认） | 沉稳男声 | 129 Hz | AISHELL-3 说话人 SSB0434 |
+| `tech-male` | 讲解男声 | 132 Hz | AISHELL-3 说话人 SSB0609 |
+| `young-male` | 年轻男声 | 146 Hz | AISHELL-3 说话人 SSB0629 |
+| `warm-female` | 温和女声（中低音） | 183 Hz | AISHELL-3 说话人 SSB0341 |
+
+- 出处：[AISHELL-3](https://www.openslr.org/93/)（希尔贝壳，218 人中文普通话朗读语料，录音棚录制），Hugging Face 镜像 https://huggingface.co/datasets/AISHELL/AISHELL-3 ，许可 **Apache License 2.0**，允许使用、修改和再分发。每段由同一说话人的 2–3 句原始录音拼接，去掉首尾静音、响度归一；具体文件名和原文写在 `voices.json` 里。
+- CosyVoice 官方示例里的提示音（`zero_shot_prompt.wav`）基频约 261 Hz，是高音女声，听感偏尖，所以不再作为默认音色。
+- 试听：`python skills/explainer-video/scripts/ev.py voices --out auditions`，同一段 15 秒左右的旁白，每个预设出一段 MP3。
+- 换音色：`script.json` 里写 `"voice": {"cosyvoice": {"preset": "tech-male"}}`；用自己的录音就写 `prompt_wav` 和 `prompt_text`，录音的许可要允许这样使用。
+
+### 后处理
+
+配音合成后默认过一道 FFmpeg 滤镜：去齿音（`deesser`）+ 6 kHz 和 9 kHz 以上各衰减 3 dB，让声音不刺耳。`script.json` 的 `voice.post` 可调强度或关闭（`{"enabled": false}`）。
+
 装好后 `ev.py doctor` 会显示 `✓ CosyVoice`，`ev.py voice` 自动用它。想强制用 edge-tts：`script.json` 里写 `"voice": {"engine": "edge"}`，或设环境变量 `EV_TTS_ENGINE=edge`。
 
-在作者的 RTX 5090 Laptop 上，71 秒样片的配音（8 个场景，含 Whisper 质检）约 3 分钟。
+在作者的 RTX 5090 Laptop 上，约 70 秒样片的配音（8 个场景，含 Whisper 质检）约 3 分钟。
 
 ## 新机器从安装到出片
 
@@ -104,6 +124,8 @@ $EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3
 | `ev.py voice <dir> [--force]` | 配音 + 时间轴：场景时长、cue 时间、字幕分组 |
 | `ev.py build <dir>` | 生成背景、章节标签、标题、进度条、字幕、场景草稿、字体子集 |
 | `ev.py render <dir> [--quality draft\|looks\|delivery]` | build + check + 渲染 + 校验 → out/video.mp4 |
+| `ev.py layout <dir>` | 版面审核：安全区、主视觉宽度、竖直空带 |
+| `ev.py voices [--out DIR]` | 4 个音色预设各出一段试听 MP3 |
 | `ev.py keyframes <dir>` | 每场关键帧 → out/keyframes/、out/keyframes.jpg |
 | `ev.py cover <dir>` | 封面 → 9:16 和 3:4 两张 PNG |
 | `ev.py hf <dir> -- <args>` | 用固定版本调用 HyperFrames CLI（如 `-- preview`、`-- snapshot --at 12`） |
@@ -130,4 +152,4 @@ examples/git-branch/             样片工程（配音和 MP4 不入库，跑 vo
 
 ## 许可
 
-MIT。Noto Sans SC 为 SIL Open Font License；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。
+MIT。音色参考录音来自 AISHELL-3（Apache-2.0）；Noto Sans SC 为 SIL Open Font License；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。

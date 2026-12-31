@@ -28,7 +28,7 @@
 ## gitGraph：提交图
 
 ```js
-const G = K.gitGraph(stage, { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
   lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
   commits: [ { id: "c1", label: "C1", col: 0, lane: "main" },
              { id: "c2", label: "C2", col: 1, lane: "main", parent: "c1" },

@@ -8,7 +8,10 @@
 | CosyVoice 报 `no kernel image` / CUDA 错误 | RTX 50 系列（Blackwell）必须用 CUDA 12.8 的 PyTorch（`--cuda cu128`，setup 默认）；更老的显卡可以用 cu126 |
 | CosyVoice 很慢 | 第一次要加载模型（约 30 秒）；显存不足时会退到很慢的路径，关掉其他占显存的程序。CPU 也能跑但会慢十倍以上 |
 | 终端里出现 `retry <scene> sentence N` | Whisper 听到的和原文对不上，自动重合成了这一句。三次都低时保留最好的一次；常见原因是英文词或很短的句子，可以改写那一句 |
-| 想换 CosyVoice 音色 | `voice.cosyvoice.prompt_wav` 指向一段 3–10 秒、无噪音的人声，`prompt_text` 写它的原文 |
+| 想换 CosyVoice 音色 | 先 `ev.py voices --out auditions` 试听 4 个预设，再在 `voice.cosyvoice.preset` 里选；自带音色用 `prompt_wav`（5–15 秒、无噪音、音源许可允许使用）+ `prompt_text`（原文） |
+| 声音发尖、齿音重 | 加大 `voice.post.deess`（如 0.7）或 `high_cut_db`（如 -5）；换低一些的音色预设 |
+| `layout audit` 报 text outside safe area | 把那段文字移回安全区（`design-system.md`）；舞台下半部分右边界是 880 |
+| `layout audit` 报 main visual < 70% 或 empty band | 放大主视觉（提交图加大 `r`、`colW`），或把图往舞台下半部挪，填掉空带 |
 | `edge-tts failed` | edge-tts 要联网访问微软的服务。重试一次；公司网络需要代理时设置 `HTTPS_PROXY` |
 | 某个 cue 报 `not found in narration` | cue 必须是旁白里的原文（大小写不敏感），改成原文 |
 | 字幕把一个词拆开、或断在奇怪的地方 | 在旁白里加 `|` 强制断开，或调 `caption_max_chars`，再跑 `voice` 和 `build` |

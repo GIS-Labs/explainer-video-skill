@@ -6,11 +6,17 @@
   "voice": {
     "engine": "auto",
     "cosyvoice": {
-      "speed": 1.18
+      "preset": "calm-male",
+      "speed": 1.25
     },
     "edge": {
       "name": "zh-CN-XiaoxiaoNeural",
       "rate": "+12%"
+    },
+    "post": {
+      "enabled": true,
+      "deess": 0.5,
+      "high_cut_db": -3
     }
   },
   "theme": {},

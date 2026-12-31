@@ -35,7 +35,9 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 `EV voice <dir>`：
 
-- CosyVoice：逐句合成（默认 Fun-CosyVoice3-0.5B、语速 1.18），再用 Whisper 听一遍：识别结果和原文对不上的句子自动重合成；逐字时间由 Whisper + 原文对齐得到。
+- CosyVoice：逐句合成（Fun-CosyVoice3-0.5B，默认音色预设 `calm-male` 沉稳男声、语速 1.15），再用 Whisper 听一遍：识别结果和原文对不上的句子自动重合成；逐字时间由 Whisper + 原文对齐得到。
+- 音色预设在 `assets/voices/voices.json`（4 个，来自 AISHELL-3，Apache-2.0）：`calm-male` 沉稳男声、`tech-male` 讲解男声、`young-male` 年轻男声、`warm-female` 温和女声。`EV voices --out <dir>` 用同一段旁白给每个预设出一段试听，让用户挑。
+- 后处理默认开启：去齿音 + 4–9 kHz 轻微衰减，让声音不刺耳（`voice.post` 可调或关闭）。
 - edge-tts：直接拿逐词时间。
 - 输出 `timing.json`：场景起止（画面跟着声音走）、每个 cue 在场景内的秒数（终端会打印）、字幕分组（按词断句，每组不超过 10 个字宽）。字幕断得不好，在旁白里加 `|` 强制断开。
 
@@ -43,7 +45,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 `EV build <dir>` 生成：分层背景（渐变 + 光晕 + 缓慢平移的网格）、每场的章节标签和标题、字幕、底部分段进度条，并给没有画面的场景生成草稿 `compositions/<id>.html`（顶部注释里有时长和 cue 时间）。
 
-你只写每个场景的**主视觉**，画在舞台盒子里（768x600，hero 768x440）：
+你只写每个场景的**主视觉**，画在舞台盒子里（800x830，hero 800x650），竖直方向居中偏下：
 
 - 每个场景必须有一个会动的主视觉，用图讲原理；文字只做标题和要点。不要做“标题页”。
 - 用 EVKit 组件：`gitGraph`（提交图、分支长出来、指针移动）、`flow`（流程/架构图，数据包沿箭头跑）、`compare`（对比打勾打叉）、`steps`（编号步骤）、`code`（终端打字）、`stat`（大数字）、`callout`/`card`（提示、结论卡片）。
@@ -51,11 +53,11 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 - 每个场景用 `K.enter` / `K.exit` 转场，相邻场景换着用（zoom、push、left、rise、iris）。
 - 相邻场景共用的图用相同参数重建，用 `show` / `visible: true` 直接显示上一场留下的状态，让观众觉得是同一张图在变化。
 
-写完一批场景：`EV build <dir>`，`EV hf <dir> -- check --json` 修掉所有 error 和 warning；`EV hf <dir> -- snapshot --at <各场景 cue 后的时刻>` 看图。
+写完一批场景：`EV build <dir>`，`EV hf <dir> -- check --json --safe-zone off` 修掉所有 error 和 warning；`EV layout <dir>` 检查安全区和填充（文字不出安全区、主视觉宽度 ≥ 70%、竖直空带 ≤ 15%）；`EV hf <dir> -- snapshot --at <各场景 cue 后的时刻>` 看图。
 
 ## 4. 渲染和关键帧自检
 
-- `EV render <dir>`：build（含字体子集）→ check（有 error 就停）→ delivery 画质渲染到 `out/video.mp4` → 核对分辨率、时长、音轨。
+- `EV render <dir>`：build（含字体子集）→ check + 版面审核（有 error 就停）→ delivery 画质渲染到 `out/video.mp4` → 核对分辨率、时长、音轨。
 - `EV keyframes <dir>`：每个场景截一张关键帧到 `out/keyframes/`，拼成 `out/keyframes.jpg`。**逐张对照 `design-system.md` 末尾的自检清单**，不合格就改了重渲。
 
 ## 5. 封面

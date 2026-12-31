@@ -3,263 +3,263 @@
   {
    "text": "那 Git 怎么知道你在哪个分支？",
    "start": 0.0,
-   "end": 2.375,
-   "match": 0.84
+   "end": 2.663,
+   "match": 0.93
   },
   {
    "text": "靠一个叫 HEAD 的指针。",
-   "start": 2.675,
-   "end": 4.872,
-   "match": 0.6
+   "start": 2.963,
+   "end": 4.602,
+   "match": 1.0
   },
   {
    "text": "只不过，它指的是分支。",
-   "start": 5.172,
-   "end": 7.341,
+   "start": 4.902,
+   "end": 6.741,
    "match": 1.0
   },
   {
    "text": "你切换分支，其实就是把 HEAD 挪过去。",
-   "start": 7.641,
-   "end": 10.661,
-   "match": 0.94
+   "start": 7.041,
+   "end": 9.767,
+   "match": 0.81
   }
  ],
  "words": [
   {
-   "text": "那,",
+   "text": "那",
    "start": 0.0,
-   "end": 0.52,
+   "end": 0.48,
    "sentence": 0
   },
   {
    "text": "D",
-   "start": 0.56,
-   "end": 0.66,
+   "start": 0.48,
+   "end": 0.6,
    "sentence": 0
   },
   {
-   "text": "iet",
-   "start": 0.66,
-   "end": 0.74,
-   "sentence": 0
-  },
-  {
-   "text": "er",
-   "start": 0.74,
-   "end": 0.82,
+   "text": "it",
+   "start": 0.6,
+   "end": 0.86,
    "sentence": 0
   },
   {
    "text": "怎么",
-   "start": 0.82,
-   "end": 0.96,
+   "start": 0.86,
+   "end": 1.14,
    "sentence": 0
   },
   {
    "text": "知道",
-   "start": 0.96,
-   "end": 1.34,
+   "start": 1.14,
+   "end": 1.54,
    "sentence": 0
   },
   {
    "text": "你在",
-   "start": 1.34,
-   "end": 1.68,
+   "start": 1.54,
+   "end": 2.0,
    "sentence": 0
   },
   {
    "text": "哪",
-   "start": 1.68,
-   "end": 1.92,
+   "start": 2.0,
+   "end": 2.18,
    "sentence": 0
   },
   {
    "text": "个",
-   "start": 1.92,
-   "end": 2.06,
+   "start": 2.18,
+   "end": 2.32,
    "sentence": 0
   },
   {
    "text": "分",
-   "start": 2.06,
-   "end": 2.14,
+   "start": 2.32,
+   "end": 2.38,
    "sentence": 0
   },
   {
    "text": "支?",
-   "start": 2.14,
-   "end": 2.34,
+   "start": 2.38,
+   "end": 2.54,
    "sentence": 0
   },
   {
-   "text": "好,",
-   "start": 2.675,
-   "end": 3.135,
+   "text": "靠",
+   "start": 2.963,
+   "end": 3.143,
    "sentence": 1
   },
   {
    "text": "一个",
-   "start": 3.375,
-   "end": 3.475,
+   "start": 3.143,
+   "end": 3.363,
    "sentence": 1
   },
   {
    "text": "叫",
-   "start": 3.475,
-   "end": 3.795,
+   "start": 3.363,
+   "end": 3.503,
    "sentence": 1
   },
   {
-   "text": "黑",
-   "start": 3.795,
-   "end": 4.155,
+   "text": "H",
+   "start": 3.503,
+   "end": 3.683,
    "sentence": 1
   },
   {
-   "text": "暗",
-   "start": 4.155,
-   "end": 4.295,
+   "text": "ead",
+   "start": 3.683,
+   "end": 3.783,
    "sentence": 1
   },
   {
    "text": "的",
-   "start": 4.295,
-   "end": 4.455,
+   "start": 3.783,
+   "end": 4.003,
    "sentence": 1
   },
   {
    "text": "指",
-   "start": 4.455,
-   "end": 4.675,
+   "start": 4.003,
+   "end": 4.123,
    "sentence": 1
   },
   {
    "text": "针。",
-   "start": 4.675,
-   "end": 4.835,
+   "start": 4.123,
+   "end": 4.403,
    "sentence": 1
   },
   {
    "text": "只",
-   "start": 5.172,
-   "end": 5.412,
+   "start": 4.902,
+   "end": 5.342,
    "sentence": 2
   },
   {
    "text": "不",
-   "start": 5.412,
-   "end": 5.572,
+   "start": 5.342,
+   "end": 5.482,
    "sentence": 2
   },
   {
    "text": "过,",
-   "start": 5.572,
-   "end": 5.932,
+   "start": 5.482,
+   "end": 5.622,
    "sentence": 2
   },
   {
    "text": "它",
-   "start": 6.132,
-   "end": 6.252,
+   "start": 5.702,
+   "end": 5.842,
    "sentence": 2
   },
   {
    "text": "指",
-   "start": 6.252,
-   "end": 6.452,
+   "start": 5.842,
+   "end": 5.962,
    "sentence": 2
   },
   {
    "text": "的是",
-   "start": 6.452,
-   "end": 6.732,
+   "start": 5.962,
+   "end": 6.262,
    "sentence": 2
   },
   {
    "text": "分",
-   "start": 6.732,
-   "end": 6.972,
+   "start": 6.262,
+   "end": 6.462,
    "sentence": 2
   },
   {
    "text": "支。",
-   "start": 6.972,
-   "end": 7.132,
+   "start": 6.462,
+   "end": 6.602,
    "sentence": 2
   },
   {
-   "text": "一",
-   "start": 7.641,
-   "end": 7.94,
+   "text": "你",
+   "start": 7.041,
+   "end": 7.341,
    "sentence": 3
   },
   {
    "text": "切",
-   "start": 7.94,
-   "end": 8.04,
+   "start": 7.341,
+   "end": 7.441,
    "sentence": 3
   },
   {
    "text": "换",
-   "start": 8.04,
-   "end": 8.22,
+   "start": 7.441,
+   "end": 7.581,
    "sentence": 3
   },
   {
    "text": "分",
-   "start": 8.22,
-   "end": 8.42,
+   "start": 7.581,
+   "end": 7.741,
    "sentence": 3
   },
   {
    "text": "支,",
-   "start": 8.42,
-   "end": 8.64,
+   "start": 7.741,
+   "end": 7.981,
    "sentence": 3
   },
   {
    "text": "其实",
-   "start": 8.84,
-   "end": 8.981,
+   "start": 8.241,
+   "end": 8.501,
    "sentence": 3
   },
   {
    "text": "就是",
-   "start": 8.981,
-   "end": 9.42,
+   "start": 8.501,
+   "end": 8.801,
    "sentence": 3
   },
   {
    "text": "把",
-   "start": 9.42,
-   "end": 9.78,
+   "start": 8.801,
+   "end": 9.001,
    "sentence": 3
   },
   {
-   "text": "head",
-   "start": 9.78,
-   "end": 10.04,
+   "text": "害",
+   "start": 9.001,
+   "end": 9.181,
+   "sentence": 3
+  },
+  {
+   "text": "的",
+   "start": 9.181,
+   "end": 9.321,
    "sentence": 3
   },
   {
    "text": "挪",
-   "start": 10.04,
-   "end": 10.32,
+   "start": 9.321,
+   "end": 9.481,
    "sentence": 3
   },
   {
    "text": "过",
-   "start": 10.32,
-   "end": 10.52,
+   "start": 9.481,
+   "end": 9.621,
    "sentence": 3
   },
   {
    "text": "去。",
-   "start": 10.52,
-   "end": 10.64,
+   "start": 9.621,
+   "end": 9.741,
    "sentence": 3
   }
  ],
- "key": "90484b1cc951"
+ "key": "570a4352a228"
 }

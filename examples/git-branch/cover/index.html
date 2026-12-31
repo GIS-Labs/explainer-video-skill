@@ -28,8 +28,8 @@
       #title { position: absolute; left: 0; width: 1080px; top: 400px; text-align: center; font-size: 150px; font-weight: 900; line-height: 1.12;
         letter-spacing: -0.02em; text-shadow: 0 10px 40px rgba(0,0,0,0.5); }
       #title em { font-style: normal; color: #ff7a45; }
-      #visual { position: absolute; left: 156px; top: 760px; width: 768px; height: 600px; transform: scale(1.18); transform-origin: 50% 0; }
-      #answer { position: absolute; left: 0; width: 1080px; top: 1500px; display: flex; justify-content: center; }
+      #visual { position: absolute; left: 120px; top: 700px; width: 800px; height: 830px; }
+      #answer { position: absolute; left: 0; width: 1080px; top: 1490px; display: flex; justify-content: center; }
       #answer div { font-size: 52px; font-weight: 800; padding: 22px 40px; border-radius: 24px; background: rgba(8,12,26,0.75);
         border: 2px solid rgba(255,255,255,0.12); box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
       #answer em { font-style: normal; color: #ffc94d; }
@@ -46,7 +46,7 @@
     </div>
     <script>
       // the same commit graph as the video, drawn fully (no animation on a cover)
-      const G = EVKit.gitGraph(document.querySelector("#visual"), { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+      const G = EVKit.gitGraph(document.querySelector("#visual"), { x0: 70, y0: 680, colW: 220, laneH: 220, r: 70,
         lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
         commits: [
           { id: "c1", label: "C1", col: 0, lane: "main" },

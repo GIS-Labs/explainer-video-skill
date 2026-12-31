@@ -1,4 +1,4 @@
-<!-- commits: slot 10.098s. cues: 快照 4.3s, 上一张 5.62s, 一条链 8.83s -->
+<!-- commits: slot 9.672s. cues: 快照 4.67s, 上一张 5.91s, 一条链 8.88s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,8 +10,8 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#commits-stage");
-    const DUR = 10.098;
-    const G = K.gitGraph(stage, { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+    const DUR = 9.672;
+    const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
       lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
       commits: [
         { id: "c1", label: "C1", col: 0, lane: "main" },
@@ -19,15 +19,15 @@
         { id: "c3", label: "C3", col: 2, lane: "main", parent: "c2" },
         { id: "c4", label: "C4", col: 3, lane: "feature", parent: "c3" },
       ] });
-    const snap = K.card(stage, { x: 40, y: 40, w: 470, title: "快照 · C1", icon: "file", sub: "index.js · README.md · app.css" });
-    const hist = K.callout(stage, { x: 104, y: 120, w: 560, center: true, icon: "commit", text: "一条链 = *提交历史*", tone: "blue" });
+    const snap = K.card(stage, { x: 40, y: 40, w: 560, title: "快照 · C1", icon: "file", sub: "index.js · README.md · app.css" });
+    const hist = K.callout(stage, { x: 130, y: 170, w: 540, center: true, icon: "commit", text: "一条链 = *提交历史*", tone: "blue" });
     G.commit(tl, "c1", 0.5);
-    K.T.rise(tl, snap, 4.2);
-    G.commit(tl, "c2", 5.52);
-    G.commit(tl, "c3", 6.619999999999999);
-    K.T.out(tl, snap, 7.98);
-    K.T.rise(tl, hist, 8.23);
-    ["c1", "c2", "c3"].forEach((id, i) => G.highlight(tl, id, 8.93 + i * 0.15, "rgba(79,140,255,0.55)"));
+    K.T.rise(tl, snap, 4.57);
+    G.commit(tl, "c2", 5.81);
+    G.commit(tl, "c3", 6.91);
+    K.T.out(tl, snap, 8.03);
+    K.T.rise(tl, hist, 8.28);
+    ["c1", "c2", "c3"].forEach((id, i) => G.highlight(tl, id, 8.979999999999999 + i * 0.15, "rgba(79,140,255,0.55)"));
 
     K.enter(tl, stage, "push", 0);
     K.exit(tl, stage, "left", DUR);

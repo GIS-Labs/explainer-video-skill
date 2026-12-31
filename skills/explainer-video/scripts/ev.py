@@ -10,6 +10,8 @@ by the agent. This script does the deterministic plumbing around HyperFrames:
   ev.py build <dir>            index.html, captions, scene stubs, Chinese font subset
   ev.py cover <dir>            render cover.html -> out/cover-9x16.png + out/cover-3x4.png
   ev.py render <dir>           build + hyperframes check + render -> out/video.mp4
+  ev.py voices [--out DIR]     audition every CosyVoice voice preset on the same text
+  ev.py layout <dir>           safe-area + fill audit of every scene's key frame
   ev.py keyframes <dir>        one still per scene from the render -> out/keyframes/, out/keyframes.jpg
   ev.py hf <dir> -- <args>     run the pinned HyperFrames CLI inside the project
 
@@ -35,8 +37,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
+VOICES = HERE.parent / "assets" / "voices"
 HF_VERSION = os.environ.get("HYPERFRAMES_VERSION", "0.10.84")
 DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
+DEFAULT_PRESET = "calm-male"   # CosyVoice reference voice, see assets/voices/voices.json
 W, H, FPS = 1080, 1920, 30
 FONT_FAMILY = "EV Sans"
 NOTO_URL = "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
@@ -158,10 +162,39 @@ def voice_cfg(data: dict) -> dict:
         return {"engine": "edge", "name": e.get("name", DEFAULT_VOICE), "rate": e.get("rate", "+12%"),
                 "pitch": e.get("pitch", "+0Hz"), "volume": e.get("volume", "+0%")}
     c = v.get("cosyvoice") or {}
-    prompt_wav = c.get("prompt_wav") or str(cv["repo"] / "asset" / "zero_shot_prompt.wav")
-    return {"engine": "cosyvoice", "model": str(cv["model"]), "speed": float(c.get("speed", 1.12)),
-            "prompt_wav": prompt_wav, "prompt_text": c.get("prompt_text", "希望你以后能够做的比我还好呦。"),
+    presets = voice_presets()
+    preset = c.get("preset", DEFAULT_PRESET)
+    if preset not in presets and not c.get("prompt_wav"):
+        die(f"unknown voice preset '{preset}': {', '.join(presets)}")
+    pr = presets.get(preset, {})
+    prompt_wav = c.get("prompt_wav") or str(VOICES / pr["file"])
+    prompt_text = c.get("prompt_text") or pr.get("prompt_text", "")
+    return {"engine": "cosyvoice", "model": str(cv["model"]), "speed": float(c.get("speed", 1.2)),
+            "preset": preset if not c.get("prompt_wav") else "custom",
+            "prompt_wav": prompt_wav, "prompt_text": prompt_text,
             "instruct": c.get("instruct", ""), "whisper_model": c.get("whisper_model", "medium")}
+
+
+def voice_presets() -> dict:
+    f = VOICES / "voices.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def post_cfg(data: dict) -> dict:
+    """voice.post: de-essing + gentle high-frequency cut, on by default."""
+    p = {"enabled": True, "deess": 0.5, "high_cut_db": -3.0, **((data.get("voice") or {}).get("post") or {})}
+    return p
+
+
+def post_process(src: Path, dst: Path, p: dict) -> None:
+    ff, _ = find_ffmpeg()
+    if not p.get("enabled", True):
+        shutil.copy(src, dst)
+        return
+    db = float(p.get("high_cut_db", -3.0))
+    af = (f"deesser=i={float(p.get('deess', 0.5)):.2f}:m=0.5:f=0.5:s=o,"
+          f"equalizer=f=6000:t=q:w=1.0:g={db:.1f},highshelf=f=9000:g={db:.1f}")
+    subprocess.run([ff, "-y", "-v", "error", "-i", str(src), "-af", af, str(dst)], check=True)
 
 
 # --------------------------------------------------------------------------- doctor
@@ -485,7 +518,7 @@ def cmd_voice(args) -> None:
         text = sc["narration"].strip().replace("|", "\n")
         texts[sc["id"]] = text
         key = hashlib.sha1(json.dumps([text, cfg], ensure_ascii=False).encode()).hexdigest()[:12]
-        audio, wj = vdir / f"{sc['id']}.{ext}", vdir / f"{sc['id']}.words.json"
+        audio, wj = vdir / f"{sc['id']}.raw.{ext}", vdir / f"{sc['id']}.words.json"
         meta = json.loads(wj.read_text(encoding="utf-8")) if wj.exists() else {}
         if audio.exists() and meta.get("key") == key and not args.force:
             continue
@@ -510,6 +543,11 @@ def cmd_voice(args) -> None:
             meta = json.loads(wp.read_text(encoding="utf-8"))
             meta["key"] = j["key"]
             wp.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    # post-process every scene (de-ess + high-frequency cut); cheap, so always re-run
+    pc = post_cfg(data)
+    for sc in data["scenes"]:
+        post_process(vdir / f"{sc['id']}.raw.{ext}", vdir / f"{sc['id']}.{ext}", pc)
 
     # 2. lay out the film on the voice and time captions + cues
     scenes_out, captions, cursor = [], [], 0.0
@@ -567,7 +605,8 @@ def cmd_voice(args) -> None:
               "voice": cfg, "scenes": scenes_out, "captions": captions}
     (project / "timing.json").write_text(json.dumps(timing, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"✓ timing.json: {n} scenes, {len(captions)} caption groups, {total:.1f}s, "
-          f"{cfg['engine']}, {chars / max(speech, 0.1):.1f} 字/秒")
+          f"{cfg['engine']}{' / ' + cfg['preset'] if cfg.get('preset') else ''}, {chars / max(speech, 0.1):.1f} 字/秒, "
+          f"post {'on' if pc.get('enabled', True) else 'off'}")
     for s in scenes_out:
         cues = ", ".join(f"{k}@{v}s" for k, v in s["cues"].items())
         print(f"  {s['id']:<14} start {s['start']:>6.2f}  len {s['duration']:>5.2f}  voice@{s['voice']['local_start']:.2f}  {cues}")
@@ -647,8 +686,14 @@ def build_font(project: Path) -> None:
 
 THEME_DEFAULT = {"bg": "#0b1020", "bg2": "#121a33", "ink": "#eef2ff", "muted": "#8e97b8",
                  "primary": "#4f8cff", "accent": "#ff7a45", "good": "#3ddc97", "bad": "#ff5d6c", "warn": "#ffc94d"}
-COL_X, COL_W = 120, 768          # content column (inside every 9:16 safe area)
-CAP_X, CAP_W = 140, 640          # caption band x (below y 840 the right edge is 780)
+# Safe area for Douyin + Xiaohongshu organic posts on 1080x1920 (references/design-system.md):
+# top 240, bottom edge y 1520 (bottom 400 is caption/author/buttons), left 65,
+# right edge x 1015 above y 780 and x 880 below it (the action-button column).
+SAFE = {"top": 240, "bottom": 1520, "left": 65, "right_top": 1015, "right_low": 880, "rail_y": 780}
+COL_X, COL_W = 80, 800           # stage / captions / progress column (fits under the button rail)
+TITLE_X, TITLE_W = 80, 920       # chip + title band (above the rail, centred on the frame)
+CAP_X, CAP_W, CAP_Y = 80, 800, 1318
+PROG_Y = 1478
 
 
 def theme_vars(theme: dict) -> str:
@@ -758,7 +803,7 @@ def render_chrome(data: dict, timing: dict) -> str:
                 tw.append(f'    tl.fromTo("#ch-{sid}", {{ opacity: 0, y: -16 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }}, {t0 + 0.05:.3f});')
             tw.append(f'    tl.to("#ch-{sid}", {{ opacity: 0, duration: 0.2, ease: "power2.in" }}, {t1 - 0.22:.3f});')
         if title:
-            size = fit_size(title, COL_W, 104 if hero else 76, 52)
+            size = fit_size(title, TITLE_W, 116 if hero else 84, 56)
             cls = "ttl hero" if hero else "ttl"
             els.append(f'    <h1 id="tt-{sid}" class="{cls}" style="font-size:{size}px">{em_html(title)}</h1>')
             if t0 == 0:
@@ -780,11 +825,11 @@ def render_chrome(data: dict, timing: dict) -> str:
 <template>
   <style>
     #root {{ position: absolute; inset: 0; pointer-events: none; font-family: "EV Sans", sans-serif; }}
-    .chip-row {{ position: absolute; left: {COL_X}px; width: {COL_W}px; top: 296px; display: flex; justify-content: center; opacity: 0; }}
-    .ttl {{ position: absolute; left: {COL_X}px; width: {COL_W}px; top: 368px; text-align: center; font-weight: 900; line-height: 1.15;
+    .chip-row {{ position: absolute; left: {TITLE_X}px; width: {TITLE_W}px; top: 262px; display: flex; justify-content: center; opacity: 0; }}
+    .ttl {{ position: absolute; left: {TITLE_X}px; width: {TITLE_W}px; top: 334px; text-align: center; font-weight: 900; line-height: 1.15;
       letter-spacing: -0.01em; color: var(--ink); opacity: 0; text-shadow: 0 6px 30px rgba(0,0,0,0.45); white-space: nowrap; }}
-    .ttl.hero {{ top: 372px; line-height: 1.12; }}
-    .seg {{ position: absolute; top: 1266px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }}
+    .ttl.hero {{ top: 334px; line-height: 1.12; }}
+    .seg {{ position: absolute; top: {PROG_Y}px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }}
     .seg .fill {{ width: 100%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transform-origin: 0 50%; }}
   </style>
   <div id="root" data-composition-id="chrome" data-width="{W}" data-height="{H}" data-layout-allow-overlap>
@@ -801,7 +846,7 @@ def render_chrome(data: dict, timing: dict) -> str:
 
 def render_captions(data: dict, timing: dict) -> str:
     style = data.get("captions") or {}
-    size = int(style.get("font_size", 56))
+    size = int(style.get("font_size", 60))
     groups, tweens = [], []
     for i, c in enumerate(timing["captions"]):
         gid = f"cap-{i}"
@@ -815,8 +860,8 @@ def render_captions(data: dict, timing: dict) -> str:
 <template>
   <style>
     #root {{ position: absolute; inset: 0; pointer-events: none; }}
-    /* caption band: inside every 9:16 safe area (bottom edge y=1248, x {CAP_X}..{CAP_X + CAP_W}) */
-    .cap {{ position: absolute; left: {CAP_X}px; width: {CAP_W}px; top: 1104px; height: 140px;
+    /* caption band: just above the platforms' bottom overlay (safe bottom y {SAFE['bottom']}), x {CAP_X}..{CAP_X + CAP_W} */
+    .cap {{ position: absolute; left: {CAP_X}px; width: {CAP_W}px; top: {CAP_Y}px; height: 140px;
       display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0; overflow: visible; }}
     .cap span {{ font-family: "EV Sans", sans-serif; font-weight: 800; font-size: {size}px; line-height: 1.25;
       color: {style.get('color', '#ffffff')}; padding: 10px 26px; border-radius: 16px;
@@ -898,7 +943,8 @@ def cmd_cover(args) -> None:
 def cmd_render(args) -> None:
     project = Path(args.dir).resolve()
     cmd_build(args)
-    r = hf(project, ["check", "--json"], check=False, capture=True)
+    # HyperFrames' --safe-zone uses ad templates (bottom 35%); our audit below uses the organic-post area
+    r = hf(project, ["check", "--json", "--safe-zone", "off"], check=False, capture=True)
     try:
         rep = json.loads(r.stdout[r.stdout.index("{"):])
     except ValueError:
@@ -922,8 +968,14 @@ def cmd_render(args) -> None:
     print(f"  check: {len(errs)} errors, {len(warns)} warnings (report: {rep.get('saved', {}).get('report', '-')})")
     for f in errs + warns:
         print(f"   - {f['severity']} {f['code']} {f.get('selector') or ''}: {(f.get('message') or '')[:160]}")
-    if errs and not args.force:
-        die("fix check errors first (or pass --force)")
+    lerr, lwarn = run_layout_audit(project)
+    for m in lerr:
+        print("   - error " + m)
+    for m in lwarn:
+        print("   - warning " + m)
+    print(f"  layout audit: {len(lerr)} errors, {len(lwarn)} warnings")
+    if (errs or lerr) and not args.force:
+        die("fix check / layout errors first (or pass --force)")
     out = project / "out" / (args.output or "video.mp4")
     out.parent.mkdir(exist_ok=True)
     hf(project, ["render", "--quality", args.quality, "--quiet", "-o", str(out)])
@@ -976,6 +1028,102 @@ def cmd_keyframes(args) -> None:
     print(f"✓ {kdir}\n✓ {sheet}")
 
 
+AUDITION_TEXT = ("你有没有想过，新建一个 Git 分支，为什么一秒都不用？因为啊，它压根就没复制你的代码。"
+                 "分支其实就是一个指针，指着某一次提交。你切换分支，就是把 HEAD 挪过去。")
+
+
+def cmd_voices(args) -> None:
+    """Audition every CosyVoice preset on the same text -> <out>/<n>-<label>.mp3 (post-processed)."""
+    cv = cosyvoice_paths()
+    if not cv["ok"]:
+        die("CosyVoice is not installed: run scripts/setup_cosyvoice.py")
+    out = Path(args.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    text = args.text or AUDITION_TEXT
+    presets = voice_presets()
+    base = voice_cfg({"voice": {"engine": "cosyvoice", "cosyvoice": {"speed": args.speed}}})
+    jobs = []
+    for i, (k, v) in enumerate(presets.items(), start=1):
+        jobs.append({"id": k, "key": k, "wav": str(out / f"{k}.raw.wav"), "words": str(out / f"{k}.words.json"),
+                     "prompt_wav": str(VOICES / v["file"]), "prompt_text": v["prompt_text"],
+                     "sentences": [{"text": text[a:b].strip(), "pause": p} for a, b, p in sentence_spans(text)]})
+    _cosyvoice_batch(out, base, jobs)
+    ff, _ = find_ffmpeg()
+    pc = post_cfg({})
+    for i, (k, v) in enumerate(presets.items(), start=1):
+        raw = out / f"{k}.raw.wav"
+        post_process(raw, out / f"{k}.wav", pc)
+        mp3 = out / f"{i}-{v['label'].split('（')[0]}-{k}.mp3"
+        subprocess.run([ff, "-y", "-v", "error", "-i", str(out / f"{k}.wav"), "-b:a", "160k", str(mp3)], check=True)
+        print(f"  {mp3.name}  {probe_duration(mp3):.1f}s  ({v['source']}, {v['license']})")
+    print(f"✓ auditions in {out}")
+
+
+def audit_times(timing: dict) -> list[tuple[str, float]]:
+    out = []
+    for s in timing["scenes"]:
+        cues = sorted(s["cues"].values()) or [s["duration"] / 2]
+        out.append((s["id"], round(s["start"] + min(cues[-1] + 0.9, s["duration"] - 0.5), 2)))
+    return out
+
+
+def run_layout_audit(project: Path) -> tuple[list[str], list[str]]:
+    """Check each scene's key frame against the safe area and the fill rules:
+    text inside the safe area (error); main visual >= 70% of the frame width and no empty
+    horizontal band taller than 15% of the frame inside the safe area (warning)."""
+    timing = json.loads((project / "timing.json").read_text(encoding="utf-8"))
+    times = audit_times(timing)
+    el = project / ".hyperframes" / "layout-elements.json"
+    r = hf(project, ["snapshot", "--at", ",".join(str(t) for _, t in times), "--no-end", "--elements", str(el),
+                     "-o", str(project / ".hyperframes" / "layout-audit")], check=False, capture=True)
+    if not el.exists():
+        return [f"snapshot failed: {(r.stderr or '')[-500:]}"], []
+    data = json.loads(el.read_text(encoding="utf-8"))
+    errors, warns = [], []
+    for (sid, t), fr in zip(times, data["frames"]):
+        Wf, Hf = fr["width"], fr["height"]
+        boxes = []
+        for e in fr["elements"]:
+            x0, y0, x1, y1 = e["box"]
+            b = (x0 * Wf, y0 * Hf, x1 * Wf, y1 * Hf)
+            sel = e.get("selector") or ""
+            if "#ground" in sel or "#grid" in sel or "#vignette" in sel or (b[2] - b[0] >= Wf - 2 and b[3] - b[1] >= Hf - 2):
+                continue
+            boxes.append((b, e, sel))
+            if e["kind"] == "text":
+                right = SAFE["right_low"] if b[3] > SAFE["rail_y"] else SAFE["right_top"]
+                if b[1] < SAFE["top"] - 2 or b[3] > SAFE["bottom"] + 2 or b[0] < SAFE["left"] - 2 or b[2] > right + 2:
+                    errors.append(f"{sid}@{t}s text outside safe area: \"{(e.get('label') or '')[:20]}\" "
+                                  f"[{b[0]:.0f},{b[1]:.0f},{b[2]:.0f},{b[3]:.0f}] ({sel})")
+        stage = [b for b, e, sel in boxes if "-stage" in sel]
+        if stage:
+            sx0, sx1 = min(b[0] for b in stage), max(b[2] for b in stage)
+            if (sx1 - sx0) < 0.7 * Wf:
+                warns.append(f"{sid}@{t}s main visual is {100 * (sx1 - sx0) / Wf:.0f}% of the frame width (< 70%)")
+        else:
+            warns.append(f"{sid}@{t}s no main visual on the stage")
+        ys = sorted((max(b[1], SAFE["top"]), min(b[3], SAFE["bottom"])) for b, _, _ in boxes if b[3] > SAFE["top"] and b[1] < SAFE["bottom"])
+        cur, gap = SAFE["top"], 0.0
+        for a, b in ys:
+            gap = max(gap, a - cur)
+            cur = max(cur, b)
+        gap = max(gap, SAFE["bottom"] - cur)
+        if gap > 0.15 * Hf:
+            warns.append(f"{sid}@{t}s empty band of {gap:.0f}px inside the safe area (> 15% = {0.15 * Hf:.0f}px)")
+    return errors, warns
+
+
+def cmd_layout(args) -> None:
+    project = Path(args.dir).resolve()
+    errors, warns = run_layout_audit(project)
+    for m in errors:
+        print("  ✗ " + m)
+    for m in warns:
+        print("  ! " + m)
+    print(f"{'✓' if not errors else '✗'} layout audit: {len(errors)} errors, {len(warns)} warnings")
+    sys.exit(1 if errors else 0)
+
+
 def cmd_hf(args) -> None:
     project = Path(args.dir).resolve()
     rest = args.rest[1:] if args.rest[:1] == ["--"] else args.rest
@@ -993,6 +1141,9 @@ def main() -> None:
     p = sp.add_parser("render"); p.add_argument("dir")
     p.add_argument("--quality", default="delivery", choices=["draft", "looks", "delivery"])
     p.add_argument("-o", "--output"); p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_render)
+    p = sp.add_parser("voices"); p.add_argument("--out", default="voice-auditions"); p.add_argument("--text")
+    p.add_argument("--speed", type=float, default=1.12); p.set_defaults(fn=cmd_voices)
+    p = sp.add_parser("layout"); p.add_argument("dir"); p.set_defaults(fn=cmd_layout)
     p = sp.add_parser("keyframes"); p.add_argument("dir"); p.set_defaults(fn=cmd_keyframes)
     p = sp.add_parser("hf"); p.add_argument("dir"); p.add_argument("rest", nargs=argparse.REMAINDER); p.set_defaults(fn=cmd_hf)
     args = ap.parse_args()

@@ -3,7 +3,7 @@
   {
    "text": "所以记住：分支就是指针，提交才是历史。",
    "start": 0.0,
-   "end": 3.966,
+   "end": 4.227,
    "match": 1.0
   }
  ],
@@ -11,87 +11,87 @@
   {
    "text": "所以",
    "start": 0.0,
-   "end": 0.28,
+   "end": 0.3,
    "sentence": 0
   },
   {
    "text": "记",
-   "start": 0.28,
-   "end": 0.48,
+   "start": 0.3,
+   "end": 0.5,
    "sentence": 0
   },
   {
-   "text": "住,",
-   "start": 0.48,
-   "end": 0.88,
+   "text": "住",
+   "start": 0.5,
+   "end": 0.86,
    "sentence": 0
   },
   {
    "text": "分",
-   "start": 1.04,
-   "end": 1.16,
+   "start": 0.86,
+   "end": 1.06,
    "sentence": 0
   },
   {
    "text": "支",
-   "start": 1.16,
-   "end": 1.4,
+   "start": 1.06,
+   "end": 1.44,
    "sentence": 0
   },
   {
    "text": "就是",
-   "start": 1.4,
-   "end": 1.72,
+   "start": 1.44,
+   "end": 1.88,
    "sentence": 0
   },
   {
    "text": "指",
-   "start": 1.72,
-   "end": 1.94,
+   "start": 1.88,
+   "end": 2.08,
    "sentence": 0
   },
   {
-   "text": "针,",
-   "start": 1.94,
-   "end": 2.34,
+   "text": "针",
+   "start": 2.08,
+   "end": 2.5,
    "sentence": 0
   },
   {
    "text": "提",
-   "start": 2.62,
-   "end": 2.72,
+   "start": 2.68,
+   "end": 2.74,
    "sentence": 0
   },
   {
    "text": "交",
-   "start": 2.72,
-   "end": 2.98,
+   "start": 2.74,
+   "end": 3.04,
    "sentence": 0
   },
   {
    "text": "才",
-   "start": 2.98,
-   "end": 3.24,
+   "start": 3.04,
+   "end": 3.32,
    "sentence": 0
   },
   {
    "text": "是",
-   "start": 3.24,
-   "end": 3.48,
+   "start": 3.32,
+   "end": 3.74,
    "sentence": 0
   },
   {
    "text": "历",
-   "start": 3.48,
-   "end": 3.7,
+   "start": 3.74,
+   "end": 3.94,
    "sentence": 0
   },
   {
    "text": "史。",
-   "start": 3.7,
-   "end": 3.9,
+   "start": 3.94,
+   "end": 4.12,
    "sentence": 0
   }
  ],
- "key": "69cda7cadb26"
+ "key": "5b52050f7d95"
 }

@@ -1,4 +1,4 @@
-<!-- head: slot 11.111s. cues: HEAD 3.9s, 指的是分支 6.35s, 切换分支 8.04s, 挪过去 10.14s -->
+<!-- head: slot 10.217s. cues: HEAD 3.6s, 指的是分支 5.94s, 切换分支 7.44s, 挪过去 9.42s -->
 <template>
   <style>
     #root { position: absolute; inset: 0; }
@@ -10,8 +10,8 @@
     const tl = gsap.timeline({ paused: true });
     const K = window.EVKit;
     const stage = document.querySelector("#head-stage");
-    const DUR = 11.111;
-    const G = K.gitGraph(stage, { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+    const DUR = 10.217;
+    const G = K.gitGraph(stage, { x0: 70, y0: 650, colW: 220, laneH: 220, r: 70,
       lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
       commits: [
         { id: "c1", label: "C1", col: 0, lane: "main" },
@@ -23,14 +23,14 @@
     G.ref("main", "c3", { visible: true });
     G.ref("feature", "c3", { visible: true });
     G.head("main");
-    const code = K.code(stage, { x: 0, y: 0, w: 768, title: "terminal", lines: ["$ git switch feature"] });
+    const code = K.code(stage, { x: 0, y: 0, w: 800, title: "terminal", lines: ["$ git switch feature"] });
     code.el.style.opacity = 0;
-    G.showHead(tl, 3.8);
-    G.highlightRef(tl, "main", 6.25);
-    K.T.rise(tl, code.el, 7.640000000000001);
-    code.type(tl, 0, 7.94, 18);
-    G.checkout(tl, "feature", 10.04);
-    G.highlightRef(tl, "feature", 10.54);
+    G.showHead(tl, 3.5);
+    G.highlightRef(tl, "main", 5.84);
+    K.T.rise(tl, code.el, 7.04);
+    code.type(tl, 0, 7.34, 18);
+    G.checkout(tl, "feature", 9.32);
+    G.highlightRef(tl, "feature", 9.82);
 
     K.enter(tl, stage, "push", 0);
     K.exit(tl, stage, "left", DUR);

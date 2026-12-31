@@ -25,12 +25,20 @@
   function px(n) { return n + "px"; }
   function em(text) { return String(text).replace(/\*([^*]+)\*/g, '<em class="ev-em">$1</em>'); }
   function overlay(el) {
-    const s = svgEl("svg", { width: el.clientWidth || el.offsetWidth || 768, height: el.clientHeight || 600 });
+    const s = svgEl("svg", { width: el.clientWidth || el.offsetWidth || 800, height: el.clientHeight || 830 });
     css(s, { position: "absolute", left: 0, top: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" });
     el.appendChild(s);
     return s;
   }
   const hidden = (e) => { e.style.opacity = 0; return e; };
+  // transparent full-size SVG inside a container: HyperFrames' element list only has text and media,
+  // so this lets `ev.py layout` measure the real outline of cards, code blocks, callouts and nodes
+  function probe(e) {
+    const s = svgEl("svg", { "data-ev-probe": "", "aria-hidden": "true" });
+    css(s, { position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" });
+    e.appendChild(s);
+    return e;
+  }
 
   // ------------------------------------------------------------------ icons (simple 24px stroke set)
   const ICONS = {
@@ -103,7 +111,7 @@
   // EVKit.code(el, { title: "terminal", lines: ["$ git branch feature", "..."], x, y, w })
   // markup in lines: "$ " prompt is coloured; {k:word} keyword, {s:word} string, {c:word} comment
   function code(el, o) {
-    const box = css(h("div", "ev-code", el), { left: px(o.x || 0), top: px(o.y || 0), width: px(o.w || 768) });
+    const box = probe(css(h("div", "ev-code", el), { left: px(o.x || 0), top: px(o.y || 0), width: px(o.w || 800) }));
     const bar = h("div", "bar", box, "<i></i><i></i><i></i><b>" + (o.title || "terminal") + "</b>");
     bar.setAttribute("data-layout-ignore", ""); // window chrome, not reading text
     const lines = (o.lines || []).map((src) => {
@@ -135,9 +143,9 @@
   // ------------------------------------------------------------------ steps (numbered cards, vertical)
   // EVKit.steps(el, { items: [{ title, desc, icon }], gap: 22, h: 112 })
   function steps(el, o) {
-    const H = o.h || 112, G = o.gap || 22;
+    const H = o.h || 132, G = o.gap || 26;
     const items = o.items.map((it, i) => {
-      const e = css(h("div", "ev-step", el), { top: px(i * (H + G)), width: px(o.w || 768), height: px(H) });
+      const e = probe(css(h("div", "ev-step", el), { top: px(i * (H + G)), width: px(o.w || 800), height: px(H) }));
       h("div", "n", e, it.icon ? icon(it.icon, "#0b1020") : String(i + 1));
       const tx = h("div", "", e);
       h("div", "t", tx, em(it.title));
@@ -154,9 +162,9 @@
   // ------------------------------------------------------------------ compare (two cards side by side)
   // EVKit.compare(el, { a: { title, icon, rows:[] }, b: {...}, h })
   function compare(el, o) {
-    const W = ((o.w || 768) - 24) / 2, H = o.h || 420;
+    const W = ((o.w || 800) - 24) / 2, H = o.h || 520;
     const mk = (side, data, x) => {
-      const c = css(h("div", "ev-card ev-cmp", el), { left: px(x), width: px(W), height: px(H) });
+      const c = probe(css(h("div", "ev-card ev-cmp", el), { left: px(x), width: px(W), height: px(H) }));
       h("div", "head", c, (data.icon ? icon(data.icon) : "") + "<span>" + em(data.title) + "</span>");
       const rows = (data.rows || []).map((r) => hidden(h("div", "row", c, em(r))));
       const v = hidden(h("div", "verdict", c));
@@ -190,8 +198,10 @@
       const w = n.w || 240, hh = n.h || 110;
       const e = css(h("div", "ev-node", el, (n.icon ? icon(n.icon, n.color) : "") + "<span>" + em(n.label) + "</span>"),
         { left: px(n.x - w / 2), top: px(n.y - hh / 2), width: px(w), height: px(hh), borderColor: n.color || "" });
-      N[n.id] = { ...n, w, h: hh, e: hidden(e) };
+      N[n.id] = { ...n, w, h: hh, e: hidden(probe(e)) };
     });
+    const nv = Object.values(N);
+    css(svg, { width: px(Math.max(...nv.map((n) => n.x + n.w / 2))), height: px(Math.max(...nv.map((n) => n.y + n.h / 2))) });
     const edgePt = (a, b) => { // point on a's border toward b
       const dx = b.x - a.x, dy = b.y - a.y;
       const sx = Math.abs(dx) / (a.w / 2 + 8), sy = Math.abs(dy) / (a.h / 2 + 8);
@@ -237,7 +247,7 @@
   //                      commits: [{ id, label, col, lane, parent }] })
   // lane is a row index (0 = baseline, -1 = above). Refs (branch labels) stack above their commit.
   function gitGraph(el, o) {
-    const C = Object.assign({ x0: 90, y0: 380, colW: 175, laneH: 170, r: 46 }, o);
+    const C = Object.assign({ x0: 70, y0: 650, colW: 220, laneH: 220, r: 70 }, o);
     const svg = overlay(el);
     const colors = Object.assign({}, C.colors || {});
     const pos = {}, nodes = {}, edges = {};
@@ -258,13 +268,16 @@
         edges[c.id] = e;
       }
     });
+    // size the edge overlay to the graph itself (not the whole stage) so layout checks measure the graph
+    const xs = Object.values(pos).map((q) => q.x), ys = Object.values(pos).map((q) => q.y);
+    css(svg, { width: px(Math.max(...xs) + C.r), height: px(Math.max(...ys) + C.r) });
     // refs
     const refs = {}, stack = {}; // stack[commitId] = [refName...]
     let head = null, headOn = null;
-    const REF_H = 60, REF_GAP = 14;
+    const REF_H = 80, REF_GAP = 16;
     function refXY(name, commit, idx) {
       const p = pos[commit], w = refs[name].w;
-      return { x: p.x - w / 2, y: p.y - C.r - 46 - REF_H - idx * (REF_H + REF_GAP) };
+      return { x: p.x - w / 2, y: p.y - C.r - 50 - REF_H - idx * (REF_H + REF_GAP) };
     }
     function restack(tl, commit, t) {
       (stack[commit] || []).forEach((nm, i) => {
@@ -279,7 +292,7 @@
     }
     function moveHead(tl, t) {
       const r = refs[headOn];
-      const tx = r.cur.x - head.w - 26, ty = r.cur.y + (REF_H - 52) / 2;
+      const tx = r.cur.x - head.w - 30, ty = r.cur.y + (REF_H - 68) / 2;
       tl.to(head.e, { x: tx - head.x0, y: ty - head.y0, duration: 0.55, ease: "power3.inOut" }, t);
     }
     const api = {
@@ -295,7 +308,7 @@
         const e = css(h("div", "ev-ref", el, name), { background: color, color: "#0b1020" });
         const stem = h("div", "stem", e);
         stem.style.color = color;
-        const w = Math.max(120, 30 + name.length * 20) + 18;
+        const w = Math.max(150, 40 + name.length * 25) + 20;
         e.style.width = px(w);
         refs[name] = { e, stem, w, x0: 0, y0: 0 };
         stack[commit] = (stack[commit] || []).concat(name);
@@ -318,10 +331,10 @@
       },
       head(name, o2 = {}) { // declare HEAD attached to a branch label
         const e = h("div", "ev-head", el, "HEAD");
-        const w = 128;
+        const w = 164;
         e.style.width = px(w);
         const r = refs[name];
-        const x = r.cur.x - w - 26, y = r.cur.y + (REF_H - 52) / 2;
+        const x = r.cur.x - w - 30, y = r.cur.y + (REF_H - 68) / 2;
         css(e, { left: px(x), top: px(y) });
         head = { e, w, x0: x, y0: y };
         headOn = name;
@@ -339,7 +352,7 @@
   // ------------------------------------------------------------------ stat (big number)
   // EVKit.stat(el, { value: 41, unit: "字节", label: "...", x, y, w })  -> .count(tl, t, d)
   function stat(el, o) {
-    const e = css(h("div", "ev-stat", el), { left: px(o.x || 0), top: px(o.y || 0), width: px(o.w || 768) });
+    const e = probe(css(h("div", "ev-stat", el), { left: px(o.x || 0), top: px(o.y || 0), width: px(o.w || 800) }));
     const v = h("span", "v", e, String(o.value));
     if (o.unit) h("span", "u", e, o.unit);
     if (o.label) h("div", "l", e, em(o.label));
@@ -362,13 +375,13 @@
       { left: px(o.x || 0), top: px(o.y || 0) });
     if (o.w) e.style.width = px(o.w);
     if (o.center) e.style.justifyContent = "center";
-    return hidden(e);
+    return hidden(probe(e));
   }
   function card(el, o) {
     const e = css(h("div", "ev-card", el, (o.title ? "<h3>" + (o.icon ? icon(o.icon) + " " : "") + em(o.title) + "</h3>" : "") + (o.body ? "<p>" + em(o.body) + "</p>" : "") + (o.sub ? '<div class="sub">' + em(o.sub) + "</div>" : "")),
-      { left: px(o.x || 0), top: px(o.y || 0), width: px(o.w || 768) });
+      { left: px(o.x || 0), top: px(o.y || 0), width: px(o.w || 800) });
     if (o.h) e.style.height = px(o.h);
-    return hidden(e);
+    return hidden(probe(e));
   }
 
   window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, code, steps, compare, flow, gitGraph, stat, callout, card };
