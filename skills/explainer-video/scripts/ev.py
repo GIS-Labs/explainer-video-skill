@@ -256,7 +256,19 @@ def _pace_one(sid: str, text: str, vdir: Path, pp: dict, tempo: float, ff: str, 
     b, tmap = pacing.normalise(a, text, ct, pp)
     words2 = [{**w, "start": round(pacing.remap(w["start"], tmap), 3), "end": round(pacing.remap(w["end"], tmap), 3)} for w in words]
     ct2, _ = char_times(text, words2)
-    return b, words2, pacing.measure(b, text, ct2, speech_units, pp)
+    mm = pacing.measure(b, text, ct2, speech_units, pp)
+    for _ in range(2):  # a sentence still off its scene: atempo on that sentence only (at most max_atempo)
+        fit = pacing.fit_sentence(b, text, ct2, mm, pp, ff)
+        if not fit:
+            break
+        b2, tm2 = fit
+        w3 = [{**w, "start": round(pacing.remap(w["start"], tm2), 3), "end": round(pacing.remap(w["end"], tm2), 3)} for w in words2]
+        ct3, _ = char_times(text, w3)
+        m3 = pacing.measure(b2, text, ct3, speech_units, pp)
+        if m3["sentence_dev"] >= mm["sentence_dev"] or m3["glitches"] > mm["glitches"]:
+            break
+        b, words2, ct2, mm = b2, w3, ct3, {**m3, "sentence_atempo": True}
+    return b, words2, mm
 
 
 def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log=print) -> dict:
@@ -284,7 +296,8 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
     log(f"  pace: target articulation {A:.2f} 字/秒 (pauses {pp['pause_sentence'] * 1000:.0f}/{pp['pause_comma'] * 1000:.0f} ms"
         + (f", film rate {pp['target']} 字/秒 incl. pauses" if str(pp["target"]) != "auto" else ", auto") + ")")
     dev = lambda s: res[s][2]["artic"] / A - 1  # noqa: E731
-    score = lambda m: max(abs(m["artic"] / A - 1) / tol, m["sentence_dev"] / stol)  # noqa: E731
+    # a take with an audible glitch left after clean-up never passes (it is re-synthesised with another seed)
+    score = lambda m: max(abs(m["artic"] / A - 1) / tol, m["sentence_dev"] / stol) + (10 * m["glitches"])  # noqa: E731
     steps = {s: [] for s in texts}
 
     def trial(cands: dict, label: str) -> None:
@@ -336,13 +349,15 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
 
 
 def print_pace(rep: dict, pp: dict) -> None:
-    print(f"  {'scene':<12} {'发音语速':>8} {'偏差':>7} {'句间最大偏差':>10} {'总语速':>7}  手段")
+    print(f"  {'scene':<12} {'发音语速':>8} {'偏差':>7} {'句间最大偏差':>10} {'总语速':>7} {'突兀/静音':>8}  手段")
     for s, r in rep.items():
-        ok = abs(r["dev"]) <= pp["scene_tol"] + 0.0005 and r["sentence_dev"] <= pp["sentence_tol"] + 0.0005
-        how = ["停顿统一"] + ([f"speed {r['speed']:.3f}"] if abs(r["speed"] - 1) > 1e-3 else []) + \
+        ok = abs(r["dev"]) <= pp["scene_tol"] + 0.0005 and r["sentence_dev"] <= pp["sentence_tol"] + 0.0005 and not r["glitches"]
+        how = ["长停顿压缩"] + ([f"speed {r['speed']:.3f}"] if abs(r["speed"] - 1) > 1e-3 else []) + \
               ([f"seed {r['seed']}"] if r["seed"] != r.get("base_seed", r["seed"]) else []) + \
-              ([f"atempo {r['tempo']:.3f}"] if abs(r["tempo"] - 1) > 1e-4 else [])
-        print(f"  {s:<12} {r['artic']:>8.2f} {r['dev']:>+7.1%} {r['sentence_dev']:>10.1%} {r['rate']:>7.2f}  {' + '.join(how)} {'✓' if ok else '!'}")
+              ([f"atempo {r['tempo']:.3f}"] if abs(r["tempo"] - 1) > 1e-4 else []) +               (["单句 atempo"] if r.get("sentence_atempo") else [])
+        print(f"  {s:<12} {r['artic']:>8.2f} {r['dev']:>+7.1%} {r['sentence_dev']:>10.1%} {r['rate']:>7.2f} {r['glitches']:>8}  {' + '.join(how)} {'✓' if ok else '!'}")
+        if r["glitches"]:
+            print(f"    glitches: {r['glitch_detail']}")
 
 
 def cmd_pace(args) -> None:
@@ -753,10 +768,11 @@ def cmd_voice(args) -> None:
         meta = json.loads(wj.read_text(encoding="utf-8"))
         dur = probe_duration(audio)
         scene_start = cursor
-        audio_start = scene_start + (tm["lead_in"] if i == 0 else 0.1)
+        # paced clips carry room-tone lead/tail (tail = voice_gap - lead): they abut at scene changes, so there
+        # is no digital silence between scenes and every scene change is voice_gap from word to word
+        audio_start = scene_start + (tm["lead_in"] if i == 0 else (0.0 if paced else 0.1))
         audio_end = audio_start + dur
-        # paced clips have fixed lead/tail silence: the same voice-to-voice gap at every scene change
-        gap = max(0.05, pp["voice_gap"] - 0.1 - pp["lead"] - pp["tail"]) if paced else tm["gap"]
+        gap = 0.0 if paced else tm["gap"]
         scene_end = audio_end + (tm["tail"] if i == n - 1 else gap)
         cursor = scene_end
         offset = audio_start - scene_start   # scene-local time of the voice's 0

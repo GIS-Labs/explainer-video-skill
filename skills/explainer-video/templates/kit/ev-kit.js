@@ -595,6 +595,7 @@
     B.style.visibility = "hidden";               // hidden until the wipe starts; the before pane hides when it ends
     B.setAttribute("data-layout-allow-occlusion", "");  // mid-wipe the after pane covers the before pane on purpose
     const bar = css(h("div", "div", box), { left: "0px" });
+    bar.setAttribute("data-layout-allow-occlusion", "");  // the divider sweeps over the labels on purpose
     hidden(bar);
     if (o.sample) sampleTag(box, o.sample);
     hidden(box);

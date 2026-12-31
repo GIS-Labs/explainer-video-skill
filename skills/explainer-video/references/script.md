@@ -91,7 +91,7 @@
 | `voice.cosyvoice` | `instruct`（风格指令，宜轻，如“请用自然、亲切的语气讲解。”，空字符串为不加）、`speed`（模型自带语速参数，默认 1.0，不建议改）、`prompt_wav` + `prompt_text`（自带参考音和原文）、`whisper_model` |
 | `voice.post` | 配音后处理：`enabled`（默认 true）、`deess`（去齿音强度，默认 0.25，只在有齿音时起作用）、`high_cut_db`（9 kHz 以上衰减，默认 -1.5 dB，不会超过 -1.5） |
 | `voice.seed` | 本地引擎的随机种子，所有场景共用（默认 1986） |
-| `voice.pace` | 语速一致（本地引擎）：`target`（整片总语速，含停顿，默认 4.8 字/秒；`"auto"` = 各场发音语速中位数；也可简写成 `"voice": {"rate": 4.8}`）、`scene_tol`（每场，默认 0.03）、`sentence_tol`（每句对本场，默认 0.10）、`pause_sentence` / `pause_comma` / `pause_other_max`（秒，默认 0.25 / 0.15 / 0.12）、`voice_gap`（换场时字到字，默认 0.40）、`speed_min` / `speed_max`（默认 0.85 / 1.30）、`reseed`（默认 2）、`max_atempo`（默认 0.06）、`enabled`。0.7.0 的 `voice.rate.target` 仍会读作 `target` |
+| `voice.pace` | 语速一致（本地引擎）：`target`（整片总语速，含停顿，默认 4.8 字/秒；`"auto"` = 各场发音语速中位数；也可简写成 `"voice": {"rate": 4.8}`）、`scene_tol`（每场，默认 0.03）、`sentence_tol`（每句对本场，默认 0.10）、`pause_long`（超过它才缩短，默认 0.30）、`pause_sentence` / `pause_comma`（缩短到多少，默认 0.25 / 0.15）、`word_margin`（切点离字和停顿边缘，默认 0.04）、`xfade`（交叉淡化，默认 0.015）、`room_db`（底噪，默认 -60）、`lead`（片头底噪，默认 0.10）、`voice_gap`（换场时字到字，默认 0.40）、`speed_min` / `speed_max`（默认 0.85 / 1.30）、`reseed`（默认 3）、`max_atempo`（默认 0.06）、`enabled`。0.7.0 的 `voice.rate.target` 仍会读作 `target` |
 | `voice.edge` | `name`（音色，`edge-tts --list-voices`）、`rate` |
 | `timing` | 片头留白、场景间隔、片尾停留（秒） |
 | `theme` | 覆盖设计规范里的颜色变量（`design-system.md`） |
