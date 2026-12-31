@@ -4,7 +4,7 @@
 
 流程：主题 → 口语化脚本 → 分镜 → 图解动画 → 中文配音和字幕 → 1080x1920 MP4 → 每场关键帧自检 → 封面图 → 小红书、抖音的标题、简介和话题标签。
 
-- **画面**：[HyperFrames](https://github.com/heygen-com/hyperframes)（HeyGen 开源，HTML/CSS/GSAP 渲染成视频）+ 自带的可复用组件库 EVKit：提交图、流程图、对比、步骤、代码块、大数字、提示卡片，每个场景都有会动的主视觉和转场。
+- **画面**：[HyperFrames](https://github.com/heygen-com/hyperframes)（HeyGen 开源，HTML/CSS/GSAP 渲染成视频）+ 自带的可复用组件库 EVKit：提交图、流程图、对比、步骤、代码块、大数字、提示卡片；做产品介绍时还有截图窗口、镜头推近、放大镜、标注气泡、前后对比和容量条。每个场景都有会动的主视觉和转场。
 - **版式**：一套写死的设计规范（字号层级、栅格、配色、圆角阴影），背景、章节标签、标题、字幕、进度条自动生成；安全区按抖音、小红书普通作品的实际遮挡高度设置，并有自动版面审核（文字不出安全区、主视觉宽度 ≥ 70%、竖直空带 ≤ 15%）。
 - **配音**：两个本地引擎可选（需要 NVIDIA 显卡）：[CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B）和 B 站的 [IndexTTS-2.5](https://github.com/index-tts/index-tts)；每个场景整段合成，自带 7 个音色预设（来自 AISHELL-3，Apache-2.0）和轻度去齿音；没有显卡时退回 [edge-tts](https://github.com/rany2/edge-tts)。
 - **字幕**：CosyVoice 不给逐字时间，用 Whisper 识别 + 原文对齐补上；识别结果和原文对不上的句子会自动重合成。

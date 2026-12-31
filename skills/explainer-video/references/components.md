@@ -111,6 +111,61 @@ const card = K.card(stage, { x: 34, y: 60, w: 700, title: "分支 = *指针*", i
 K.T.rise(tl, card, 1.1);
 ```
 
+## 产品介绍：截图窗口、局部放大、标注气泡、前后对比
+
+截图区域 `[x, y, w, h]` 一律用**截图原图的像素**量（1920x1200 的截图就按 1920x1200 量），组件自己换算成舞台坐标。
+
+### window：桌面窗口外框 + 截图
+
+```js
+const W = K.window(stage, { src: "assets/shots/clean-dark.jpg", iw: 1920, ih: 1200,  // 原图尺寸（默认 1920x1200）
+  x: 0, y: 250, w: 800, title: "diskmate · 清理", sample: true });  // os: "mac" 换成三个圆点；vh 只露上面一截
+K.T.rise(tl, W.el, 0.1);
+W.zoom(tl, [126, 280, 510, 470], 3.4);           // 镜头推近：这块区域填满窗口（pad 留边，max 限制倍数）
+W.mark(tl, [270, 310, 230, 110], 4.0);           // 黄框框出一块，随镜头移动；{ spot: true } 压暗其余部分
+W.loupe(tl, [700, 232, 560, 72], 2.25, { x: 8, y: 0 });  // 放大镜：这块从窗口里飞出来，变成可读大小的卡片
+W.reset(tl, 7.0);                                 // 镜头拉回全图
+W.at(372, 688);                                   // 截图上一点在舞台上的坐标（按当前镜头），给 note 的引线用
+```
+
+- `loupe` 选项：`x`/`y`（舞台坐标，默认窗口正上方居中）、`scale`（默认 1.4 倍原图）或 `w`（按宽度缩放）、`label`、`sample`、`mark: false`（不同时框出原位置）。原图约 20px 的界面字，1.4 倍后约 28px，刚好可读。
+- 镜头、框、放大镜都按调用顺序算坐标：先 `zoom` 再 `mark` / `at()`，得到的就是推近后的位置。
+
+### note：功能标注气泡
+
+```js
+const N = K.note(stage, { x: 120, y: 120, w: 560, icon: "clock", text: "按现在的速度*估算*", to: W.at(372, 688) });
+N.show(tl, 7.65);   // 引线端点先出现，线画过去，气泡弹出
+N.hide(tl, 9.0);    // tone: 默认黄 | good 绿 | blue 蓝
+```
+
+气泡文字在屏幕上至少停 2 秒（HyperFrames 的 `line_unread` 会检查）。
+
+### beforeAfter：前后对比
+
+```js
+const BA = K.beforeAfter(stage, { x: 0, y: 150, w: 800, h: 430, sample: true,
+  before: { label: "迁移前", html: "<div>…</div>" },     // html：面板内容，用 .ev-* 类；或 src：一张图
+  after:  { label: "迁移后", html: "<div>…</div>" } });
+BA.show(tl, 4.6);
+BA.wipe(tl, 5.2, 1.2);   // 分割线从左扫到右，“之后”盖住“之前”
+```
+
+面板里的 `*词*` 不会自动变强调色，自己写 `<em class="ev-em">词</em>`。
+
+### meter：容量条
+
+```js
+const M = K.meter(stage, { x: 0, y: 10, w: 800, label: "本地磁盘 (C:)", text: "还行", value: 58, max: 100 });
+M.show(tl, 0.1);
+M.to(tl, 0.75, 95, "bad");   // 填到 95，颜色变红（bad | warn | good | "" 蓝）
+M.text(tl, 0.95, "*快满了*"); // 换掉右侧文字
+```
+
+### 示例数据标签
+
+`window`、`loupe`、`beforeAfter` 传 `sample: true` 就会在右下角加“示例数据”；别处用 `K.sampleTag(容器, true, { right: "16px", top: "16px" })`。
+
 ## 基础动画 `K.T`
 
 `pop`（弹出）、`fade`（模糊淡入）、`rise`（上浮）、`slide`（横移入）、`out`（模糊淡出）、`dim`（变暗）、`draw`（SVG 路径描线）、`ring`（一次性高亮环）。签名都是 `(tl, 元素, 时刻, 选项)`。

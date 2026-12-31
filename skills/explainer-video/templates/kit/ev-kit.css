@@ -87,3 +87,68 @@
 .ev-callout .ev-icon { font-size: 46px; color: var(--accent); }
 .ev-callout.good { background: rgba(61,220,151,0.13); border-color: rgba(61,220,151,0.5); } .ev-callout.good .ev-icon { color: var(--good); }
 .ev-callout.blue { background: rgba(79,140,255,0.14); border-color: rgba(79,140,255,0.5); } .ev-callout.blue .ev-icon { color: var(--primary); }
+
+/* ================================================================== product intro (产品介绍) */
+/* ---------- desktop window + screenshot */
+/* the outline is a shadow, not a border, so the screenshot gets the full width */
+.ev-win { position: absolute; background: #0a0e1a; border-radius: 22px; overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.16), 0 40px 90px rgba(0,0,0,0.6), 0 0 0 3px rgba(0,0,0,0.4); }
+.ev-win .bar { position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 0 0 20px;
+  background: #151a2b; border-bottom: 2px solid rgba(255,255,255,0.08); }
+.ev-win .bar i { width: 14px; height: 14px; border-radius: 50%; background: #3a4363; display: block; }
+.ev-win .bar i.app { width: 22px; height: 22px; border: 4px solid var(--primary); background: transparent; }
+.ev-win .bar b { font-size: 26px; font-weight: 700; color: var(--muted); }
+.ev-win .bar .ctl { margin-left: auto; display: flex; height: 100%; }
+.ev-win .bar .ctl s { position: relative; width: 64px; height: 100%; display: block; }
+.ev-win .bar .ctl s::before, .ev-win .bar .ctl s::after { content: ""; position: absolute; left: 50%; top: 50%; background: var(--muted); }
+.ev-win .bar .ctl .min::before { width: 18px; height: 2px; margin: 0 0 0 -9px; }
+.ev-win .bar .ctl .max::before { width: 14px; height: 14px; margin: -8px 0 0 -8px; background: transparent; border: 2px solid var(--muted); }
+.ev-win .bar .ctl .cls::before, .ev-win .bar .ctl .cls::after { width: 20px; height: 2px; margin: -1px 0 0 -10px; }
+.ev-win .bar .ctl .cls::before { rotate: 45deg; } .ev-win .bar .ctl .cls::after { rotate: -45deg; }
+.ev-win .vp { position: absolute; left: 0; right: 0; overflow: hidden; }
+.ev-win .cam { position: absolute; left: 0; top: 0; }
+.ev-win .cam img { position: absolute; left: 0; top: 0; display: block; }
+
+/* ---------- highlight box on a screenshot region (border width is set per zoom level) */
+.ev-mark { position: absolute; border: 4px solid var(--warn); border-radius: 10px; box-shadow: 0 0 0 3px rgba(255,201,77,0.18); }
+.ev-mark.spot { box-shadow: 0 0 0 3px rgba(255,201,77,0.18), 0 0 0 4000px rgba(4,7,16,0.55); }
+
+/* ---------- loupe: a region lifted out at reading size */
+.ev-loupe { position: absolute; overflow: hidden; border-radius: 18px; border: 4px solid var(--warn); background: #0a0e1a;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.65), 0 0 0 10px rgba(255,201,77,0.12); }
+.ev-loupe > img { position: absolute; display: block; }
+.ev-loupe .lab { position: absolute; left: 12px; top: 10px; padding: 4px 16px; border-radius: 12px; background: var(--warn); color: #0b1020;
+  font-size: 28px; font-weight: 900; }
+
+/* ---------- "示例数据" chip */
+.ev-sample { position: absolute; z-index: 5; padding: 4px 16px; border-radius: 12px; background: rgba(8,12,26,0.85); border: 2px solid rgba(255,201,77,0.6);
+  color: var(--warn); font-family: var(--font); font-size: 28px; font-weight: 800; white-space: nowrap; }
+
+/* ---------- annotation bubble + leader line */
+.ev-note { position: absolute; display: flex; align-items: center; gap: 14px; padding: 18px 26px; border-radius: var(--r-md);
+  background: #1b2236; border: 2px solid rgba(255,201,77,0.65); box-shadow: var(--shadow); font-size: 38px; font-weight: 800; color: var(--ink); line-height: 1.25; }
+.ev-note .ev-icon { flex: none; font-size: 44px; color: var(--warn); }
+.ev-note.good { border-color: rgba(61,220,151,0.7); } .ev-note.good .ev-icon { color: var(--good); }
+.ev-note.blue { border-color: rgba(79,140,255,0.7); } .ev-note.blue .ev-icon { color: var(--primary); }
+.ev-note-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--warn);
+  box-shadow: 0 0 0 8px rgba(255,201,77,0.28); }
+
+/* ---------- before / after wipe */
+.ev-ba { position: absolute; border-radius: var(--r-lg); overflow: hidden; border: 2px solid var(--line); box-shadow: var(--shadow); }
+.ev-ba .pane { position: absolute; inset: 0; background: #11172a; }
+.ev-ba .pane.after { background: #0f1d24; }
+.ev-ba .pane > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ev-ba .pane .body { position: absolute; inset: 0; padding: 96px 40px 36px; }
+.ev-ba .pane .lab { position: absolute; left: 28px; top: 24px; padding: 6px 22px; border-radius: 26px; font-size: 32px; font-weight: 900;
+  background: #2a3352; color: var(--ink); }
+.ev-ba .pane.after .lab { background: var(--good); color: #0b1020; }
+.ev-ba .div { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--warn); box-shadow: 0 0 24px rgba(255,201,77,0.8); }
+
+/* ---------- usage meter */
+.ev-meter { position: absolute; font-family: var(--font); }
+.ev-meter .head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+.ev-meter .head span { font-size: 40px; font-weight: 800; }
+.ev-meter .head .vals { position: relative; display: grid; justify-items: end; }
+.ev-meter .head .vals b { grid-area: 1 / 1; font-size: 40px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+.ev-meter .track { height: 44px; border-radius: 22px; background: rgba(255,255,255,0.1); border: 2px solid var(--line); overflow: hidden; }
+.ev-meter .fill { height: 100%; border-radius: 22px; }

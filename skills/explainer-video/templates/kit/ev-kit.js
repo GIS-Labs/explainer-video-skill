@@ -384,5 +384,182 @@
     return hidden(probe(e));
   }
 
-  window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, code, steps, compare, flow, gitGraph, stat, callout, card };
+  // ================================================================== product intro (产品介绍)
+  // Screenshots of a real app in a desktop window, a camera that pushes in on a region, a loupe that
+  // lifts a region out at reading size, annotation bubbles, before/after wipes and usage meters.
+  // Screenshot regions are in the screenshot's own pixels: [x, y, w, h] of the original image.
+
+  // small "示例数据" chip: any screen showing concrete numbers from sample data carries one
+  function sampleTag(parent, text, pos) {
+    const e = h("div", "ev-sample", parent, text === true || text == null ? "示例数据" : text);
+    css(e, pos || { right: "16px", bottom: "16px" });
+    return e;
+  }
+
+  // EVKit.window(el, { src, iw: 1920, ih: 1200, x, y, w, vh, title, os: "win" | "mac", sample: true })
+  function appWindow(el, o) {
+    const W = o.w || 800, iw = o.iw || 1920, ih = o.ih || 1200;
+    const BAR = o.bar === false ? 0 : 52;
+    const k = W / iw, IH = ih * k;                 // screenshot px -> stage px at rest
+    const VH = Math.round(o.vh || IH);              // viewport height (default: the whole screenshot)
+    const X = o.x || 0, Y = o.y || 0;
+    const box = probe(css(h("div", "ev-win", el), { left: px(X), top: px(Y), width: px(W), height: px(BAR + VH) }));
+    if (BAR) {
+      const ctl = o.os === "mac" ? "" : '<span class="ctl"><s class="min"></s><s class="max"></s><s class="cls"></s></span>';
+      const dots = o.os === "mac" ? "<i></i><i></i><i></i>" : '<i class="app"></i>';
+      const bar = h("div", "bar" + (o.os === "mac" ? " mac" : ""), box, dots + "<b>" + (o.title || "") + "</b>" + ctl);
+      bar.setAttribute("data-layout-ignore", "");
+    }
+    const vp = css(h("div", "vp", box), { top: px(BAR), height: px(VH) });
+    const cam = css(h("div", "cam", vp), { width: px(W), height: px(IH), transformOrigin: "0 0" });
+    const img = css(h("img", "", cam), { width: px(W), height: px(IH) });
+    img.src = o.src;
+    img.alt = "";
+    const tag = o.sample ? sampleTag(box, o.sample) : null;
+    let z = { s: 1, x: 0, y: 0 };                   // camera as of the last declared move (build order = time order)
+    const toStage = (sx, sy) => ({ x: X + z.x + sx * k * z.s, y: Y + BAR + z.y + sy * k * z.s });
+    const api = {
+      el: box, vp, cam, img, tag, k, bar: BAR, vh: VH,
+      // stage coordinates of a screenshot point under the current camera (for notes and loupes)
+      at(sx, sy) { return toStage(sx, sy); },
+      rect(r) { const a = toStage(r[0], r[1]), b = toStage(r[0] + r[2], r[1] + r[3]); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; },
+      // camera push-in: region [x, y, w, h] fills the viewport (pad keeps a margin, max caps the zoom)
+      zoom(tl, r, t, o2 = {}) {
+        const pad = o2.pad || 1.1;
+        const s = Math.min(W / (r[2] * k * pad), VH / (r[3] * k * pad), o2.max || 4);
+        const cx = (r[0] + r[2] / 2) * k, cy = (r[1] + r[3] / 2) * k;
+        const x = Math.min(0, Math.max(W - W * s, W / 2 - cx * s));
+        const y = Math.min(0, Math.max(VH - IH * s, VH / 2 - cy * s));
+        z = { s, x, y };
+        return tl.to(cam, { scale: s, x, y, duration: o2.d || 0.9, ease: "power3.inOut" }, t);
+      },
+      reset(tl, t, o2 = {}) { z = { s: 1, x: 0, y: 0 }; return tl.to(cam, { scale: 1, x: 0, y: 0, duration: o2.d || 0.8, ease: "power3.inOut" }, t); },
+      // highlight box on a region; it lives in the camera layer so it stays on its region while the camera moves.
+      // spot: true also dims everything else in the window.
+      mark(tl, r, t, o2 = {}) {
+        const m = css(h("div", "ev-mark" + (o2.spot ? " spot" : ""), cam), { left: px(r[0] * k), top: px(r[1] * k),
+          width: px(r[2] * k), height: px(r[3] * k), borderWidth: px(4 / z.s), borderRadius: px(10 / z.s) });
+        if (o2.color) m.style.borderColor = o2.color;
+        hidden(m);
+        tl.fromTo(m, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
+        return m;
+      },
+      // loupe: the region lifts out of the window into a card at reading size (default 1.4x the original pixels).
+      // { x, y } top-left in stage px (default: centred, just above the window), scale | w, label, sample
+      loupe(tl, r, t, o2 = {}) {
+        const sc = o2.w ? o2.w / r[2] : (o2.scale || 1.4);
+        const lw = r[2] * sc, lh = r[3] * sc;
+        const lx = o2.x != null ? o2.x : X + (W - lw) / 2, ly = o2.y != null ? o2.y : Y - lh - 40;
+        const lo = probe(css(h("div", "ev-loupe", el), { left: px(lx), top: px(ly), width: px(lw), height: px(lh), transformOrigin: "0 0" }));
+        const li = css(h("img", "", lo), { width: px(iw * sc), height: px(ih * sc), left: px(-r[0] * sc), top: px(-r[1] * sc) });
+        li.src = o.src;
+        li.alt = "";
+        if (o2.label) css(h("div", "lab", lo, em(o2.label)), {});
+        if (o2.sample) sampleTag(lo, o2.sample, { right: "12px", bottom: "10px" });
+        hidden(lo);
+        const src = api.rect(r);
+        if (o2.mark !== false) api.mark(tl, r, t, { color: o2.color });
+        tl.fromTo(lo, { opacity: 0, x: src.x - lx, y: src.y - ly, scale: src.w / lw },
+          { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.7, ease: "expo.out" }, t + 0.1);
+        return lo;
+      },
+    };
+    return api;
+  }
+
+  // annotation bubble with a leader line to a point: EVKit.note(el, { x, y, w, text, to: { x, y }, icon, tone })
+  // x/y is the bubble's top-left in stage px; `to` is the point it explains (window.at() gives screenshot points).
+  function note(el, o) {
+    const b = css(h("div", "ev-note " + (o.tone || ""), el, (o.icon ? icon(o.icon) : "") + "<span>" + em(o.text) + "</span>"),
+      { left: px(o.x), top: px(o.y) });
+    if (o.w) b.style.width = px(o.w);
+    hidden(probe(b));
+    let line = null, dot = null;
+    if (o.to) {
+      const bw = b.offsetWidth || o.w || 360, bh = b.offsetHeight || 92;
+      const pts = [[o.x + bw / 2, o.y], [o.x + bw / 2, o.y + bh], [o.x, o.y + bh / 2], [o.x + bw, o.y + bh / 2]];
+      const d2 = (p) => (p[0] - o.to.x) ** 2 + (p[1] - o.to.y) ** 2;
+      const a = pts.reduce((m, p) => (d2(p) < d2(m) ? p : m));
+      const svg = overlay(el);
+      line = svgEl("path", { d: `M${a[0]} ${a[1]} L${o.to.x} ${o.to.y}`, stroke: "var(--warn)", "stroke-width": 4, fill: "none", "stroke-linecap": "round" }, svg);
+      line.style.opacity = 0;
+      dot = hidden(css(h("div", "ev-note-dot", el), { left: px(o.to.x), top: px(o.to.y) }));
+    }
+    return {
+      el: b, line, dot,
+      show(tl, t) {
+        if (line) { T.pop(tl, dot, t, { from: 0.2 }); tl.set(line, { opacity: 1 }, t + 0.05); T.draw(tl, line, t + 0.05, { d: 0.35 }); t += 0.3; }
+        return T.pop(tl, b, t, { from: 0.7 });
+      },
+      hide(tl, t) { [b, line, dot].forEach((e) => e && T.out(tl, e, t)); },
+    };
+  }
+
+  // before/after wipe: EVKit.beforeAfter(el, { x, y, w, h, before: { label, html | src }, after: {...}, sample })
+  // `html` is the panel's inner markup (use .ev-* classes); `src` fills the panel with an image.
+  function beforeAfter(el, o) {
+    const W = o.w || 800, H = o.h || 420;
+    const box = probe(css(h("div", "ev-ba", el), { left: px(o.x || 0), top: px(o.y || 0), width: px(W), height: px(H) }));
+    const panel = (side, d) => {
+      const p = h("div", "pane " + side, box);
+      if (d.src) { const im = h("img", "", p); im.src = d.src; im.alt = ""; }
+      if (d.html) h("div", "body", p, d.html);
+      h("div", "lab", p, em(d.label || (side === "after" ? "之后" : "之前")));
+      return p;
+    };
+    const A = panel("before", o.before || {}), B = panel("after", o.after || {});
+    B.style.clipPath = "inset(0 100% 0 0)";
+    B.style.visibility = "hidden";               // hidden until the wipe starts; the before pane hides when it ends
+    B.setAttribute("data-layout-allow-occlusion", "");  // mid-wipe the after pane covers the before pane on purpose
+    const bar = css(h("div", "div", box), { left: "0px" });
+    hidden(bar);
+    if (o.sample) sampleTag(box, o.sample);
+    hidden(box);
+    return {
+      el: box, before: A, after: B, bar,
+      show(tl, t) { return T.rise(tl, box, t); },
+      wipe(tl, t, d = 1.1) {
+        tl.set(bar, { opacity: 1 }, t);
+        tl.fromTo(B, { visibility: "hidden" }, { visibility: "visible", duration: 0.01 }, t);
+        tl.fromTo(B, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: d, ease: "power2.inOut" }, t);
+        tl.fromTo(A, { visibility: "visible" }, { visibility: "hidden", duration: 0.01 }, t + d);
+        tl.fromTo(bar, { left: 0 }, { left: W, duration: d, ease: "power2.inOut" }, t);
+        tl.to(bar, { opacity: 0, duration: 0.2 }, t + d);
+        return t + d;
+      },
+    };
+  }
+
+  // usage meter (disk, quota, memory): EVKit.meter(el, { x, y, w, label, value, max, text, tone })
+  // fill(tl, t, value) animates the bar to `value`; tone bad/warn/good colours the fill.
+  function meter(el, o) {
+    const W = o.w || 800;
+    const e = probe(css(h("div", "ev-meter", el), { left: px(o.x || 0), top: px(o.y || 0), width: px(W) }));
+    const head = h("div", "head", e, "<span>" + em(o.label || "") + "</span>");
+    const vals = h("div", "vals", head);
+    let cur = h("b", "", vals, em(o.text || ""));
+    const track = h("div", "track", e);
+    const TONE = { bad: "#ff5d6c", warn: "#ffc94d", good: "#3ddc97", "": "#4f8cff" };
+    const f = css(h("div", "fill", track), { width: (100 * (o.value || 0) / (o.max || 100)) + "%", background: TONE[o.tone || ""] });
+    hidden(e);
+    return {
+      el: e, head, fill: f,
+      show(tl, t) { return T.rise(tl, e, t); },
+      // animate the fill to `value`; tone ("bad" | "warn" | "good" | "") switches the colour halfway
+      to(tl, t, value, tone, d = 0.9) {
+        tl.to(f, { width: (100 * value / (o.max || 100)) + "%", duration: d, ease: "power3.inOut" }, t);
+        if (tone != null) tl.to(f, { backgroundColor: TONE[tone] || tone, duration: 0.35, ease: "power2.out" }, t + d * 0.4);
+      },
+      // replace the value text on the right (old one fades out, new one fades in; seek-safe)
+      text(tl, t, s) {
+        const nb = hidden(h("b", "", vals, em(s)));
+        T.out(tl, cur, t);
+        T.fade(tl, nb, t + 0.15);
+        cur = nb;
+      },
+    };
+  }
+
+  window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, code, steps, compare, flow, gitGraph, stat, callout, card,
+    window: appWindow, note, beforeAfter, meter, sampleTag };
 })();

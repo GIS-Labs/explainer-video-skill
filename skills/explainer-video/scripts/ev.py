@@ -268,13 +268,13 @@ SCRIPT_TEMPLATE = {
     "title": "",
     "topic": "",
     "audience": "刚入门的开发者",
-    "voice": {"name": DEFAULT_VOICE, "rate": "+8%", "pitch": "+0Hz"},
-    "theme": {"bg": "#0e1116", "panel": "#171b22", "ink": "#f4f1ea",
-              "muted": "#8b929c", "accent": "#ff7a45", "accent2": "#4cc2ff"},
-    "timing": {"lead_in": 0.3, "gap": 0.25, "tail": 1.2},
+    "one_idea": "",
+    "voice": {"engine": "auto", "preset": "bright-female"},
+    "theme": {},
+    "timing": {"lead_in": 0.35, "gap": 0.35, "tail": 1.6},
     "scenes": [
-        {"id": "hook", "narration": "一句话抛出问题或反常识结论。", "cues": [],
-         "visual": "画面：……"},
+        {"id": "hook", "hero": True, "chapter": "", "title": "",
+         "narration": "一句话抛出问题或反常识结论。", "cues": [], "visual": "画面：……"},
     ],
 }
 
