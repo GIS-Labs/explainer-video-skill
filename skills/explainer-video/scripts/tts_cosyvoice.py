@@ -41,7 +41,7 @@ def main(cfg_path: str) -> None:
     speed = float(cfg.get("speed", 1.0))
     instruct = cfg.get("instruct") or ""
 
-    def synth(text: str, prompt_wav: str = prompt_wav, prompt_text: str = prompt_text) -> torch.Tensor:
+    def synth(text: str, prompt_wav: str = prompt_wav, prompt_text: str = prompt_text, instruct: str = instruct) -> torch.Tensor:
         if instruct:
             ins = (sys_prefix + " " + instruct if is_v3 else instruct) + "<|endofprompt|>"
             gen = model.inference_instruct2(text, ins, prompt_wav, stream=False, speed=speed)
@@ -88,7 +88,7 @@ def main(cfg_path: str) -> None:
             best = None
             # QA: if what Whisper hears doesn't match the script, synthesise again (sampling differs)
             for attempt in range(int(cfg.get("retries", 3))):
-                a = trim(synth(s["text"], job.get("prompt_wav", prompt_wav), job.get("prompt_text", prompt_text)))
+                a = trim(synth(s["text"], job.get("prompt_wav", prompt_wav), job.get("prompt_text", prompt_text), job.get("instruct", instruct)))
                 dur = a.shape[0] / sr
                 ws = recognise(a, t, dur, k)
                 ratio = difflib.SequenceMatcher(None, norm(s["text"]), norm("".join(w["text"] for w in ws)), autojunk=False).ratio()

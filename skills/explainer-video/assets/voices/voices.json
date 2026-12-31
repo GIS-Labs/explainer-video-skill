@@ -34,5 +34,35 @@
     "source": "AISHELL-3 speaker SSB0341 (SSB03410377.wav, SSB03410003.wav)",
     "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
     "license": "Apache-2.0"
+  },
+  "soft-female": {
+    "label": "温柔女声",
+    "file": "soft-female.wav",
+    "prompt_text": "倾力打造了景观树阵带状水景欧式园亭等景观长廊，有大基金出资百分之三十的背书。",
+    "f0_median_hz": 220.0,
+    "source": "AISHELL-3 speaker SSB0482 (SSB04820002.wav, SSB04820004.wav)",
+    "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
+    "license": "Apache-2.0",
+    "instruct": "请用活泼、亲切、带点笑意的语气说，像在跟朋友聊天。"
+  },
+  "bright-female": {
+    "label": "元气女声",
+    "file": "bright-female.wav",
+    "prompt_text": "但以今日楼市的规模消费者的理性程度，三线城市签约十六点九万套，通过竞争降低承办费用和管理成本。",
+    "f0_median_hz": 205.2,
+    "source": "AISHELL-3 speaker SSB0786 (SSB07860002.wav, SSB07860005.wav, SSB07860009.wav)",
+    "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
+    "license": "Apache-2.0",
+    "instruct": "请用活泼、亲切、带点笑意的语气说，像在跟朋友聊天。"
+  },
+  "sweet-female": {
+    "label": "甜美女声",
+    "file": "sweet-female.wav",
+    "prompt_text": "副省长何报翔立即要求省旅游局督促张家界市一查到底。",
+    "f0_median_hz": 194.2,
+    "source": "AISHELL-3 speaker SSB0700 (SSB07000265.wav)",
+    "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
+    "license": "Apache-2.0",
+    "instruct": "请用亲切自然、带点笑意的语气说，像在跟朋友聊天。"
   }
 }

@@ -172,7 +172,7 @@ def voice_cfg(data: dict) -> dict:
     return {"engine": "cosyvoice", "model": str(cv["model"]), "speed": float(c.get("speed", 1.2)),
             "preset": preset if not c.get("prompt_wav") else "custom",
             "prompt_wav": prompt_wav, "prompt_text": prompt_text,
-            "instruct": c.get("instruct", ""), "whisper_model": c.get("whisper_model", "medium")}
+            "instruct": c.get("instruct", pr.get("instruct", "")), "whisper_model": c.get("whisper_model", "medium")}
 
 
 def voice_presets() -> dict:
@@ -1041,11 +1041,18 @@ def cmd_voices(args) -> None:
     out.mkdir(parents=True, exist_ok=True)
     text = args.text or AUDITION_TEXT
     presets = voice_presets()
-    base = voice_cfg({"voice": {"engine": "cosyvoice", "cosyvoice": {"speed": args.speed}}})
+    if args.presets:
+        want = [x.strip() for x in args.presets.split(",")]
+        bad = [x for x in want if x not in presets]
+        if bad:
+            die(f"unknown preset(s): {', '.join(bad)}; known: {', '.join(presets)}")
+        presets = {k: presets[k] for k in want}
+    base = voice_cfg({"voice": {"engine": "cosyvoice", "cosyvoice": {"speed": args.speed, "instruct": args.instruct or ""}}})
     jobs = []
     for i, (k, v) in enumerate(presets.items(), start=1):
         jobs.append({"id": k, "key": k, "wav": str(out / f"{k}.raw.wav"), "words": str(out / f"{k}.words.json"),
                      "prompt_wav": str(VOICES / v["file"]), "prompt_text": v["prompt_text"],
+                     "instruct": args.instruct if args.instruct is not None else v.get("instruct", ""),
                      "sentences": [{"text": text[a:b].strip(), "pause": p} for a, b, p in sentence_spans(text)]})
     _cosyvoice_batch(out, base, jobs)
     ff, _ = find_ffmpeg()
@@ -1055,7 +1062,8 @@ def cmd_voices(args) -> None:
         post_process(raw, out / f"{k}.wav", pc)
         mp3 = out / f"{i}-{v['label'].split('（')[0]}-{k}.mp3"
         subprocess.run([ff, "-y", "-v", "error", "-i", str(out / f"{k}.wav"), "-b:a", "160k", str(mp3)], check=True)
-        print(f"  {mp3.name}  {probe_duration(mp3):.1f}s  ({v['source']}, {v['license']})")
+        ins = args.instruct if args.instruct is not None else v.get("instruct", "")
+        print(f"  {mp3.name}  {probe_duration(mp3):.1f}s  ({v['source']}, {v['license']})" + (f"  instruct: {ins}" if ins else ""))
     print(f"✓ auditions in {out}")
 
 
@@ -1142,7 +1150,8 @@ def main() -> None:
     p.add_argument("--quality", default="delivery", choices=["draft", "looks", "delivery"])
     p.add_argument("-o", "--output"); p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_render)
     p = sp.add_parser("voices"); p.add_argument("--out", default="voice-auditions"); p.add_argument("--text")
-    p.add_argument("--speed", type=float, default=1.12); p.set_defaults(fn=cmd_voices)
+    p.add_argument("--speed", type=float, default=1.2); p.add_argument("--presets", help="comma-separated preset names (default: all)")
+    p.add_argument("--instruct", help="CosyVoice style instruction, e.g. 用活泼亲切、带点笑意的语气说"); p.set_defaults(fn=cmd_voices)
     p = sp.add_parser("layout"); p.add_argument("dir"); p.set_defaults(fn=cmd_layout)
     p = sp.add_parser("keyframes"); p.add_argument("dir"); p.set_defaults(fn=cmd_keyframes)
     p = sp.add_parser("hf"); p.add_argument("dir"); p.add_argument("rest", nargs=argparse.REMAINDER); p.set_defaults(fn=cmd_hf)

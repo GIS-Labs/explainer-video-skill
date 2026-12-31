@@ -58,7 +58,7 @@ python skills/explainer-video/scripts/setup_cosyvoice.py
 
 ### 音色预设和出处
 
-CosyVoice 是“照着一段参考录音说话”（零样本克隆），所以音色由参考录音决定。仓库自带 4 段参考录音（`skills/explainer-video/assets/voices/`），都选的是中低音、不尖锐的声音：
+CosyVoice 是“照着一段参考录音说话”（零样本克隆），所以音色由参考录音决定。仓库自带 7 段参考录音（`skills/explainer-video/assets/voices/`），都按“不尖锐”挑选（输出基频不超过 235 Hz）：
 
 | 预设 | 音色 | 基频中位数 | 来源 |
 | --- | --- | --- | --- |
@@ -66,10 +66,15 @@ CosyVoice 是“照着一段参考录音说话”（零样本克隆），所以�
 | `tech-male` | 讲解男声 | 132 Hz | AISHELL-3 说话人 SSB0609 |
 | `young-male` | 年轻男声 | 146 Hz | AISHELL-3 说话人 SSB0629 |
 | `warm-female` | 温和女声（中低音） | 183 Hz | AISHELL-3 说话人 SSB0341 |
+| `soft-female` | 温柔女声（年轻） | 226 Hz* | AISHELL-3 说话人 SSB0482 |
+| `bright-female` | 元气女声（年轻） | 230 Hz* | AISHELL-3 说话人 SSB0786 |
+| `sweet-female` | 甜美女声（年轻） | 222 Hz* | AISHELL-3 说话人 SSB0700 |
+
+\* 三个年轻女声自带风格指令（`voices.json` 的 `instruct`，如“请用活泼、亲切、带点笑意的语气说，像在跟朋友聊天。”），用 CosyVoice 的 instruct 模式合成：语调更有起伏，但音高会比参考录音高 10–30 Hz。表里是加指令后实际输出的基频，都控制在 235 Hz 以下。`voice.cosyvoice.instruct` 可覆盖，设为空字符串即关闭。
 
 - 出处：[AISHELL-3](https://www.openslr.org/93/)（希尔贝壳，218 人中文普通话朗读语料，录音棚录制），Hugging Face 镜像 https://huggingface.co/datasets/AISHELL/AISHELL-3 ，许可 **Apache License 2.0**，允许使用、修改和再分发。每段由同一说话人的 2–3 句原始录音拼接，去掉首尾静音、响度归一；具体文件名和原文写在 `voices.json` 里。
 - CosyVoice 官方示例里的提示音（`zero_shot_prompt.wav`）基频约 261 Hz，是高音女声，听感偏尖，所以不再作为默认音色。
-- 试听：`python skills/explainer-video/scripts/ev.py voices --out auditions`，同一段 15 秒左右的旁白，每个预设出一段 MP3。
+- 试听：`python skills/explainer-video/scripts/ev.py voices --out auditions [--presets a,b] [--instruct "…"]`，同一段 15 秒左右的旁白，每个预设出一段 MP3。
 - 换音色：`script.json` 里写 `"voice": {"cosyvoice": {"preset": "tech-male"}}`；用自己的录音就写 `prompt_wav` 和 `prompt_text`，录音的许可要允许这样使用。
 
 ### 后处理

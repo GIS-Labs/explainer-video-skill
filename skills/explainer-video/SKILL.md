@@ -36,7 +36,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 `EV voice <dir>`：
 
 - CosyVoice：逐句合成（Fun-CosyVoice3-0.5B，默认音色预设 `calm-male` 沉稳男声、语速 1.15），再用 Whisper 听一遍：识别结果和原文对不上的句子自动重合成；逐字时间由 Whisper + 原文对齐得到。
-- 音色预设在 `assets/voices/voices.json`（4 个，来自 AISHELL-3，Apache-2.0）：`calm-male` 沉稳男声、`tech-male` 讲解男声、`young-male` 年轻男声、`warm-female` 温和女声。`EV voices --out <dir>` 用同一段旁白给每个预设出一段试听，让用户挑。
+- 音色预设在 `assets/voices/voices.json`（7 个，来自 AISHELL-3，Apache-2.0）：`calm-male` 沉稳男声、`tech-male` 讲解男声、`young-male` 年轻男声、`warm-female` 温和女声，以及带风格指令的年轻女声 `soft-female` 温柔、`bright-female` 元气、`sweet-female` 甜美。`EV voices --out <dir>` 用同一段旁白给每个预设出一段试听，让用户挑。
 - 后处理默认开启：去齿音 + 4–9 kHz 轻微衰减，让声音不刺耳（`voice.post` 可调或关闭）。
 - edge-tts：直接拿逐词时间。
 - 输出 `timing.json`：场景起止（画面跟着声音走）、每个 cue 在场景内的秒数（终端会打印）、字幕分组（按词断句，每组不超过 10 个字宽）。字幕断得不好，在旁白里加 `|` 强制断开。
