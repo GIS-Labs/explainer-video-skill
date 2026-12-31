@@ -1,0 +1,7 @@
+.hyperframes/
+cover/.hyperframes/
+cover/assets/
+renders/
+node_modules/
+out/*.mp4
+assets/voice/*.mp3

@@ -1,0 +1,413 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 67.648,
+  "voice": {
+    "name": "zh-CN-XiaoxiaoNeural",
+    "rate": "+8%",
+    "pitch": "+0Hz",
+    "volume": "+0%"
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0.0,
+      "duration": 6.936,
+      "voice": {
+        "src": "assets/voice/hook.mp3",
+        "start": 0.3,
+        "duration": 6.336,
+        "local_start": 0.3
+      },
+      "cues": {
+        "一眨眼": 2.39,
+        "复制": 4.89
+      }
+    },
+    {
+      "id": "commits",
+      "start": 6.936,
+      "duration": 9.52,
+      "voice": {
+        "src": "assets/voice/commits.mp3",
+        "start": 7.036,
+        "duration": 9.12,
+        "local_start": 0.1
+      },
+      "cues": {
+        "快照": 4.35,
+        "上一个提交": 5.63,
+        "一条链": 8.1
+      }
+    },
+    {
+      "id": "pointer",
+      "start": 16.456,
+      "duration": 9.568,
+      "voice": {
+        "src": "assets/voice/pointer.mp3",
+        "start": 16.556,
+        "duration": 9.168,
+        "local_start": 0.1
+      },
+      "cues": {
+        "指针": 2.9,
+        "小文件": 6.55,
+        "四十一个字节": 7.69
+      }
+    },
+    {
+      "id": "create",
+      "start": 26.024,
+      "duration": 9.016,
+      "voice": {
+        "src": "assets/voice/create.mp3",
+        "start": 26.124,
+        "duration": 8.616,
+        "local_start": 0.1
+      },
+      "cues": {
+        "git branch": 1.05,
+        "新写了一个指针": 3.61,
+        "什么都没复制": 7.11
+      }
+    },
+    {
+      "id": "head",
+      "start": 35.04,
+      "duration": 10.432,
+      "voice": {
+        "src": "assets/voice/head.mp3",
+        "start": 35.14,
+        "duration": 10.032,
+        "local_start": 0.1
+      },
+      "cues": {
+        "HEAD": 3.61,
+        "当前分支": 5.13,
+        "切换分支": 6.47,
+        "指到": 8.36
+      }
+    },
+    {
+      "id": "move",
+      "start": 45.472,
+      "duration": 7.72,
+      "voice": {
+        "src": "assets/voice/move.mp3",
+        "start": 45.572,
+        "duration": 7.32,
+        "local_start": 0.1
+      },
+      "cues": {
+        "新提交": 2.43,
+        "往前走一步": 4.81,
+        "原地不动": 6.2
+      }
+    },
+    {
+      "id": "merge",
+      "start": 53.192,
+      "duration": 8.608,
+      "voice": {
+        "src": "assets/voice/merge.mp3",
+        "start": 53.292,
+        "duration": 8.208,
+        "local_start": 0.1
+      },
+      "cues": {
+        "合并回 main": 0.2,
+        "往前挪": 4.56,
+        "快进合并": 6.96
+      }
+    },
+    {
+      "id": "outro",
+      "start": 61.8,
+      "duration": 5.848,
+      "voice": {
+        "src": "assets/voice/outro.mp3",
+        "start": 61.9,
+        "duration": 4.248,
+        "local_start": 0.1
+      },
+      "cues": {
+        "分支就是指针": 1.33,
+        "提交才是历史": 2.6
+      }
+    }
+  ],
+  "captions": [
+    {
+      "scene": "hook",
+      "text": "新建一个 Git 分支",
+      "start": 0.346,
+      "end": 1.967
+    },
+    {
+      "scene": "hook",
+      "text": "为什么一眨眼就好了",
+      "start": 1.967,
+      "end": 3.884
+    },
+    {
+      "scene": "hook",
+      "text": "因为它根本没有",
+      "start": 3.884,
+      "end": 4.845
+    },
+    {
+      "scene": "hook",
+      "text": "复制你的代码",
+      "start": 4.845,
+      "end": 6.249
+    },
+    {
+      "scene": "commits",
+      "text": "先看提交",
+      "start": 7.082,
+      "end": 8.56
+    },
+    {
+      "scene": "commits",
+      "text": "每次提交",
+      "start": 8.56,
+      "end": 9.66
+    },
+    {
+      "scene": "commits",
+      "text": "Git 都会存下",
+      "start": 9.66,
+      "end": 10.667
+    },
+    {
+      "scene": "commits",
+      "text": "一份项目快照",
+      "start": 10.667,
+      "end": 12.032
+    },
+    {
+      "scene": "commits",
+      "text": "并记住上一个提交是谁",
+      "start": 12.032,
+      "end": 14.162
+    },
+    {
+      "scene": "commits",
+      "text": "连起来就是一条链",
+      "start": 14.162,
+      "end": 15.762
+    },
+    {
+      "scene": "pointer",
+      "text": "而分支",
+      "start": 16.602,
+      "end": 17.563
+    },
+    {
+      "scene": "pointer",
+      "text": "只是一个指向",
+      "start": 17.563,
+      "end": 18.466
+    },
+    {
+      "scene": "pointer",
+      "text": "某次提交的指针",
+      "start": 18.466,
+      "end": 20.314
+    },
+    {
+      "scene": "pointer",
+      "text": "打开它",
+      "start": 20.314,
+      "end": 21.194
+    },
+    {
+      "scene": "pointer",
+      "text": "就是一个记着",
+      "start": 21.194,
+      "end": 22.2
+    },
+    {
+      "scene": "pointer",
+      "text": "提交编号的小文件",
+      "start": 22.2,
+      "end": 23.798
+    },
+    {
+      "scene": "pointer",
+      "text": "只有四十一个字节",
+      "start": 23.798,
+      "end": 25.329
+    },
+    {
+      "scene": "create",
+      "text": "所以执行",
+      "start": 26.17,
+      "end": 27.027
+    },
+    {
+      "scene": "create",
+      "text": "git branch feature",
+      "start": 27.027,
+      "end": 28.3
+    },
+    {
+      "scene": "create",
+      "text": "Git 只是",
+      "start": 28.3,
+      "end": 29.581
+    },
+    {
+      "scene": "create",
+      "text": "新写了一个指针",
+      "start": 29.581,
+      "end": 31.097
+    },
+    {
+      "scene": "create",
+      "text": "指向你当前所在的提交",
+      "start": 31.097,
+      "end": 33.088
+    },
+    {
+      "scene": "create",
+      "text": "什么都没复制",
+      "start": 33.088,
+      "end": 34.341
+    },
+    {
+      "scene": "head",
+      "text": "那 Git 怎么知道",
+      "start": 35.186,
+      "end": 36.494
+    },
+    {
+      "scene": "head",
+      "text": "你在哪个分支",
+      "start": 36.494,
+      "end": 37.995
+    },
+    {
+      "scene": "head",
+      "text": "靠一个叫 HEAD 的指针",
+      "start": 37.995,
+      "end": 39.627
+    },
+    {
+      "scene": "head",
+      "text": "它指向当前分支",
+      "start": 39.627,
+      "end": 41.456
+    },
+    {
+      "scene": "head",
+      "text": "切换分支",
+      "start": 41.456,
+      "end": 42.532
+    },
+    {
+      "scene": "head",
+      "text": "就是把 HEAD 指到",
+      "start": 42.532,
+      "end": 43.69
+    },
+    {
+      "scene": "head",
+      "text": "另一个分支上",
+      "start": 43.69,
+      "end": 44.781
+    },
+    {
+      "scene": "move",
+      "text": "现在在 feature",
+      "start": 45.618,
+      "end": 46.567
+    },
+    {
+      "scene": "move",
+      "text": "上提交一次",
+      "start": 46.567,
+      "end": 47.852
+    },
+    {
+      "scene": "move",
+      "text": "新提交接在后面",
+      "start": 47.852,
+      "end": 49.415
+    },
+    {
+      "scene": "move",
+      "text": "feature 跟着",
+      "start": 49.415,
+      "end": 50.236
+    },
+    {
+      "scene": "move",
+      "text": "往前走一步",
+      "start": 50.236,
+      "end": 51.371
+    },
+    {
+      "scene": "move",
+      "text": "main 原地不动",
+      "start": 51.371,
+      "end": 52.52
+    },
+    {
+      "scene": "merge",
+      "text": "合并回 main 时",
+      "start": 53.338,
+      "end": 54.75
+    },
+    {
+      "scene": "merge",
+      "text": "如果 main",
+      "start": 54.75,
+      "end": 55.456
+    },
+    {
+      "scene": "merge",
+      "text": "没有新的提交",
+      "start": 55.456,
+      "end": 56.648
+    },
+    {
+      "scene": "merge",
+      "text": "Git 直接把 main 往前",
+      "start": 56.648,
+      "end": 58.153
+    },
+    {
+      "scene": "merge",
+      "text": "挪到 feature 的位置",
+      "start": 58.153,
+      "end": 59.635
+    },
+    {
+      "scene": "merge",
+      "text": "这就叫快进合并",
+      "start": 59.635,
+      "end": 61.096
+    },
+    {
+      "scene": "outro",
+      "text": "记住一句话",
+      "start": 61.946,
+      "end": 63.081
+    },
+    {
+      "scene": "outro",
+      "text": "分支就是指针",
+      "start": 63.081,
+      "end": 64.354
+    },
+    {
+      "scene": "outro",
+      "text": "提交才是历史",
+      "start": 64.354,
+      "end": 65.757
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+<!-- merge: cues 合并回 main 0.2 往前挪 4.56 快进合并 6.96 -->
+<template>
+  <style>
+    @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+    #root { position: absolute; inset: 0; font-family: "EV Sans", sans-serif; color: var(--ink); }
+    #merge-term { top: 420px; font-size: 30px; line-height: 1.4; padding: 16px 28px; }
+    #merge-term div { opacity: 0; }
+    #merge-ff { position: absolute; left: 230px; top: 940px; width: 440px; height: 84px; border-radius: 42px; background: var(--accent); color: #10131a; font-family: "JetBrains Mono", monospace; font-size: 40px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  </style>
+  <div id="root" data-composition-id="merge" data-width="1080" data-height="1920">
+    <h1 id="merge-title" class="ev-title">快进合并</h1>
+    <div id="merge-term" class="term"><div id="merge-t1"><span class="p">$</span> git switch main</div><div id="merge-t2"><span class="p">$</span> git merge feature</div></div>
+    <div id="merge-c1" class="commit c1">C1</div>
+    <div id="merge-c2" class="commit c2">C2</div>
+    <div id="merge-l12" class="link l12"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
+    <div id="merge-c3" class="commit c3">C3</div>
+    <div id="merge-l23" class="link l23"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
+    <div id="merge-c4" class="commit c4">C4</div>
+    <div id="merge-l34" class="link l34"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
+    <div id="merge-feature" class="ref feature" style="left:605px;top:572px;z-index:4;"><div class="stem" style="height:148px"></div><div class="pill">feature</div></div>
+    <div id="merge-main" class="ref main" style="left:455px;top:652px;z-index:5;"><div class="stem" style="height:68px"></div><div class="pill">main</div></div>
+    <div id="merge-head" class="ref head" style="left:445px;top:572px;z-index:6;"><div class="pill">HEAD</div><svg viewBox="0 0 20 24" style="position:absolute;right:-20px;top:16px;width:18px;height:24px"><path d="M0 2 L18 12 L0 22 Z" fill="#4cc2ff"/></svg></div>
+    <div id="merge-ff" style="opacity:0">Fast-forward</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const S = "#merge-";
+    const blurIn = (sel, t, d = 0.2) => tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
+    const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
+    const draw = (sel, t) => tl.fromTo(sel, { opacity: 1, scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t);
+    const drop = (sel, t) => tl.fromTo(sel, { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, t);
+    const glow = (sel, t, on = true) => tl.to(sel, { boxShadow: on ? "0 0 0 8px rgba(76,194,255,0.45)" : "0 0 0 0px rgba(76,194,255,0)", duration: 0.3, ease: "power2.out" }, t);
+    blurIn(S + "title", 0.1);
+    blurIn(S + "t1", 0.3);
+    tl.to(S + "head", { x: -150, y: 80, duration: 0.6, ease: "power3.inOut" }, 0.9);
+    blurIn(S + "t2", 2.2);
+    tl.to([S + "main", S + "head"], { x: "+=170", duration: 0.7, ease: "power3.inOut" }, 4.5);
+    tl.fromTo(S + "ff", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, 6.9);
+    window.__timelines["merge"] = tl;
+  </script>
+</template>

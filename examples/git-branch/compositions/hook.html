@@ -1,0 +1,43 @@
+<!-- hook: frame 0 is the thumbnail, the question is on screen from the first frame. cues 一眨眼 2.39 复制 4.89 -->
+<template>
+  <style>
+    @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+    #root { position: absolute; inset: 0; font-family: "EV Sans", sans-serif; color: var(--ink); }
+    #hook-title { top: 380px; font-size: 104px; }
+    #hook-term { top: 690px; }
+    .folder { position: absolute; top: 700px; width: 310px; height: 250px; border-radius: 22px; padding: 26px; background: var(--panel); border: 3px solid #2a313c; }
+    .folder b { display: block; font-family: "JetBrains Mono", "EV Sans", monospace; font-size: 30px; color: var(--ink); margin-bottom: 26px; }
+    .folder i { display: block; height: 16px; border-radius: 8px; background: #2f3743; margin-bottom: 20px; }
+    #hook-src { left: 120px; }
+    #hook-copy { left: 470px; border-style: dashed; border-color: #59616d; }
+    #hook-copy b { color: var(--muted); }
+    #hook-x { position: absolute; left: 470px; top: 700px; width: 310px; height: 250px; }
+    #hook-x svg { width: 100%; height: 100%; }
+    #hook-no { top: 985px; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-kicker" class="ev-kicker">新建一个 Git 分支</div>
+    <h1 id="hook-title" class="ev-title">为什么<br /><em>一瞬间</em>就好？</h1>
+    <div id="hook-term" class="term" style="opacity:0"><span class="p">$</span> git branch feature<br /><span class="ok">✓ 完成</span></div>
+    <div id="hook-src" class="folder" style="opacity:0"><b>my-project/</b><i style="width:90%"></i><i style="width:70%"></i><i style="width:80%"></i></div>
+    <div id="hook-copy" class="folder" style="opacity:0"><b>副本？</b><i style="width:90%"></i><i style="width:70%"></i><i style="width:80%"></i></div>
+    <div id="hook-x" style="opacity:0"><svg viewBox="0 0 310 250"><path d="M40 30 L270 220 M270 30 L40 220" stroke="#ff5a5a" stroke-width="16" stroke-linecap="round" fill="none"/></svg></div>
+    <div id="hook-no" class="note" style="opacity:0">根本没有复制</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const S = "#hook-";
+    const blurIn = (sel, t, d = 0.2) => tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
+    const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
+    const draw = (sel, t) => tl.fromTo(sel, { opacity: 1, scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t);
+    const drop = (sel, t) => tl.fromTo(sel, { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, t);
+    const glow = (sel, t, on = true) => tl.to(sel, { boxShadow: on ? "0 0 0 8px rgba(76,194,255,0.45)" : "0 0 0 0px rgba(76,194,255,0)", duration: 0.3, ease: "power2.out" }, t);
+    blurIn(S + "term", 2.3);
+    tl.to(S + "term", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 4.6);
+    blurIn(S + "src", 4.75);
+    tl.fromTo(S + "copy", { opacity: 0, x: -120 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, 4.95);
+    tl.fromTo(S + "x", { opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power4.out" }, 5.55);
+    blurIn(S + "no", 5.7);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

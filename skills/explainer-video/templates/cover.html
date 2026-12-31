@@ -1,0 +1,30 @@
+<!doctype html>
+<!--
+  Cover (封面). Rendered by `ev.py cover` to out/cover-9x16.png (抖音) and out/cover-3x4.png (小红书).
+  The 3:4 crop is the middle band y 240..1680: keep every word and the main visual inside it.
+  Big title, 2 lines max, 6-10 characters per line, one accent word. See references/cover-and-copy.md.
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <style>
+      @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+      :root { --bg: #0e1116; --panel: #171b22; --ink: #f4f1ea; --muted: #8b929c; --accent: #ff7a45; --accent2: #4cc2ff; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 100%; height: 100%; font-family: "EV Sans", sans-serif; color: var(--ink); }
+      #kicker { position: absolute; left: 96px; top: 330px; font-size: 44px; font-weight: 600; color: var(--muted); }
+      #title { position: absolute; left: 96px; top: 410px; width: 888px; font-size: 136px; font-weight: 900; line-height: 1.12; letter-spacing: -0.02em; }
+      #title em { font-style: normal; color: var(--accent); }
+      #visual { position: absolute; left: 96px; top: 860px; width: 888px; height: 640px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="cover" data-start="0" data-duration="1" data-width="1080" data-height="1920" data-no-timeline>
+      <div id="kicker">一分钟讲清楚</div>
+      <h1 id="title">标题第一行<br /><em>重点词</em></h1>
+      <div id="visual"></div>
+    </div>
+  </body>
+</html>

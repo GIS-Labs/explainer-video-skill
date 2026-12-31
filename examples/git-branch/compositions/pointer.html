@@ -1,0 +1,37 @@
+<!-- pointer: cues 指针 2.9 小文件 6.55 四十一个字节 7.69 -->
+<template>
+  <style>
+    @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+    #root { position: absolute; inset: 0; font-family: "EV Sans", sans-serif; color: var(--ink); }
+    #pointer-file { position: absolute; left: 120px; top: 440px; width: 600px; padding: 18px 26px; border-radius: 18px; background: #07090c; border: 2px solid #2a313c; }
+    #pointer-file h3 { font-family: "JetBrains Mono", monospace; font-size: 28px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+    #pointer-file p { font-family: "JetBrains Mono", monospace; font-size: 34px; line-height: 1.35; color: var(--ink); letter-spacing: 0.02em; }
+    #pointer-size { position: absolute; left: 740px; top: 470px; width: 148px; height: 72px; border-radius: 36px; background: var(--accent); color: #10131a; font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  </style>
+  <div id="root" data-composition-id="pointer" data-width="1080" data-height="1920">
+    <h1 id="pointer-title" class="ev-title">分支 = <em>指针</em></h1>
+    <div id="pointer-c1" class="commit c1">C1</div>
+    <div id="pointer-c2" class="commit c2">C2</div>
+    <div id="pointer-l12" class="link l12"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
+    <div id="pointer-c3" class="commit c3">C3</div>
+    <div id="pointer-l23" class="link l23"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
+    <div id="pointer-main" class="ref main" style="left:455px;top:652px;z-index:5;opacity:0;"><div class="stem" style="height:68px"></div><div class="pill">main</div></div>
+    <div id="pointer-file" style="opacity:0"><h3>.git/refs/heads/main</h3><p>a3f9c2e7b1d84f60c5e2<br />a9b7d3f1c8e4a6b2d0f9</p></div>
+    <div id="pointer-size" style="opacity:0">41 字节</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const S = "#pointer-";
+    const blurIn = (sel, t, d = 0.2) => tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
+    const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
+    const draw = (sel, t) => tl.fromTo(sel, { opacity: 1, scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t);
+    const drop = (sel, t) => tl.fromTo(sel, { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, t);
+    const glow = (sel, t, on = true) => tl.to(sel, { boxShadow: on ? "0 0 0 8px rgba(76,194,255,0.45)" : "0 0 0 0px rgba(76,194,255,0)", duration: 0.3, ease: "power2.out" }, t);
+    blurIn(S + "title", 0.1);
+    drop(S + "main", 2.8);
+    tl.to(S + "title", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, 6.3);
+    tl.fromTo(S + "file", { opacity: 0, y: 40, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "expo.out" }, 6.45);
+    pop(S + "size", 7.6);
+    window.__timelines["pointer"] = tl;
+  </script>
+</template>
