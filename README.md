@@ -73,6 +73,7 @@ CosyVoice 是“照着一段参考录音说话”（零样本克隆），所以�
 \* 年轻女声的基频是合成后实测值，前一个是 CosyVoice（带一句温和指令“请用自然、亲切的语气讲解。”），后一个是 IndexTTS-2.5（情绪向量只给 0.15 的“开心”）。
 
 - 出处：[AISHELL-3](https://www.openslr.org/93/)（希尔贝壳，218 人中文普通话朗读语料，录音棚录制），Hugging Face 镜像 https://huggingface.co/datasets/AISHELL/AISHELL-3 ，许可 **Apache License 2.0**，允许使用、修改和再分发。每段由同一说话人的 2–3 句原始录音拼接，去掉首尾静音、响度归一；具体文件名和原文写在 `voices.json` 里。
+- 自动下载：`voices.json` 记着每段录音的下载地址（GitHub Release [`voices-v1`](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/voices-v1)，备用地址是仓库 raw 文件）和 SHA-256。配音、`ev.py voices`、`ev.py doctor`、两个 setup 脚本用到某个音色时，先找 `assets/voices/`，再找 `~/.cache/explainer-video/voices/`（`EV_CACHE` 可改）；都没有或校验不一致就自动下载，下载后再校验一次，存到 `assets/voices/`（不可写时存到缓存目录）。所以只拷了文本文件的 skill 副本（如导入到 Multica 团队 skill 列表）也能出片。手动补齐：`python skills/explainer-video/scripts/voices.py`。
 - 默认引擎 CosyVoice3 + 默认音色 `bright-female`，是在 6 段盲听（CosyVoice3 / IndexTTS-2.5 × 3 个年轻女声）里选出来的；合成时只带一句指令“请用自然、亲切的语气讲解。”。
 - CosyVoice 官方示例里的提示音（`zero_shot_prompt.wav`）基频约 261 Hz，是高音女声，听感偏尖，所以不再作为默认音色。
 - 试听：`python skills/explainer-video/scripts/ev.py voices --engine cosyvoice|indextts --out auditions [--presets a,b] [--instruct "…"]`，同一段约 16 秒、4 句的旁白整段合成，每个预设出一段 MP3，并打印语速。
@@ -143,7 +144,7 @@ $EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3
 
 | 命令 | 作用 |
 | --- | --- |
-| `ev.py doctor` | 检查 Node、FFmpeg、edge-tts、fonttools、CosyVoice、jieba、中文字体 |
+| `ev.py doctor` | 检查 Node、FFmpeg、edge-tts、fonttools、CosyVoice、jieba、音色参考录音（缺了自动下载）、中文字体 |
 | `ev.py init <dir> --title T` | 新建工程（script.json、封面模板、目录） |
 | `ev.py voice <dir> [--force]` | 配音 + 时间轴：场景时长、cue 时间、字幕分组 |
 | `ev.py build <dir>` | 生成背景、章节标签、标题、进度条、字幕、场景草稿、字体子集 |
@@ -167,6 +168,7 @@ skills/explainer-video/
   scripts/tts_cosyvoice.py       CosyVoice 合成（在 CosyVoice 环境里运行）
   scripts/tts_indextts.py        IndexTTS 合成（在 IndexTTS 环境里运行）
   scripts/tts_common.py          两个引擎共用：Whisper 质检和逐字时间
+  scripts/voices.py              音色参考录音：校验，缺了自动下载
   scripts/setup_indextts.py      一键安装本地 IndexTTS-2.5
   templates/kit/                 EVKit 组件库（ev-kit.js）和设计规范样式（ev-kit.css）
   templates/                     场景草稿、封面模板

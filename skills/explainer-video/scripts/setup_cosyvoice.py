@@ -11,6 +11,7 @@ What it does (idempotent, re-run to resume):
   4. download the model from ModelScope into <home>/cosyvoice/pretrained_models
   5. prefetch the Whisper "medium" model used to time the captions
   6. smoke test: one sentence -> <home>/cosyvoice/smoke.wav
+  7. check the reference voices (assets/voices); download any that are missing
 
 Needs: git, uv (https://docs.astral.sh/uv/), an NVIDIA GPU with ~8 GB free VRAM (runs on CPU too, slowly),
 about 12 GB of disk. Default <home> is ~/.cache/explainer-video (override: EV_COSYVOICE_HOME).
@@ -79,7 +80,16 @@ def main():
         "torchaudio.save('smoke.wav', torch.cat([j['tts_speech'] for j in g],1), m.sample_rate); print('smoke ok')\n"
     )
     run([py, "-c", smoke], cwd=repo)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import voices
+    res = voices.ensure_all()
+    bad = [str(r) for r in res.values() if not isinstance(r, Path)]
+    print(f"voices: {len(res) - len(bad)}/{len(res)} reference voices ok")
+    for b in bad:
+        print(b)
     print(f"\n✓ CosyVoice ready at {repo}\n  model: {mdir}")
+    if bad:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -37,10 +37,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pacing  # noqa: E402
+import voices as voicelib  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
-VOICES = HERE.parent / "assets" / "voices"
 HF_VERSION = os.environ.get("HYPERFRAMES_VERSION", "0.10.84")
 DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
 DEFAULT_SEED = 1986                # one sampling seed for every scene (even pace across scenes)
@@ -191,7 +191,7 @@ def voice_cfg(data: dict, engine: str | None = None) -> dict:
         die(f"unknown voice preset '{preset}': {', '.join(presets)}")
     pr = presets.get(preset, {})
     base = {"engine": engine, "model": str(paths["model"]), "preset": preset if not c.get("prompt_wav") else "custom",
-            "prompt_wav": c.get("prompt_wav") or str(VOICES / pr["file"]),
+            "prompt_wav": c.get("prompt_wav") or str(voice_wav(preset)),
             "whisper_model": c.get("whisper_model", "medium"),
             "seed": int(c.get("seed", v.get("seed", DEFAULT_SEED)))}
     if engine == "cosyvoice":
@@ -205,8 +205,15 @@ def voice_cfg(data: dict, engine: str | None = None) -> dict:
 
 
 def voice_presets() -> dict:
-    f = VOICES / "voices.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    return voicelib.presets()
+
+
+def voice_wav(preset: str) -> Path:
+    """Verified reference .wav of a preset; downloaded on first use when the skill copy lacks it."""
+    try:
+        return voicelib.ensure(preset)
+    except voicelib.VoiceError as e:
+        die(str(e))
 
 
 def post_cfg(data: dict) -> dict:
@@ -433,6 +440,12 @@ def cmd_doctor(_args) -> None:
         row("jieba", True, "caption word breaks ok")
     except ImportError:
         print("· jieba        optional, better caption breaks: pip install jieba")
+    res = voicelib.ensure_all()
+    bad = {k: r for k, r in res.items() if not isinstance(r, Path)}
+    row("音色参考", bool(res) and not bad, f"{len(res) - len(bad)}/{len(res)} presets ok"
+        + (f" ({', '.join(sorted({str(Path(r).parent) for r in res.values() if isinstance(r, Path)}))})" if not bad else ""))
+    for k, e in bad.items():
+        print("    " + str(e).replace(chr(10), chr(10) + "    ").rstrip())
     src = find_cjk_font(download=False)
     row("中文字体", True, str(src) if src else "none local; first build downloads Noto Sans SC (~17 MB)")
     print(f"  HyperFrames  pinned {HF_VERSION} (npx downloads it on first use; Chrome on first render)")
@@ -1268,7 +1281,7 @@ def cmd_voices(args) -> None:
     jobs = []
     for k, v in presets.items():
         job = {"id": k, "wav": str(out / f"{k}.raw.wav"), "words": str(out / f"{k}.words.json"),
-               "prompt_wav": str(VOICES / v["file"]), "text": tts_text(text)}
+               "prompt_wav": str(voice_wav(k)), "text": tts_text(text)}
         if engine == "cosyvoice":
             job["prompt_text"] = v["prompt_text"]
             job["instruct"] = args.instruct if args.instruct is not None else v.get("instruct", "")

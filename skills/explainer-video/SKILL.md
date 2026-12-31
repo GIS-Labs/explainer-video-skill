@@ -47,7 +47,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
   - 改语速前先出试听：`EV pace <dir> --scene <最长的一场> --targets 4.6,4.8,5.0`，输出到 `out/pace-auditions/`，用户挑定后写进 `voice.pace.target` 再重出整片。实测 bright-female 本身的发音语速约 5.0 字/秒，光压停顿提速很少，主要靠 `speed` 参数。
 - 合成后用 Whisper 听一遍：和原文差太多就整段重合成；逐字时间由 Whisper + 原文对齐得到。
 - 语气：CosyVoice 年轻女声预设只带一句温和的指令“请用自然、亲切的语气讲解。”；IndexTTS 情绪向量只给一点“开心”（0.15），其余为 0。不要加“活泼”“带笑意”这类强指令，听着假。
-- 音色预设在 `assets/voices/voices.json`（7 个，来自 AISHELL-3，Apache-2.0）：`calm-male` 沉稳男声、`tech-male` 讲解男声、`young-male` 年轻男声、`warm-female` 温和女声，以及年轻女声 `soft-female` 温柔、`bright-female` 元气、`sweet-female` 甜美。`EV voices --engine <cosyvoice|indextts> --out <dir>` 用同一段旁白给每个预设出一段试听，让用户挑。
+- 音色预设在 `assets/voices/voices.json`（7 个，来自 AISHELL-3，Apache-2.0）：`calm-male` 沉稳男声、`tech-male` 讲解男声、`young-male` 年轻男声、`warm-female` 温和女声，以及年轻女声 `soft-female` 温柔、`bright-female` 元气、`sweet-female` 甜美。`EV voices --engine <cosyvoice|indextts> --out <dir>` 用同一段旁白给每个预设出一段试听，让用户挑。参考录音（`.wav`）缺失时会按 `voices.json` 里的地址自动下载并校验 SHA-256，不用手动处理。
 - 后处理默认开启但很轻：去齿音只在有明显齿音时起作用，9 kHz 以上最多 -1.5 dB，保留气息感（`voice.post` 可调或关闭）。
 - edge-tts：直接拿逐词时间。
 - 输出 `timing.json`：场景起止（画面跟着声音走）、每个 cue 在场景内的秒数（终端会打印）、字幕分组（按词断句，每组不超过 10 个字宽）。字幕断得不好，在旁白里加 `|` 强制断开。

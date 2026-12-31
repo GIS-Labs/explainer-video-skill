@@ -9,7 +9,7 @@ What it does (idempotent, re-run to resume):
      (Blackwell) needs; uv also installs the right Python (3.10/3.11) into <home>/indextts/.venv
   3. openai-whisper into the same venv (captions are timed by listening to the result)
   4. download the model from Hugging Face into <home>/indextts/checkpoints (about 5 GB)
-  5. smoke test: one sentence with a bundled AISHELL-3 reference voice
+  5. smoke test: one sentence with an AISHELL-3 reference voice (downloaded if missing)
 
 Needs: git, uv (https://docs.astral.sh/uv/), an NVIDIA GPU (about 8-10 GB VRAM in bf16), ~12 GB disk.
 Default <home> is ~/.cache/explainer-video (override: EV_INDEXTTS_HOME).
@@ -51,7 +51,12 @@ def main():
         run([py, "-c", f"from huggingface_hub import snapshot_download; snapshot_download('IndexTeam/{a.model}', local_dir=r'{mdir}')"])
     run([py, "-c", "import whisper; whisper.load_model('medium', device='cpu')"])
     run([py, "-c", "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"])
-    ref = HERE.parent / "assets" / "voices" / "soft-female.wav"
+    sys.path.insert(0, str(HERE))
+    import voices
+    try:
+        ref = voices.ensure("soft-female")  # downloaded when the skill copy has no .wav files
+    except voices.VoiceError as e:
+        sys.exit(str(e))
     v25 = a.model == "IndexTTS-2.5"
     smoke = (
         "import sys; sys.path.insert(0, '.')\n"

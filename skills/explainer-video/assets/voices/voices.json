@@ -6,7 +6,10 @@
     "f0_median_hz": 129.0,
     "source": "AISHELL-3 speaker SSB0434 (SSB04340001.wav, SSB04340011.wav, SSB04340012.wav)",
     "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
-    "license": "Apache-2.0"
+    "license": "Apache-2.0",
+    "sha256": "2701575d5349f8e0aeae5a8788e664215158dca727938f7fe07660b02479b5af",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/voices-v1/calm-male.wav",
+    "mirror": "https://raw.githubusercontent.com/GIS-Labs/explainer-video-skill/main/skills/explainer-video/assets/voices/calm-male.wav"
   },
   "tech-male": {
     "label": "讲解男声",
@@ -15,7 +18,10 @@
     "f0_median_hz": 131.5,
     "source": "AISHELL-3 speaker SSB0609 (SSB06090002.wav, SSB06090006.wav, SSB06090008.wav)",
     "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
-    "license": "Apache-2.0"
+    "license": "Apache-2.0",
+    "sha256": "6e3f8bd121b938f036210d6ad283a69eb8c75095000fc6170dc50f8d53f0a4df",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/voices-v1/tech-male.wav",
+    "mirror": "https://raw.githubusercontent.com/GIS-Labs/explainer-video-skill/main/skills/explainer-video/assets/voices/tech-male.wav"
   },
   "young-male": {
     "label": "年轻男声",
@@ -24,7 +30,10 @@
     "f0_median_hz": 145.5,
     "source": "AISHELL-3 speaker SSB0629 (SSB06290388.wav, SSB06290003.wav)",
     "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
-    "license": "Apache-2.0"
+    "license": "Apache-2.0",
+    "sha256": "b8afc0485ef4ebf084b0e9880e4b4dfaf23db0c61e7d37a481abdc775cb3b5d5",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/voices-v1/young-male.wav",
+    "mirror": "https://raw.githubusercontent.com/GIS-Labs/explainer-video-skill/main/skills/explainer-video/assets/voices/young-male.wav"
   },
   "warm-female": {
     "label": "温和女声（中低音）",
@@ -33,7 +42,10 @@
     "f0_median_hz": 183.2,
     "source": "AISHELL-3 speaker SSB0341 (SSB03410377.wav, SSB03410003.wav)",
     "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
-    "license": "Apache-2.0"
+    "license": "Apache-2.0",
+    "sha256": "c3ff77e4a25d0386b781032ed64cf1a31459d0c917fa6479ae6f7efa4242cd39",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/voices-v1/warm-female.wav",
+    "mirror": "https://raw.githubusercontent.com/GIS-Labs/explainer-video-skill/main/skills/explainer-video/assets/voices/warm-female.wav"
   },
   "soft-female": {
     "label": "温柔女声",
@@ -43,7 +55,10 @@
     "source": "AISHELL-3 speaker SSB0482 (SSB04820002.wav, SSB04820004.wav)",
     "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
     "license": "Apache-2.0",
-    "instruct": "请用自然、亲切的语气讲解。"
+    "instruct": "请用自然、亲切的语气讲解。",
+    "sha256": "1fa73e4492f6daabcc7ba499c08c2bb5281e1d85a732bffe1c9dfa8e7620a4ae",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/voices-v1/soft-female.wav",
+    "mirror": "https://raw.githubusercontent.com/GIS-Labs/explainer-video-skill/main/skills/explainer-video/assets/voices/soft-female.wav"
   },
   "bright-female": {
     "label": "元气女声（默认）",
@@ -53,7 +68,10 @@
     "source": "AISHELL-3 speaker SSB0786 (SSB07860002.wav, SSB07860005.wav, SSB07860009.wav)",
     "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
     "license": "Apache-2.0",
-    "instruct": "请用自然、亲切的语气讲解。"
+    "instruct": "请用自然、亲切的语气讲解。",
+    "sha256": "9933b9cc776e613165ba1aac52aa2309950ddb474cb753bfe12a2279dd3bbbf6",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/voices-v1/bright-female.wav",
+    "mirror": "https://raw.githubusercontent.com/GIS-Labs/explainer-video-skill/main/skills/explainer-video/assets/voices/bright-female.wav"
   },
   "sweet-female": {
     "label": "甜美女声",
@@ -63,6 +81,9 @@
     "source": "AISHELL-3 speaker SSB0700 (SSB07000265.wav)",
     "source_url": "https://huggingface.co/datasets/AISHELL/AISHELL-3",
     "license": "Apache-2.0",
-    "instruct": "请用自然、亲切的语气讲解。"
+    "instruct": "请用自然、亲切的语气讲解。",
+    "sha256": "707b226fc795b50e1b91f74d80d21ff13ceacf70e0631832296b1c3a2fc277e7",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/voices-v1/sweet-female.wav",
+    "mirror": "https://raw.githubusercontent.com/GIS-Labs/explainer-video-skill/main/skills/explainer-video/assets/voices/sweet-female.wav"
   }
 }
