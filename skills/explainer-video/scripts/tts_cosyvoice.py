@@ -6,7 +6,7 @@ jobs.json:
 {
   "repo": ".../cosyvoice", "model_dir": ".../pretrained_models/Fun-CosyVoice3-0.5B",
   "prompt_wav": "...", "prompt_text": "...", "instruct": "",   # defaults, a job may override them
-  "speed": 1.0, "whisper_model": "medium",
+  "speed": 1.0, "whisper_model": "medium", "seed": 1986,      # a job may carry its own "seed"
   "jobs": [{"id": "hook", "text": "<whole scene narration>", "wav": ".../hook.raw.wav", "words": ".../hook.words.json"}]
 }
 
@@ -53,7 +53,9 @@ def main(cfg_path: str) -> None:
                 gen = model.inference_zero_shot(text, pt, prompt_wav, stream=False, speed=speed)
             return torch.cat([j["tts_speech"] for j in gen], dim=1)[0]
 
-        r, a, words = best_of(synth, listener, job["text"], sr, log=lambda m: print(f"retry {job['id']}: {m}", flush=True))
+        seed = job.get("seed", cfg.get("seed"))
+        r, a, words = best_of(synth, listener, job["text"], sr, seed=seed,
+                              log=lambda m: print(f"retry {job['id']}: {m}", flush=True))
         torchaudio.save(job["wav"], a.unsqueeze(0), sr)
         json.dump({"match": round(r, 2), "duration": round(a.shape[0] / sr, 3), "words": words},
                   open(job["words"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)

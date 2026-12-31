@@ -396,6 +396,76 @@
     return e;
   }
 
+  // text-size probe on a screenshot: `ev.py layout` reads the id (body text px in the original, source
+  // width) and the rendered width, and fails when the screenshot's text renders under 28px at a key frame.
+  // read: false marks a decorative screenshot (not checked).
+  let shotN = 0;
+  function textProbe(e, font, srcW, read) {
+    const s = svgEl("svg", { id: (read === false ? "ev-deco-" : "ev-shot-f") + font + "-s" + Math.round(srcW) + "-n" + (++shotN), "aria-hidden": "true" });
+    css(s, { position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none" });
+    e.appendChild(s);
+    return s;
+  }
+
+  // close-up of a screenshot (局部特写): a region cut out and scaled to fill the width, so its text is
+  // readable on a phone. The main visual of a product scene; the whole window only flashes first.
+  // EVKit.shot(el, { src, iw, ih, r: [x, y, w, h], cols: [[x0, x1], ...], x, y, w: 930, gap: 30, font: 20,
+  //                  sample: true, samplePos, label })
+  // cols splices several column ranges of the same rows side by side (wide tables: name column + value
+  // column), with a dashed cut between them. at(sx, sy) maps a screenshot point to stage px.
+  function shot(el, o) {
+    const r = o.r, ry = r[1], rh = r[3];
+    const cols = o.cols || [[r[0], r[0] + r[2]]];
+    const gap = cols.length > 1 ? (o.gap || 30) : 0;
+    const srcW = cols.reduce((a, c) => a + c[1] - c[0], 0);
+    const W = o.w || 930, s = (W - gap * (cols.length - 1)) / srcW, H = rh * s;
+    const iw = o.iw || 1920, ih = o.ih || 1200, X = o.x || 0, Y = o.y || 0;
+    const box = probe(css(h("div", "ev-shot", el), { left: px(X), top: px(Y), width: px(W), height: px(H), transformOrigin: "0 0" }));
+    const starts = [];
+    let cx = 0;
+    cols.forEach((c, i) => {
+      if (i) css(h("div", "cut", box), { left: px(cx - gap / 2) });
+      const sw = (c[1] - c[0]) * s;
+      const seg = css(h("div", "seg", box), { left: px(cx), width: px(sw), height: px(H) });
+      seg.setAttribute("data-layout-allow-overflow", "");   // the image is cropped by this box on purpose
+      const im = css(h("img", "", seg), { width: px(iw * s), height: px(ih * s), left: px(-c[0] * s), top: px(-ry * s) });
+      im.src = o.src;
+      im.alt = "";
+      textProbe(seg, o.font || 20, c[1] - c[0], o.read);
+      starts.push(cx);
+      cx += sw + gap;
+    });
+    if (o.label) h("div", "lab", box, em(o.label));
+    const tag = o.sample ? sampleTag(box, o.sample, o.samplePos || { right: "14px", top: "12px" }) : null;
+    hidden(box);
+    const at = (sx, sy) => {
+      let i = cols.findIndex((c) => sx <= c[1]);
+      if (i < 0) i = cols.length - 1;
+      const c = cols[i];
+      return { x: X + starts[i] + (Math.max(c[0], Math.min(c[1], sx)) - c[0]) * s, y: Y + (sy - ry) * s };
+    };
+    const api = {
+      el: box, tag, scale: s, w: W, h: H, at,
+      // appear in place, or fly from a rect { x, y, w, h } (stage px), e.g. the region inside a window
+      show(tl, t, from) {
+        if (from) return tl.fromTo(box, { opacity: 0, x: from.x - X, y: from.y - Y, scale: from.w / W },
+          { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.75, ease: "expo.out" }, t);
+        return T.rise(tl, box, t);
+      },
+      hide(tl, t) { T.out(tl, box, t, { d: 0.25 }); tl.set(box, { visibility: "hidden" }, t + 0.26); },
+      // highlight a region of the close-up (screenshot px); spot: true dims the rest of the close-up
+      mark(tl, rr, t, o2 = {}) {
+        const a = at(rr[0], rr[1]), b = at(rr[0] + rr[2], rr[1] + rr[3]);
+        const m = css(h("div", "ev-mark" + (o2.spot ? " spot" : ""), box), { left: px(a.x - X), top: px(a.y - Y), width: px(b.x - a.x), height: px(b.y - a.y) });
+        if (o2.color) m.style.borderColor = o2.color;
+        hidden(m);
+        tl.fromTo(m, { opacity: 0, scale: 1.15 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
+        return m;
+      },
+    };
+    return api;
+  }
+
   // EVKit.window(el, { src, iw: 1920, ih: 1200, x, y, w, vh, title, os: "win" | "mac", sample: true })
   function appWindow(el, o) {
     const W = o.w || 800, iw = o.iw || 1920, ih = o.ih || 1200;
@@ -413,6 +483,7 @@
     const vp = css(h("div", "vp", box), { top: px(BAR), height: px(VH) });
     const cam = css(h("div", "cam", vp), { width: px(W), height: px(IH), transformOrigin: "0 0" });
     const img = css(h("img", "", cam), { width: px(W), height: px(IH) });
+    textProbe(cam, o.font || 20, iw, o.read);
     img.src = o.src;
     img.alt = "";
     const tag = o.sample ? sampleTag(box, o.sample) : null;
@@ -444,6 +515,16 @@
         tl.fromTo(m, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
         return m;
       },
+      // close-up: the region (or spliced columns, o2.cols) flies out of the window to fill the width and the
+      // window leaves. Use it ~1 s into a product scene: the window says "this is an app", the close-up is
+      // what the viewer reads. Options as EVKit.shot (x, y, w, cols, gap, label, sample); keep: true keeps the window.
+      closeup(tl, r, t, o2 = {}) {
+        const sh = shot(el, Object.assign({ src: o.src, iw, ih, r, sample: o.sample, font: o.font, x: -15, w: 930 }, o2));
+        const cols = o2.cols || [[r[0], r[0] + r[2]]];
+        sh.show(tl, t, api.rect([cols[0][0], r[1], cols[cols.length - 1][1] - cols[0][0], r[3]]));
+        if (!o2.keep) { T.out(tl, box, t + 0.15, { d: 0.35 }); tl.set(box, { visibility: "hidden" }, t + 0.5); }
+        return sh;
+      },
       // loupe: the region lifts out of the window into a card at reading size (default 1.4x the original pixels).
       // { x, y } top-left in stage px (default: centred, just above the window), scale | w, label, sample
       loupe(tl, r, t, o2 = {}) {
@@ -451,7 +532,9 @@
         const lw = r[2] * sc, lh = r[3] * sc;
         const lx = o2.x != null ? o2.x : X + (W - lw) / 2, ly = o2.y != null ? o2.y : Y - lh - 40;
         const lo = probe(css(h("div", "ev-loupe", el), { left: px(lx), top: px(ly), width: px(lw), height: px(lh), transformOrigin: "0 0" }));
+        lo.setAttribute("data-layout-allow-overflow", "");
         const li = css(h("img", "", lo), { width: px(iw * sc), height: px(ih * sc), left: px(-r[0] * sc), top: px(-r[1] * sc) });
+        textProbe(lo, o.font || 20, r[2], o.read);
         li.src = o.src;
         li.alt = "";
         if (o2.label) css(h("div", "lab", lo, em(o2.label)), {});
@@ -561,5 +644,5 @@
   }
 
   window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, code, steps, compare, flow, gitGraph, stat, callout, card,
-    window: appWindow, note, beforeAfter, meter, sampleTag };
+    window: appWindow, shot, note, beforeAfter, meter, sampleTag };
 })();

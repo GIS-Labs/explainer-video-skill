@@ -61,7 +61,9 @@ def main(cfg_path: str) -> None:
             synth("你好。")  # learn the output sample rate once
             main.sr = synth.sr
         sr = main.sr
-        r, a, words = best_of(synth, listener, job["text"], sr, log=lambda m: print(f"retry {job['id']}: {m}", flush=True))
+        seed = job.get("seed", cfg.get("seed"))
+        r, a, words = best_of(synth, listener, job["text"], sr, seed=seed,
+                              log=lambda m: print(f"retry {job['id']}: {m}", flush=True))
         torchaudio.save(job["wav"], a.unsqueeze(0), sr)
         json.dump({"match": round(r, 2), "duration": round(a.shape[0] / sr, 3), "words": words},
                   open(job["words"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)

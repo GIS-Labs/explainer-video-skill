@@ -1,7 +1,7 @@
 {
   "name": "explainer-video",
   "description": "把一个知识/技术主题或一款产品做成小红书、抖音的 9:16 中文讲解短视频：口语化脚本、图解动画（HyperFrames + EVKit 组件，含产品截图窗口、局部放大、标注气泡、前后对比）、本地 CosyVoice 配音和字幕、封面、平台文案。",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "author": {
     "name": "GIS-Labs",
     "url": "https://github.com/GIS-Labs"

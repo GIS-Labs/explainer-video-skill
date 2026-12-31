@@ -5,6 +5,7 @@ pauses); Whisper then listens to the result to (a) check it says what the script
 (b) give per-word times that ev.py aligns back to the script for captions and cues.
 """
 import difflib
+import random
 
 import torch
 import torchaudio
@@ -54,10 +55,26 @@ def match(script: str, words: list[dict]) -> float:
     return difflib.SequenceMatcher(None, norm(script), norm("".join(w["text"] for w in words)), autojunk=False).ratio()
 
 
-def best_of(synth, listener: Listener, text: str, sr: int, retries: int = 3, ok: float = 0.8, log=print):
-    """Synthesise the paragraph, re-synthesise when Whisper hears something clearly different."""
+def seed_all(seed: int) -> None:
+    """Same seed -> same sampling: every scene of a film uses one seed, so its pace stays even."""
+    random.seed(seed)
+    try:
+        import numpy as np
+        np.random.seed(seed % (2 ** 32))
+    except ImportError:
+        pass
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def best_of(synth, listener: Listener, text: str, sr: int, retries: int = 3, ok: float = 0.8, log=print, seed: int | None = None):
+    """Synthesise the paragraph, re-synthesise when Whisper hears something clearly different.
+    With a seed, attempt k samples with seed + 1000 * k (reproducible, still different on a retry)."""
     best = None
     for attempt in range(retries):
+        if seed is not None:
+            seed_all(int(seed) + 1000 * attempt)
         a = trim(synth(text), sr)
         ws = listener.words(a, sr)
         r = match(text, ws)

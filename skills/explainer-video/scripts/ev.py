@@ -40,6 +40,9 @@ TEMPLATES = HERE.parent / "templates"
 VOICES = HERE.parent / "assets" / "voices"
 HF_VERSION = os.environ.get("HYPERFRAMES_VERSION", "0.10.84")
 DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
+DEFAULT_SEED = 1986                # one sampling seed for every scene (even pace across scenes)
+# target "auto" = the median scene rate of this film (keeps the voice's own pace); or a number in 字/秒
+RATE_DEFAULT = {"enabled": True, "target": "auto", "tolerance": 0.06, "max_stretch": 0.08, "reseed": 2}
 DEFAULT_PRESET = "bright-female"  # picked in a blind listening test (CosyVoice3)
 DEFAULT_ENGINE = "cosyvoice"
 DEFAULT_EMO = [0.15, 0, 0, 0, 0, 0, 0, 0]   # IndexTTS: [happy, angry, sad, afraid, disgusted, melancholic, surprised, calm]   # CosyVoice reference voice, see assets/voices/voices.json
@@ -187,7 +190,8 @@ def voice_cfg(data: dict, engine: str | None = None) -> dict:
     pr = presets.get(preset, {})
     base = {"engine": engine, "model": str(paths["model"]), "preset": preset if not c.get("prompt_wav") else "custom",
             "prompt_wav": c.get("prompt_wav") or str(VOICES / pr["file"]),
-            "whisper_model": c.get("whisper_model", "medium")}
+            "whisper_model": c.get("whisper_model", "medium"),
+            "seed": int(c.get("seed", v.get("seed", DEFAULT_SEED)))}
     if engine == "cosyvoice":
         # speed stays the model's own (1.0): no stretching; pick a faster reference voice instead
         base.update({"speed": float(c.get("speed", 1.0)), "prompt_text": c.get("prompt_text") or pr.get("prompt_text", ""),
@@ -208,14 +212,76 @@ def post_cfg(data: dict) -> dict:
     return {"enabled": True, "deess": 0.25, "high_cut_db": -1.5, **((data.get("voice") or {}).get("post") or {})}
 
 
-def post_process(src: Path, dst: Path, p: dict) -> None:
+def post_process(src: Path, dst: Path, p: dict, tempo: float = 1.0) -> None:
+    """tempo != 1: pitch-preserving speed change (atempo) from the rate check, applied first."""
     ff, _ = find_ffmpeg()
-    if not p.get("enabled", True):
+    filters = [f"atempo={tempo:.4f}"] if abs(tempo - 1) > 1e-4 else []
+    if p.get("enabled", True):
+        db = max(-1.5, float(p.get("high_cut_db", -1.5)))  # keep the breath: never more than -1.5 dB
+        filters.append(f"deesser=i={float(p.get('deess', 0.25)):.2f}:m=0.3:f=0.5:s=o,highshelf=f=9000:g={db:.1f}")
+    if not filters:
         shutil.copy(src, dst)
         return
-    db = max(-1.5, float(p.get("high_cut_db", -1.5)))  # keep the breath: never more than -1.5 dB
-    af = f"deesser=i={float(p.get('deess', 0.25)):.2f}:m=0.3:f=0.5:s=o,highshelf=f=9000:g={db:.1f}"
-    subprocess.run([ff, "-y", "-v", "error", "-i", str(src), "-af", af, str(dst)], check=True)
+    subprocess.run([ff, "-y", "-v", "error", "-i", str(src), "-af", ",".join(filters), str(dst)], check=True)
+
+
+def rate_cfg(data: dict) -> dict:
+    """voice.rate: speaking-rate check across scenes (local engines). target in 字/秒, tolerance and
+    max_stretch as fractions, reseed = how many other seeds to try before stretching."""
+    return {**RATE_DEFAULT, **((data.get("voice") or {}).get("rate") or {})}
+
+
+def speech_units(text: str) -> int:
+    """Syllables the voice says: one per CJK character or digit, an English word ~ one per 3 letters."""
+    n = 0
+    for m in re.finditer(r"[A-Za-z]+|\d|[^\sA-Za-z\d]", text):
+        tok = m.group(0)
+        if tok in PUNCT:
+            continue
+        n += max(1, round(len(tok) / 3)) if tok[0].isascii() and tok[0].isalpha() else 1
+    return n
+
+
+def rate_check(project: Path, cfg: dict, rc: dict, texts: dict, vdir: Path, fresh: set) -> None:
+    """Even pace across scenes: measure each scene's rate (speech units / seconds), re-synthesise the ones
+    off target by more than the tolerance with other seeds (keep the closest), then stretch what is still
+    off with atempo, at most max_stretch. Results (rate, seed, tempo) are stored in <id>.words.json."""
+    target, tol, ms = float(rc["target"]), float(rc["tolerance"]), float(rc["max_stretch"])
+
+    def meta_of(sid):
+        return json.loads((vdir / f"{sid}.words.json").read_text(encoding="utf-8"))
+
+    def rate(sid, m=None):
+        m = m or meta_of(sid)
+        return speech_units(texts[sid]) / max(float(m["duration"]), 0.1)
+
+    off = lambda r: abs(r / target - 1) > tol  # noqa: E731
+    todo = [sid for sid in texts if sid in fresh and off(rate(sid))]
+    for k in range(1, int(rc["reseed"]) + 1):
+        if not todo:
+            break
+        seed = int(cfg["seed"]) + 101 * k
+        print(f"  rate: {', '.join(f'{s} {rate(s):.2f}' for s in todo)} 字/秒 off {target} ±{tol:.0%}: re-synthesising with seed {seed}")
+        jobs = [{"id": s, "wav": str(vdir / f"{s}.try.raw.wav"), "words": str(vdir / f"{s}.try.words.json"),
+                 "text": tts_text(texts[s]), "seed": seed} for s in todo]
+        _local_batch(project, cfg, jobs)
+        for s in todo:
+            old, new = meta_of(s), json.loads((vdir / f"{s}.try.words.json").read_text(encoding="utf-8"))
+            if new.get("match", 0) >= 0.8 and abs(rate(s, new) - target) < abs(rate(s, old) - target):
+                new["key"], new["seed"] = old.get("key"), seed
+                shutil.move(str(vdir / f"{s}.try.raw.wav"), str(vdir / f"{s}.raw.wav"))
+                (vdir / f"{s}.words.json").write_text(json.dumps(new, ensure_ascii=False, indent=1), encoding="utf-8")
+            for f in (vdir / f"{s}.try.raw.wav", vdir / f"{s}.try.words.json"):
+                f.unlink(missing_ok=True)
+        todo = [s for s in todo if off(rate(s))]
+    for sid in texts:
+        if sid not in fresh:
+            continue
+        m = meta_of(sid)
+        r = rate(sid, m)
+        tempo = 1.0 if not off(r) else min(1 + ms, max(1 - ms, target / r))
+        m.update({"rate": round(r, 3), "tempo": round(tempo, 4), "seed": m.get("seed", cfg["seed"])})
+        (vdir / f"{sid}.words.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- doctor
@@ -542,7 +608,7 @@ def cmd_voice(args) -> None:
     ext = "mp3" if cfg["engine"] == "edge" else "wav"
 
     # 1. synthesise what is missing (cached per scene by text + voice settings)
-    texts, pending = {}, []
+    texts, pending, fresh = {}, [], set()
     for sc in data["scenes"]:
         # "|" in narration forces a caption break there; it is spoken as a short pause
         text = sc["narration"].strip().replace("|", "\n")
@@ -550,8 +616,11 @@ def cmd_voice(args) -> None:
         key = hashlib.sha1(json.dumps([text, cfg], ensure_ascii=False).encode()).hexdigest()[:12]
         audio, wj = vdir / f"{sc['id']}.raw.{ext}", vdir / f"{sc['id']}.words.json"
         meta = json.loads(wj.read_text(encoding="utf-8")) if wj.exists() else {}
-        if audio.exists() and meta.get("key") == key and not args.force:
+        if audio.exists() and meta.get("key") == key and not args.force and (cfg["engine"] == "edge" or "tempo" in meta):
             continue
+        fresh.add(sc["id"])
+        if audio.exists() and meta.get("key") == key and not args.force:
+            continue  # audio is current, only the rate check is missing
         if cfg["engine"] == "edge":
             print(f"  edge-tts {sc['id']} ({len(text)} chars)", flush=True)
             for attempt in range(3):
@@ -571,11 +640,22 @@ def cmd_voice(args) -> None:
             meta = json.loads(wp.read_text(encoding="utf-8"))
             meta["key"] = j["key"]
             wp.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    rc = rate_cfg(data)
+    if str(rc["target"]) == "auto":  # median of the scenes as synthesised (before any fix)
+        raw = sorted(speech_units(texts[s]) / max(float(json.loads((vdir / f"{s}.words.json").read_text(encoding="utf-8"))
+                     .get("duration") or probe_duration(vdir / f"{s}.raw.{ext}")), 0.1) for s in texts)
+        rc["target"] = round((raw[(len(raw) - 1) // 2] + raw[len(raw) // 2]) / 2, 2)
+        print(f"  rate target: auto = {rc['target']} 字/秒 (median scene rate)")
+    if cfg["engine"] != "edge" and rc.get("enabled", True) and fresh:
+        rate_check(project, cfg, rc, texts, vdir, fresh)
 
     # post-process every scene (de-ess + high-frequency cut); cheap, so always re-run
     pc = post_cfg(data)
+    tempos = {}
     for sc in data["scenes"]:
-        post_process(vdir / f"{sc['id']}.raw.{ext}", vdir / f"{sc['id']}.{ext}", pc)
+        m = json.loads((vdir / f"{sc['id']}.words.json").read_text(encoding="utf-8"))
+        tempos[sc["id"]] = float(m.get("tempo", 1.0)) if rc.get("enabled", True) else 1.0
+        post_process(vdir / f"{sc['id']}.raw.{ext}", vdir / f"{sc['id']}.{ext}", pc, tempos[sc["id"]])
 
     # 2. lay out the film on the voice and time captions + cues
     scenes_out, captions, cursor = [], [], 0.0
@@ -592,7 +672,9 @@ def cmd_voice(args) -> None:
         cursor = scene_end
         offset = audio_start - scene_start   # scene-local time of the voice's 0
 
-        ct, cuts = char_times(text, meta["words"])
+        tp = tempos[sc["id"]]  # word times follow the tempo fix
+        words = [{**w, "start": w["start"] / tp, "end": w["end"] / tp} for w in meta["words"]]
+        ct, cuts = char_times(text, words)
         cues = {}
         for cue in sc.get("cues", []):
             idx = text.lower().find(cue.lower())
@@ -608,7 +690,8 @@ def cmd_voice(args) -> None:
                            "duration": round(scene_end - scene_start, 3),
                            "voice": {"src": f"assets/voice/{sc['id']}.{ext}",
                                      "start": round(audio_start, 3), "duration": round(dur, 3),
-                                     "local_start": round(offset, 3)},
+                                     "local_start": round(offset, 3),
+                                     "rate": round(speech_units(text) / max(dur, 0.1), 2), "tempo": round(tp, 4)},
                            "cues": cues})
 
     # caption holds: bridge short gaps so text doesn't flicker, keep a minimum on-screen time
@@ -623,7 +706,7 @@ def cmd_voice(args) -> None:
         c["end"] = round(end, 3)
 
     total = round(cursor, 3)
-    chars = sum(len([c for c in t if c not in PUNCT]) for t in texts.values())
+    chars = sum(speech_units(t) for t in texts.values())
     speech = sum(s["voice"]["duration"] for s in scenes_out)
     timing = {"width": W, "height": H, "fps": FPS, "duration": total,
               "voice": cfg, "scenes": scenes_out, "captions": captions}
@@ -631,6 +714,13 @@ def cmd_voice(args) -> None:
     print(f"✓ timing.json: {n} scenes, {len(captions)} caption groups, {total:.1f}s, "
           f"{cfg['engine']}{' / ' + cfg['preset'] if cfg.get('preset') else ''}, {chars / max(speech, 0.1):.1f} 字/秒, "
           f"post {'on' if pc.get('enabled', True) else 'off'}")
+    rc_t = float(rc["target"])
+    for s in scenes_out:
+        v = s["voice"]
+        dev = v["rate"] / rc_t - 1
+        flag = "✓" if abs(dev) <= float(rc["tolerance"]) + 0.005 else "!"
+        print(f"  rate {s['id']:<14} {v['rate']:.2f} 字/秒 ({dev:+.1%} vs {rc_t}) {flag}"
+              + (f"  atempo {v['tempo']:.3f}" if abs(v["tempo"] - 1) > 1e-4 else ""))
     for s in scenes_out:
         cues = ", ".join(f"{k}@{v}s" for k, v in s["cues"].items())
         print(f"  {s['id']:<14} start {s['start']:>6.2f}  len {s['duration']:>5.2f}  voice@{s['voice']['local_start']:.2f}  {cues}")
@@ -1106,9 +1196,14 @@ def audit_times(timing: dict) -> list[tuple[str, float]]:
     return out
 
 
+SHOT_ID = re.compile(r"#ev-shot-f(\d+)-s(\d+)-n\d+")   # text-size probes EVKit puts on screenshots
+MIN_SHOT_TEXT = 28                                    # same floor as readable text (HyperFrames check)
+
+
 def run_layout_audit(project: Path) -> tuple[list[str], list[str]]:
     """Check each scene's key frame against the safe area and the fill rules:
-    text inside the safe area (error); main visual >= 70% of the frame width and no empty
+    text inside the safe area (error); screenshot text >= 28px once rendered (error); main visual >= 70%
+    of the frame width and no empty
     horizontal band taller than 15% of the frame inside the safe area (warning)."""
     timing = json.loads((project / "timing.json").read_text(encoding="utf-8"))
     times = audit_times(timing)
@@ -1129,6 +1224,14 @@ def run_layout_audit(project: Path) -> tuple[list[str], list[str]]:
             if "#ground" in sel or "#grid" in sel or "#vignette" in sel or (b[2] - b[0] >= Wf - 2 and b[3] - b[1] >= Hf - 2):
                 continue
             boxes.append((b, e, sel))
+            m = SHOT_ID.search(sel)
+            if m:  # screenshot text size: body px in the original x rendered width / source width
+                font, src_w = int(m.group(1)), int(m.group(2))
+                shown = font * (b[2] - b[0]) / max(src_w, 1)
+                if shown < MIN_SHOT_TEXT - 0.5:
+                    errors.append(f"{sid}@{t}s screenshot text renders at {shown:.0f}px (< {MIN_SHOT_TEXT}px): "
+                                  f"a landscape screenshot is not the main visual, show a close-up (EVKit.shot / window.closeup) "
+                                  f"or mark a decorative one read: false ({sel})")
             if e["kind"] == "text":
                 right = SAFE["right_low"] if b[3] > SAFE["rail_y"] else SAFE["right_top"]
                 if b[1] < SAFE["top"] - 2 or b[3] > SAFE["bottom"] + 2 or b[0] < SAFE["left"] - 2 or b[2] > right + 2:

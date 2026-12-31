@@ -90,6 +90,8 @@
 | `voice.indextts` | `emo_vector`（8 维情绪：开心、愤怒、悲伤、害怕、厌恶、忧郁、惊讶、平静，默认只给开心 0.15；`[]` 关闭）、`prompt_wav`（自带参考音）、`whisper_model` |
 | `voice.cosyvoice` | `instruct`（风格指令，宜轻，如“请用自然、亲切的语气讲解。”，空字符串为不加）、`speed`（模型自带语速参数，默认 1.0，不建议改）、`prompt_wav` + `prompt_text`（自带参考音和原文）、`whisper_model` |
 | `voice.post` | 配音后处理：`enabled`（默认 true）、`deess`（去齿音强度，默认 0.25，只在有齿音时起作用）、`high_cut_db`（9 kHz 以上衰减，默认 -1.5 dB，不会超过 -1.5） |
+| `voice.seed` | 本地引擎的随机种子，所有场景共用（默认 1986） |
+| `voice.rate` | 语速质检：`target`（`"auto"` = 各场中位数，或数字如 4.8 字/秒）、`tolerance`（默认 0.06）、`max_stretch`（atempo 最大幅度，默认 0.08）、`reseed`（换几个种子重合成，默认 2）、`enabled` |
 | `voice.edge` | `name`（音色，`edge-tts --list-voices`）、`rate` |
 | `timing` | 片头留白、场景间隔、片尾停留（秒） |
 | `theme` | 覆盖设计规范里的颜色变量（`design-system.md`） |
