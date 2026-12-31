@@ -3,64 +3,118 @@
   "topic": "Git 分支的本质：指向提交的指针",
   "audience": "会用 git 命令、但没想过分支是什么的开发者",
   "one_idea": "分支就是指针，提交才是历史",
-  "voice": { "name": "zh-CN-XiaoxiaoNeural", "rate": "+8%", "pitch": "+0Hz" },
-  "theme": {
-    "bg": "#0e1116",
-    "panel": "#171b22",
-    "ink": "#f4f1ea",
-    "muted": "#8b929c",
-    "accent": "#ff7a45",
-    "accent2": "#4cc2ff"
+  "voice": {
+    "engine": "auto",
+    "cosyvoice": {
+      "speed": 1.18
+    },
+    "edge": {
+      "name": "zh-CN-XiaoxiaoNeural",
+      "rate": "+12%"
+    }
   },
-  "timing": { "lead_in": 0.3, "gap": 0.3, "tail": 1.5 },
+  "theme": {},
+  "timing": {
+    "lead_in": 0.35,
+    "gap": 0.35,
+    "tail": 1.6
+  },
   "scenes": [
     {
       "id": "hook",
-      "narration": "新建一个 Git 分支，为什么一眨眼就好了？因为它根本没有复制你的代码。",
-      "cues": ["一眨眼", "复制"],
-      "visual": "开场即钩子：大字「新建分支 0.01 秒」，一个文件夹图标试图复制成两份，被划掉。"
+      "hero": true,
+      "chapter": "一分钟讲清楚",
+      "title": "新建分支\n为什么*秒完成*？",
+      "narration": "你有没有想过，新建一个 Git 分支，为什么一秒都不用？因为啊，它压根就没复制你的代码。",
+      "cues": [
+        "一秒都不用",
+        "压根"
+      ],
+      "visual": "对比组件：左「复制整个项目」，右「只写一个指针」；念到“压根”时左边打叉、右边打勾。"
     },
     {
       "id": "commits",
-      "narration": "先看提交。每次提交，Git 都会存下一份项目快照，并记住上一个提交是谁，连起来就是一条链。",
-      "cues": ["快照", "上一个提交", "一条链"],
-      "visual": "提交圆点 C1 出现，旁边浮出小快照卡片；C2、C3 依次出现，箭头从新指向旧，连成一条链。"
+      "chapter": "01 · 提交",
+      "title": "每次提交，都是一张*快照*",
+      "narration": "先说提交。你每提交一次，Git 就给整个项目拍张快照，再记下上一张是谁。一张接一张，就串成了一条链。",
+      "cues": [
+        "快照",
+        "上一张",
+        "一条链"
+      ],
+      "visual": "提交图：C1 出现，旁边弹出快照卡片（文件列表）；C2、C3 依次接上；念到“一条链”时整条链高亮，下方提示「提交历史」。"
     },
     {
       "id": "pointer",
-      "narration": "而分支，只是一个指向某次提交的指针。打开它，就是一个记着提交编号的小文件，只有四十一个字节。",
-      "cues": ["指针", "小文件", "四十一个字节"],
-      "visual": "C3 上方落下 main 标签和指针箭头；镜头推近，标签翻开成 .git/refs/heads/main 文件，内容是一串 40 位哈希，角标 41 B。"
+      "chapter": "02 · 分支",
+      "title": "分支 = 一个*指针*",
+      "narration": "那分支是啥？其实就是一个指针，指着某一次提交。你打开 .git 文件夹看看，它就是个小文本文件，里面就一串提交编号，四十一个字节。",
+      "cues": [
+        "指针",
+        "小文本文件",
+        "四十一个字节"
+      ],
+      "visual": "main 标签从上方落到 C3；终端 cat .git/refs/heads/main 打出哈希；念到“四十一个字节”时数字 41 字节弹出。"
     },
     {
       "id": "create",
-      "narration": "所以执行 git branch feature，Git 只是|新写了一个指针，指向你当前所在的提交，什么都没复制。",
-      "cues": ["git branch", "新写了一个指针", "什么都没复制"],
-      "visual": "终端命令逐字打出；C3 上方 main 旁边多出 feature 标签，两个标签指着同一个提交。"
+      "chapter": "03 · 新建分支",
+      "title": "新建分支，只是*多个指针*",
+      "narration": "所以你敲下 git branch feature，Git 就干一件事：再写一个指针，指向你现在这次提交。一个文件都没复制。",
+      "cues": [
+        "git branch",
+        "再写一个指针",
+        "一个文件都没复制"
+      ],
+      "visual": "终端打字 git branch feature；feature 标签落在 main 上方，同指 C3；提示「复制的文件：0」。"
     },
     {
       "id": "head",
-      "narration": "那 Git 怎么知道你在哪个分支？靠一个叫 HEAD 的指针，它指向当前分支。切换分支，就是把 HEAD 指到另一个分支上。",
-      "cues": ["HEAD", "当前分支", "切换分支", "指到"],
-      "visual": "HEAD 标签出现，箭头指向 main；命令 git switch feature，HEAD 的箭头平滑转到 feature。"
+      "chapter": "04 · HEAD",
+      "title": "*HEAD*：你现在在哪",
+      "narration": "那 Git 怎么知道你在哪个分支？靠一个叫 HEAD 的指针。只不过，它指的是分支。你切换分支，其实就是把 HEAD 挪过去。",
+      "cues": [
+        "HEAD",
+        "指的是分支",
+        "切换分支",
+        "挪过去"
+      ],
+      "visual": "HEAD 标签出现在 main 左侧；终端 git switch feature；HEAD 平移到 feature 旁边。"
     },
     {
       "id": "move",
-      "narration": "现在在 feature 上提交一次，新提交接在后面，feature 跟着往前走一步，main 原地不动。",
-      "cues": ["新提交", "往前走一步", "原地不动"],
-      "visual": "C4 从 C3 右上分叉长出；feature 标签（带着 HEAD）滑到 C4；main 留在 C3，轻微高亮表示没动。"
+      "chapter": "05 · 继续提交",
+      "title": "谁在往前*走*？",
+      "narration": "现在在 feature 上提交一次。新提交接在后面，feature 跟着往前走一步。main 呢，原地不动。",
+      "cues": [
+        "新提交",
+        "往前走一步",
+        "原地不动"
+      ],
+      "visual": "C4 从 C3 向右上分叉“长出来”（新车道）；feature 和 HEAD 一起移到 C4；main 留在 C3 并高亮一下。"
     },
     {
       "id": "merge",
-      "narration": "合并回 main 时，如果 main 没有新的提交，Git 直接把 main 往前挪到 feature 的位置，这就叫快进合并。",
-      "cues": ["合并回 main", "往前挪", "快进合并"],
-      "visual": "命令 git merge feature；main 标签沿链滑到 C4，和 feature 重合；底部浮出「Fast-forward」字样。"
+      "chapter": "06 · 合并",
+      "title": "*快进*合并",
+      "narration": "最后合并回 main。main 这边没有新提交，所以 Git 直接把 main 挪到 feature 那儿。这就叫，快进合并。",
+      "cues": [
+        "合并回 main",
+        "挪到 feature",
+        "快进合并"
+      ],
+      "visual": "终端 git switch main、git merge feature、输出 Fast-forward；HEAD 回到 main；main 滑到 C4；提示「只挪指针，不产生新提交」。"
     },
     {
       "id": "outro",
-      "narration": "记住一句话：分支就是指针，提交才是历史。",
-      "cues": ["分支就是指针", "提交才是历史"],
-      "visual": "整条链缩小居中作背景，大字两行：分支 = 指针 / 提交 = 历史，最后一行停留 2 秒。"
+      "chapter": "总结",
+      "title": "记住这一句",
+      "narration": "所以记住：分支就是指针，提交才是历史。",
+      "cues": [
+        "分支就是指针",
+        "提交才是历史"
+      ],
+      "visual": "两张大卡片依次弹出：「分支 = 指针」「提交 = 历史」，各配图标，停留到结尾。"
     }
   ]
 }

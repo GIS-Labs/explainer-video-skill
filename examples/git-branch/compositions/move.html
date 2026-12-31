@@ -1,38 +1,36 @@
-<!-- move: cues 新提交 2.43 往前走一步 4.81 原地不动 6.2 -->
+<!-- move: slot 8.005s. cues: 新提交 2.05s, 往前走一步 4.32s, 原地不动 6.6s -->
 <template>
   <style>
-    @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
-    #root { position: absolute; inset: 0; font-family: "EV Sans", sans-serif; color: var(--ink); }
-    #move-still { top: 950px; color: var(--ink); }
+    #root { position: absolute; inset: 0; }
   </style>
   <div id="root" data-composition-id="move" data-width="1080" data-height="1920">
-    <h1 id="move-title" class="ev-title">提交后，<em>谁在动</em>？</h1>
-    <div id="move-c1" class="commit c1">C1</div>
-    <div id="move-c2" class="commit c2">C2</div>
-    <div id="move-l12" class="link l12"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
-    <div id="move-c3" class="commit c3">C3</div>
-    <div id="move-l23" class="link l23"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
-    <div id="move-c4" class="commit c4" style="opacity:0">C4</div>
-    <div id="move-l34" class="link l34" style="opacity:0"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
-    <div id="move-feature" class="ref feature" style="left:435px;top:572px;z-index:4;"><div class="stem" style="height:148px"></div><div class="pill">feature</div></div>
-    <div id="move-main" class="ref main" style="left:455px;top:652px;z-index:5;"><div class="stem" style="height:68px"></div><div class="pill">main</div></div>
-    <div id="move-head" class="ref head" style="left:275px;top:572px;z-index:6;"><div class="pill">HEAD</div><svg viewBox="0 0 20 24" style="position:absolute;right:-20px;top:16px;width:18px;height:24px"><path d="M0 2 L18 12 L0 22 Z" fill="#4cc2ff"/></svg></div>
-    <div id="move-still" class="note" style="opacity:0">main 原地不动</div>
+    <div id="move-stage" class="ev-stage"></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    const S = "#move-";
-    const blurIn = (sel, t, d = 0.2) => tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
-    const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
-    const draw = (sel, t) => tl.fromTo(sel, { opacity: 1, scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t);
-    const drop = (sel, t) => tl.fromTo(sel, { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, t);
-    const glow = (sel, t, on = true) => tl.to(sel, { boxShadow: on ? "0 0 0 8px rgba(76,194,255,0.45)" : "0 0 0 0px rgba(76,194,255,0)", duration: 0.3, ease: "power2.out" }, t);
-    blurIn(S + "title", 0.1);
-    pop(S + "c4", 2.35);
-    draw(S + "l34", 2.7);
-    tl.to([S + "feature", S + "head"], { x: 170, duration: 0.6, ease: "power3.inOut" }, 4.75);
-    glow(S + "main .pill", 6.1);
-    blurIn(S + "still", 6.2);
+    const K = window.EVKit;
+    const stage = document.querySelector("#move-stage");
+    const DUR = 8.005;
+    const G = K.gitGraph(stage, { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+      lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
+      commits: [
+        { id: "c1", label: "C1", col: 0, lane: "main" },
+        { id: "c2", label: "C2", col: 1, lane: "main", parent: "c1" },
+        { id: "c3", label: "C3", col: 2, lane: "main", parent: "c2" },
+        { id: "c4", label: "C4", col: 3, lane: "feature", parent: "c3" },
+      ] });
+    G.show(["c1", "c2", "c3"]);
+    G.ref("main", "c3", { visible: true });
+    G.ref("feature", "c3", { visible: true });
+    G.head("feature", { visible: true });
+    const still = K.callout(stage, { x: 194, y: 20, w: 380, center: true, icon: "eye", text: "main：*原地不动*", tone: "blue" });
+    G.commit(tl, "c4", 1.95);
+    G.move(tl, "feature", "c4", 4.22);
+    G.highlightRef(tl, "main", 6.5);
+    K.T.rise(tl, still, 6.5);
+
+    K.enter(tl, stage, "left", 0);
+    K.exit(tl, stage, "zoom", DUR);
     window.__timelines["move"] = tl;
   </script>
 </template>

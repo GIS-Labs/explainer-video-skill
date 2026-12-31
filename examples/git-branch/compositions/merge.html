@@ -1,41 +1,43 @@
-<!-- merge: cues 合并回 main 0.2 往前挪 4.56 快进合并 6.96 -->
+<!-- merge: slot 9.41s. cues: 合并回 main 0.8s, 挪到 feature 5.86s, 快进合并 8.07s -->
 <template>
   <style>
-    @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
-    #root { position: absolute; inset: 0; font-family: "EV Sans", sans-serif; color: var(--ink); }
-    #merge-term { top: 420px; font-size: 30px; line-height: 1.4; padding: 16px 28px; }
-    #merge-term div { opacity: 0; }
-    #merge-ff { position: absolute; left: 230px; top: 940px; width: 440px; height: 84px; border-radius: 42px; background: var(--accent); color: #10131a; font-family: "JetBrains Mono", monospace; font-size: 40px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    #root { position: absolute; inset: 0; }
   </style>
   <div id="root" data-composition-id="merge" data-width="1080" data-height="1920">
-    <h1 id="merge-title" class="ev-title">快进合并</h1>
-    <div id="merge-term" class="term"><div id="merge-t1"><span class="p">$</span> git switch main</div><div id="merge-t2"><span class="p">$</span> git merge feature</div></div>
-    <div id="merge-c1" class="commit c1">C1</div>
-    <div id="merge-c2" class="commit c2">C2</div>
-    <div id="merge-l12" class="link l12"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
-    <div id="merge-c3" class="commit c3">C3</div>
-    <div id="merge-l23" class="link l23"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
-    <div id="merge-c4" class="commit c4">C4</div>
-    <div id="merge-l34" class="link l34"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
-    <div id="merge-feature" class="ref feature" style="left:605px;top:572px;z-index:4;"><div class="stem" style="height:148px"></div><div class="pill">feature</div></div>
-    <div id="merge-main" class="ref main" style="left:455px;top:652px;z-index:5;"><div class="stem" style="height:68px"></div><div class="pill">main</div></div>
-    <div id="merge-head" class="ref head" style="left:445px;top:572px;z-index:6;"><div class="pill">HEAD</div><svg viewBox="0 0 20 24" style="position:absolute;right:-20px;top:16px;width:18px;height:24px"><path d="M0 2 L18 12 L0 22 Z" fill="#4cc2ff"/></svg></div>
-    <div id="merge-ff" style="opacity:0">Fast-forward</div>
+    <div id="merge-stage" class="ev-stage"></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    const S = "#merge-";
-    const blurIn = (sel, t, d = 0.2) => tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
-    const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
-    const draw = (sel, t) => tl.fromTo(sel, { opacity: 1, scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t);
-    const drop = (sel, t) => tl.fromTo(sel, { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, t);
-    const glow = (sel, t, on = true) => tl.to(sel, { boxShadow: on ? "0 0 0 8px rgba(76,194,255,0.45)" : "0 0 0 0px rgba(76,194,255,0)", duration: 0.3, ease: "power2.out" }, t);
-    blurIn(S + "title", 0.1);
-    blurIn(S + "t1", 0.3);
-    tl.to(S + "head", { x: -150, y: 80, duration: 0.6, ease: "power3.inOut" }, 0.9);
-    blurIn(S + "t2", 2.2);
-    tl.to([S + "main", S + "head"], { x: "+=170", duration: 0.7, ease: "power3.inOut" }, 4.5);
-    tl.fromTo(S + "ff", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, 6.9);
+    const K = window.EVKit;
+    const stage = document.querySelector("#merge-stage");
+    const DUR = 9.41;
+    const G = K.gitGraph(stage, { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+      lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
+      commits: [
+        { id: "c1", label: "C1", col: 0, lane: "main" },
+        { id: "c2", label: "C2", col: 1, lane: "main", parent: "c1" },
+        { id: "c3", label: "C3", col: 2, lane: "main", parent: "c2" },
+        { id: "c4", label: "C4", col: 3, lane: "feature", parent: "c3" },
+      ] });
+    G.show(["c1", "c2", "c3", "c4"]);
+    G.ref("main", "c3", { visible: true });
+    G.ref("feature", "c4", { visible: true });   // state carried over from the last scene
+    G.head("feature", { visible: true });
+    const code = K.code(stage, { x: 0, y: 0, w: 430, title: "terminal", lines: ["$ git switch main", "$ git merge feature", "{c:Fast-forward}"] });
+    code.el.style.fontSize = "28px";
+    code.el.style.opacity = 0;
+    const ff = K.callout(stage, { x: 134, y: 0, w: 500, center: true, icon: "bolt", text: "Fast-forward：*只挪指针*" });
+    K.T.rise(tl, code.el, 0.3);
+    code.type(tl, 0, 0.49999999999999994, 20);
+    G.checkout(tl, "main", 1.4);
+    code.type(tl, 1, 2.3, 20);
+    code.show(tl, 2, 3.5);
+    K.T.out(tl, code.el, 5.41);
+    G.move(tl, "main", "c4", 5.76);
+    K.T.rise(tl, ff, 7.27);
+
+    K.enter(tl, stage, "zoom", 0);
+    K.exit(tl, stage, "zoom", DUR);
     window.__timelines["merge"] = tl;
   </script>
 </template>

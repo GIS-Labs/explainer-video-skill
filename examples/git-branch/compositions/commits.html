@@ -1,43 +1,36 @@
-<!-- commits: cues 快照 4.35 上一个提交 5.63 一条链 8.1 -->
+<!-- commits: slot 10.098s. cues: 快照 4.3s, 上一张 5.62s, 一条链 8.83s -->
 <template>
   <style>
-    @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
-    #root { position: absolute; inset: 0; font-family: "EV Sans", sans-serif; color: var(--ink); }
-    #commits-snap { position: absolute; left: 120px; top: 470px; width: 330px; padding: 22px 26px; border-radius: 18px; background: var(--panel); border: 3px solid var(--accent2); }
-    #commits-snap h3 { font-size: 32px; font-weight: 700; color: var(--accent2); margin-bottom: 12px; }
-    #commits-snap p { font-family: "JetBrains Mono", monospace; font-size: 30px; line-height: 1.55; color: var(--ink); }
-    #commits-brace { position: absolute; left: 146px; top: 905px; width: 428px; height: 30px; border: 4px solid var(--muted); border-top: none; border-radius: 0 0 16px 16px; }
-    #commits-chain { top: 960px; }
+    #root { position: absolute; inset: 0; }
   </style>
   <div id="root" data-composition-id="commits" data-width="1080" data-height="1920">
-    <h1 id="commits-title" class="ev-title">提交 = <em>快照</em></h1>
-    <div id="commits-c1" class="commit c1" style="opacity:0">C1</div>
-    <div id="commits-c2" class="commit c2" style="opacity:0">C2</div>
-    <div id="commits-l12" class="link l12" style="opacity:0"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
-    <div id="commits-c3" class="commit c3" style="opacity:0">C3</div>
-    <div id="commits-l23" class="link l23" style="opacity:0"><svg viewBox="0 0 82 24"><line x1="80" y1="12" x2="12" y2="12" stroke="#8b929c" stroke-width="5" stroke-linecap="round"/><path d="M2 12 L18 3 L18 21 Z" fill="#8b929c"/></svg></div>
-    <div id="commits-snap" style="opacity:0"><h3>C1 的快照</h3><p>index.js<br />README.md<br />app.css</p></div>
-    <div id="commits-brace" style="opacity:0"></div>
-    <div id="commits-chain" class="note" style="opacity:0">一条链 = 提交历史</div>
+    <div id="commits-stage" class="ev-stage"></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    const S = "#commits-";
-    const blurIn = (sel, t, d = 0.2) => tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
-    const pop = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "expo.out" }, t);
-    const draw = (sel, t) => tl.fromTo(sel, { opacity: 1, scaleX: 0, transformOrigin: "100% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, t);
-    const drop = (sel, t) => tl.fromTo(sel, { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, t);
-    const glow = (sel, t, on = true) => tl.to(sel, { boxShadow: on ? "0 0 0 8px rgba(76,194,255,0.45)" : "0 0 0 0px rgba(76,194,255,0)", duration: 0.3, ease: "power2.out" }, t);
-    blurIn(S + "title", 0.1);
-    pop(S + "c1", 0.7);
-    tl.fromTo(S + "snap", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, 3.2);
-    pop(S + "c2", 5.3);
-    draw(S + "l12", 5.65);
-    tl.to(S + "snap", { opacity: 0.35, duration: 0.3 }, 6.3);
-    pop(S + "c3", 6.6);
-    draw(S + "l23", 6.95);
-    tl.fromTo(S + "brace", { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.45, ease: "power3.out" }, 8.0);
-    blurIn(S + "chain", 8.2);
+    const K = window.EVKit;
+    const stage = document.querySelector("#commits-stage");
+    const DUR = 10.098;
+    const G = K.gitGraph(stage, { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+      lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
+      commits: [
+        { id: "c1", label: "C1", col: 0, lane: "main" },
+        { id: "c2", label: "C2", col: 1, lane: "main", parent: "c1" },
+        { id: "c3", label: "C3", col: 2, lane: "main", parent: "c2" },
+        { id: "c4", label: "C4", col: 3, lane: "feature", parent: "c3" },
+      ] });
+    const snap = K.card(stage, { x: 40, y: 40, w: 470, title: "快照 · C1", icon: "file", sub: "index.js · README.md · app.css" });
+    const hist = K.callout(stage, { x: 104, y: 120, w: 560, center: true, icon: "commit", text: "一条链 = *提交历史*", tone: "blue" });
+    G.commit(tl, "c1", 0.5);
+    K.T.rise(tl, snap, 4.2);
+    G.commit(tl, "c2", 5.52);
+    G.commit(tl, "c3", 6.619999999999999);
+    K.T.out(tl, snap, 7.98);
+    K.T.rise(tl, hist, 8.23);
+    ["c1", "c2", "c3"].forEach((id, i) => G.highlight(tl, id, 8.93 + i * 0.15, "rgba(79,140,255,0.55)"));
+
+    K.enter(tl, stage, "push", 0);
+    K.exit(tl, stage, "left", DUR);
     window.__timelines["commits"] = tl;
   </script>
 </template>

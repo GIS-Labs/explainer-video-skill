@@ -1,105 +1,205 @@
 {
- "key": "76a898c4c737",
+ "sentences": [
+  {
+   "text": "现在在 feature 上提交一次。",
+   "start": 0.0,
+   "end": 1.645,
+   "match": 1.0
+  },
+  {
+   "text": "新提交接在后面，feature 跟着往前走一步。",
+   "start": 1.945,
+   "end": 5.021,
+   "match": 1.0
+  },
+  {
+   "text": "main 呢，原地不动。",
+   "start": 5.321,
+   "end": 7.555,
+   "match": 0.67
+  }
+ ],
  "words": [
   {
-   "text": "现在",
-   "start": 0.096291,
-   "end": 0.536124
+   "text": "现在,",
+   "start": 0.0,
+   "end": 0.42,
+   "sentence": 0
   },
   {
    "text": "在",
-   "start": 0.547666,
-   "end": 0.709707
+   "start": 0.56,
+   "end": 0.66,
+   "sentence": 0
   },
   {
-   "text": "feature",
-   "start": 0.732875,
-   "end": 1.045375
+   "text": "fe",
+   "start": 0.66,
+   "end": 0.82,
+   "sentence": 0
+  },
+  {
+   "text": "ature",
+   "start": 0.82,
+   "end": 0.9,
+   "sentence": 0
   },
   {
    "text": "上",
-   "start": 1.045375,
-   "end": 1.242125
+   "start": 0.9,
+   "end": 1.08,
+   "sentence": 0
   },
   {
-   "text": "提交",
-   "start": 1.265291,
-   "end": 1.577791
+   "text": "提",
+   "start": 1.08,
+   "end": 1.22,
+   "sentence": 0
   },
   {
-   "text": "一次",
-   "start": 1.589333,
-   "end": 2.005999
+   "text": "交",
+   "start": 1.22,
+   "end": 1.32,
+   "sentence": 0
   },
   {
-   "text": "新提",
-   "start": 2.330083,
-   "end": 2.677291
+   "text": "一次。",
+   "start": 1.32,
+   "end": 1.54,
+   "sentence": 0
   },
   {
-   "text": "交接",
-   "start": 2.688875,
-   "end": 3.012958
+   "text": "新",
+   "start": 1.945,
+   "end": 2.184,
+   "sentence": 1
+  },
+  {
+   "text": "提",
+   "start": 2.184,
+   "end": 2.344,
+   "sentence": 1
+  },
+  {
+   "text": "交,",
+   "start": 2.344,
+   "end": 2.585,
+   "sentence": 1
+  },
+  {
+   "text": "接",
+   "start": 2.745,
+   "end": 2.804,
+   "sentence": 1
   },
   {
    "text": "在",
-   "start": 3.012958,
-   "end": 3.151833
+   "start": 2.804,
+   "end": 2.944,
+   "sentence": 1
   },
   {
-   "text": "后面",
-   "start": 3.163416,
-   "end": 3.637957
+   "text": "后",
+   "start": 2.944,
+   "end": 3.165,
+   "sentence": 1
   },
   {
-   "text": "feature",
-   "start": 3.892583,
-   "end": 4.378708
+   "text": "面。",
+   "start": 3.165,
+   "end": 3.524,
+   "sentence": 1
   },
   {
-   "text": "跟着",
-   "start": 4.471291,
-   "end": 4.702791
+   "text": "Fe",
+   "start": 3.665,
+   "end": 3.764,
+   "sentence": 1
   },
   {
-   "text": "往前",
-   "start": 4.714333,
-   "end": 5.073124
+   "text": "ature",
+   "start": 3.764,
+   "end": 3.944,
+   "sentence": 1
+  },
+  {
+   "text": "跟",
+   "start": 4.044,
+   "end": 4.124,
+   "sentence": 1
+  },
+  {
+   "text": "着",
+   "start": 4.124,
+   "end": 4.224,
+   "sentence": 1
+  },
+  {
+   "text": "往",
+   "start": 4.224,
+   "end": 4.364,
+   "sentence": 1
+  },
+  {
+   "text": "前",
+   "start": 4.364,
+   "end": 4.504,
+   "sentence": 1
   },
   {
    "text": "走",
-   "start": 5.084708,
-   "end": 5.258333
+   "start": 4.504,
+   "end": 4.645,
+   "sentence": 1
   },
   {
    "text": "一",
-   "start": 5.258333,
-   "end": 5.374083
+   "start": 4.645,
+   "end": 4.804,
+   "sentence": 1
   },
   {
-   "text": "步",
-   "start": 5.374083,
-   "end": 5.605583
+   "text": "步。",
+   "start": 4.804,
+   "end": 4.905,
+   "sentence": 1
   },
   {
-   "text": "main",
-   "start": 5.848625,
-   "end": 6.10325
+   "text": "没",
+   "start": 5.321,
+   "end": 5.721,
+   "sentence": 2
   },
   {
-   "text": "原地",
-   "start": 6.10325,
-   "end": 6.41575
+   "text": "呢,",
+   "start": 5.721,
+   "end": 6.181,
+   "sentence": 2
+  },
+  {
+   "text": "原",
+   "start": 6.501,
+   "end": 6.621,
+   "sentence": 2
+  },
+  {
+   "text": "地",
+   "start": 6.621,
+   "end": 6.941,
+   "sentence": 2
   },
   {
    "text": "不",
-   "start": 6.427333,
-   "end": 6.554624
+   "start": 6.941,
+   "end": 7.221,
+   "sentence": 2
   },
   {
-   "text": "动",
-   "start": 6.554625,
-   "end": 6.797666
+   "text": "动。",
+   "start": 7.221,
+   "end": 7.381,
+   "sentence": 2
   }
- ]
+ ],
+ "key": "62dd6a097c60"
 }

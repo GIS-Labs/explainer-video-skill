@@ -1,125 +1,241 @@
 {
- "key": "6d1d53a20298",
+ "sentences": [
+  {
+   "text": "最后合并回 main。",
+   "start": 0.0,
+   "end": 2.06,
+   "match": 1.0
+  },
+  {
+   "text": "main 这边没有新提交，所以 Git 直接把 main 挪到 feature 那儿。",
+   "start": 2.36,
+   "end": 6.905,
+   "match": 0.87
+  },
+  {
+   "text": "这就叫，快进合并。",
+   "start": 7.205,
+   "end": 8.96,
+   "match": 1.0
+  }
+ ],
  "words": [
   {
-   "text": "合并回",
-   "start": 0.096291,
-   "end": 0.663416
+   "text": "最",
+   "start": 0.0,
+   "end": 0.34,
+   "sentence": 0
   },
   {
-   "text": "main",
-   "start": 0.663416,
-   "end": 0.894916
+   "text": "后",
+   "start": 0.34,
+   "end": 0.7,
+   "sentence": 0
   },
   {
-   "text": "时",
-   "start": 0.894916,
-   "end": 1.218999
+   "text": "合",
+   "start": 0.7,
+   "end": 0.92,
+   "sentence": 0
   },
   {
-   "text": "如果",
-   "start": 1.508333,
-   "end": 1.774541
+   "text": "并",
+   "start": 0.92,
+   "end": 1.12,
+   "sentence": 0
   },
   {
-   "text": "main",
-   "start": 1.797666,
-   "end": 2.110166
+   "text": "回",
+   "start": 1.12,
+   "end": 1.48,
+   "sentence": 0
   },
   {
-   "text": "没有",
-   "start": 2.214333,
-   "end": 2.434249
+   "text": "M",
+   "start": 1.48,
+   "end": 1.78,
+   "sentence": 0
   },
   {
-   "text": "新",
-   "start": 2.445833,
-   "end": 2.630999
+   "text": "ain。",
+   "start": 1.78,
+   "end": 1.98,
+   "sentence": 0
   },
   {
-   "text": "的",
-   "start": 2.631,
-   "end": 2.712
+   "text": "M",
+   "start": 2.36,
+   "end": 2.6,
+   "sentence": 1
   },
   {
-   "text": "提交",
-   "start": 2.723625,
-   "end": 3.186583
-  },
-  {
-   "text": "Git",
-   "start": 3.4065,
-   "end": 3.707416
-  },
-  {
-   "text": "直接",
-   "start": 3.730541,
-   "end": 4.031457
-  },
-  {
-   "text": "把",
-   "start": 4.0315,
-   "end": 4.170375
-  },
-  {
-   "text": "main",
-   "start": 4.1935,
-   "end": 4.459708
-  },
-  {
-   "text": "往前",
-   "start": 4.459708,
-   "end": 4.899541
-  },
-  {
-   "text": "挪到",
-   "start": 4.911125,
-   "end": 5.223625
-  },
-  {
-   "text": "feature",
-   "start": 5.24675,
-   "end": 5.582416
-  },
-  {
-   "text": "的",
-   "start": 5.582416,
-   "end": 5.663416
-  },
-  {
-   "text": "位置",
-   "start": 5.675,
-   "end": 6.126375
+   "text": "ain",
+   "start": 2.6,
+   "end": 2.68,
+   "sentence": 1
   },
   {
    "text": "这",
-   "start": 6.392583,
-   "end": 6.554624
+   "start": 2.68,
+   "end": 2.9,
+   "sentence": 1
+  },
+  {
+   "text": "边",
+   "start": 2.9,
+   "end": 3.16,
+   "sentence": 1
+  },
+  {
+   "text": "没有",
+   "start": 3.16,
+   "end": 3.42,
+   "sentence": 1
+  },
+  {
+   "text": "新",
+   "start": 3.42,
+   "end": 3.62,
+   "sentence": 1
+  },
+  {
+   "text": "提",
+   "start": 3.62,
+   "end": 3.8,
+   "sentence": 1
+  },
+  {
+   "text": "交,",
+   "start": 3.8,
+   "end": 4.02,
+   "sentence": 1
+  },
+  {
+   "text": "所以",
+   "start": 4.32,
+   "end": 4.54,
+   "sentence": 1
+  },
+  {
+   "text": "G",
+   "start": 4.54,
+   "end": 4.76,
+   "sentence": 1
+  },
+  {
+   "text": "it",
+   "start": 4.76,
+   "end": 4.92,
+   "sentence": 1
+  },
+  {
+   "text": "直接",
+   "start": 4.92,
+   "end": 5.2,
+   "sentence": 1
+  },
+  {
+   "text": "把",
+   "start": 5.2,
+   "end": 5.44,
+   "sentence": 1
+  },
+  {
+   "text": "M",
+   "start": 5.44,
+   "end": 5.62,
+   "sentence": 1
+  },
+  {
+   "text": "ain",
+   "start": 5.62,
+   "end": 5.76,
+   "sentence": 1
+  },
+  {
+   "text": "挪",
+   "start": 5.76,
+   "end": 6.02,
+   "sentence": 1
+  },
+  {
+   "text": "到",
+   "start": 6.02,
+   "end": 6.22,
+   "sentence": 1
+  },
+  {
+   "text": "F",
+   "start": 6.22,
+   "end": 6.38,
+   "sentence": 1
+  },
+  {
+   "text": "IT",
+   "start": 6.38,
+   "end": 6.5,
+   "sentence": 1
+  },
+  {
+   "text": "CH",
+   "start": 6.5,
+   "end": 6.52,
+   "sentence": 1
+  },
+  {
+   "text": "ER",
+   "start": 6.52,
+   "end": 6.62,
+   "sentence": 1
+  },
+  {
+   "text": "那。",
+   "start": 6.62,
+   "end": 6.68,
+   "sentence": 1
+  },
+  {
+   "text": "这",
+   "start": 7.205,
+   "end": 7.465,
+   "sentence": 2
   },
   {
    "text": "就",
-   "start": 6.554625,
-   "end": 6.670375
+   "start": 7.465,
+   "end": 7.645,
+   "sentence": 2
   },
   {
    "text": "叫",
-   "start": 6.670375,
-   "end": 6.832416
+   "start": 7.645,
+   "end": 7.965,
+   "sentence": 2
   },
   {
    "text": "快",
-   "start": 6.855541,
-   "end": 7.040707
+   "start": 7.965,
+   "end": 8.325,
+   "sentence": 2
   },
   {
    "text": "进",
-   "start": 7.04075,
-   "end": 7.191208
+   "start": 8.325,
+   "end": 8.585,
+   "sentence": 2
   },
   {
-   "text": "合并",
-   "start": 7.202791,
-   "end": 7.654166
+   "text": "合",
+   "start": 8.585,
+   "end": 8.825,
+   "sentence": 2
+  },
+  {
+   "text": "并。",
+   "start": 8.825,
+   "end": 8.925,
+   "sentence": 2
   }
- ]
+ ],
+ "key": "18c8b6f8e011"
 }

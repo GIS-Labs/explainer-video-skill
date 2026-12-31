@@ -1,34 +1,34 @@
 <!--
   Scene: __ID__   slot __DURATION__s   voice starts at __VOICE_AT__s (scene-local)
-  Cue times (scene-local seconds, from timing.json) — reveal each part when the voice names it:
+  Cue times (scene-local seconds, from timing.json): reveal each part when the voice names it.
 __CUES__
   Narration: __NARRATION__
   Visual:    __VISUAL__
 
-  Layout (1080x1920, see references/visual-style.md):
-    text and key visuals   x 120..888, y 288..1080   (x 120..780 below y 840)
-    caption band           y 1100..1248  — keep it clear
-    outside that: background texture / decoration only
+  The chapter chip, title, captions, progress bar and background are drawn for you (from script.json).
+  This file only draws the MAIN VISUAL inside the stage box (768 x 600 at x 120, y 480; hero: y 640, 440 tall).
+  Use EVKit components (references/components.md): gitGraph, flow, steps, compare, code, stat, callout, card.
+  Every scene enters and exits with a transition: EVKit.enter(...) at 0, EVKit.exit(...) at the slot end.
 -->
 <template>
   <style>
-    @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
-    #root { position: absolute; inset: 0; font-family: "EV Sans", sans-serif; color: var(--ink); }
-    #__ID__-title {
-      position: absolute; left: 120px; top: 320px; width: 768px;
-      font-size: 76px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em;
-    }
-    #__ID__-title em { font-style: normal; color: var(--accent); }
-    #__ID__-stage { position: absolute; left: 120px; top: 520px; width: 768px; height: 540px; }
+    #root { position: absolute; inset: 0; }
   </style>
   <div id="root" data-composition-id="__ID__" data-width="1080" data-height="1920">
-    <h1 id="__ID__-title">标题 <em>重点词</em></h1>
-    <div id="__ID__-stage"></div>
+    <div id="__ID__-stage" class="ev-stage__HERO__"></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#__ID__-title", { opacity: 0, filter: "blur(8px)" },
-      { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.15);
+    const K = window.EVKit;
+    const stage = document.querySelector("#__ID__-stage");
+    const DUR = __DURATION__;
+
+    // example: one card that appears on the first cue — replace with the scene's real visual
+    const c = K.card(stage, { x: 84, y: 180, w: 600, title: "主视觉", body: "用 EVKit 组件画这一场的图", icon: "bulb" });
+    K.T.rise(tl, c, 0.6);
+
+    K.enter(tl, stage, "zoom", 0);
+    K.exit(tl, stage, "zoom", DUR);
     window.__timelines["__ID__"] = tl;
   </script>
 </template>

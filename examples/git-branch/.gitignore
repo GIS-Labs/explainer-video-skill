@@ -5,3 +5,5 @@ renders/
 node_modules/
 out/*.mp4
 assets/voice/*.mp3
+assets/voice/*.wav
+assets/kit/

@@ -10,6 +10,7 @@ by the agent. This script does the deterministic plumbing around HyperFrames:
   ev.py build <dir>            index.html, captions, scene stubs, Chinese font subset
   ev.py cover <dir>            render cover.html -> out/cover-9x16.png + out/cover-3x4.png
   ev.py render <dir>           build + hyperframes check + render -> out/video.mp4
+  ev.py keyframes <dir>        one still per scene from the render -> out/keyframes/, out/keyframes.jpg
   ev.py hf <dir> -- <args>     run the pinned HyperFrames CLI inside the project
 
 Only the Python standard library is needed, plus `edge-tts` (voice) and
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import difflib
 import glob
 import hashlib
 import html
@@ -43,6 +45,9 @@ CACHE = Path(os.environ.get("EV_CACHE", Path.home() / ".cache" / "explainer-vide
 # Caption phrase breaks. Trailing punctuation is dropped from what is shown.
 BREAK_CHARS = "，。！？；：、,.!?;:\n"
 STRIP_CHARS = "，。！？；：、,.!?;:“”\"'‘’（）() \n\t"
+
+import warnings
+warnings.filterwarnings("ignore", message="pkg_resources is deprecated")
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -129,10 +134,34 @@ def load_script(project: Path) -> dict:
     return data
 
 
+def cosyvoice_paths() -> dict:
+    home = Path(os.environ.get("EV_COSYVOICE_HOME", CACHE)).expanduser()
+    repo = home / "cosyvoice"
+    py = repo / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    pm = repo / "pretrained_models"
+    models = sorted(pm.glob("*CosyVoice3*")) + sorted(pm.glob("CosyVoice2*"))
+    model = next((m for m in models if any(m.glob("cosyvoice*.yaml"))), None)
+    return {"repo": repo, "py": py, "model": model, "ok": py.exists() and model is not None}
+
+
 def voice_cfg(data: dict) -> dict:
+    """voice.engine: auto (CosyVoice when installed, else edge-tts) | cosyvoice | edge."""
     v = data.get("voice") or {}
-    return {"name": v.get("name", DEFAULT_VOICE), "rate": v.get("rate", "+0%"),
-            "pitch": v.get("pitch", "+0Hz"), "volume": v.get("volume", "+0%")}
+    engine = os.environ.get("EV_TTS_ENGINE") or v.get("engine", "auto")
+    cv = cosyvoice_paths()
+    if engine == "auto":
+        engine = "cosyvoice" if cv["ok"] else "edge"
+    if engine == "cosyvoice" and not cv["ok"]:
+        die('CosyVoice is not installed: run scripts/setup_cosyvoice.py, or set voice.engine to "edge"')
+    if engine == "edge":
+        e = v.get("edge") or v
+        return {"engine": "edge", "name": e.get("name", DEFAULT_VOICE), "rate": e.get("rate", "+12%"),
+                "pitch": e.get("pitch", "+0Hz"), "volume": e.get("volume", "+0%")}
+    c = v.get("cosyvoice") or {}
+    prompt_wav = c.get("prompt_wav") or str(cv["repo"] / "asset" / "zero_shot_prompt.wav")
+    return {"engine": "cosyvoice", "model": str(cv["model"]), "speed": float(c.get("speed", 1.12)),
+            "prompt_wav": prompt_wav, "prompt_text": c.get("prompt_text", "希望你以后能够做的比我还好呦。"),
+            "instruct": c.get("instruct", ""), "whisper_model": c.get("whisper_model", "medium")}
 
 
 # --------------------------------------------------------------------------- doctor
@@ -162,6 +191,14 @@ def cmd_doctor(_args) -> None:
         row("fonttools", True, "fonttools + brotli ok")
     except ImportError:
         row("fonttools", False, "pip install fonttools brotli")
+    cv = cosyvoice_paths()
+    print(f"{'✓' if cv['ok'] else '·'} {'CosyVoice':<12} " + (f"{cv['model'].name} at {cv['repo']}" if cv["ok"]
+          else "not installed (optional, needs an NVIDIA GPU): python scripts/setup_cosyvoice.py; edge-tts is used meanwhile"))
+    try:
+        import jieba  # noqa: F401
+        row("jieba", True, "caption word breaks ok")
+    except ImportError:
+        print("· jieba        optional, better caption breaks: pip install jieba")
     src = find_cjk_font(download=False)
     row("中文字体", True, str(src) if src else "none local; first build downloads Noto Sans SC (~17 MB)")
     print(f"  HyperFrames  pinned {HF_VERSION} (npx downloads it on first use; Chrome on first render)")
@@ -229,38 +266,108 @@ async def _tts(text: str, cfg: dict, mp3: Path) -> list[dict]:
     return words
 
 
-def char_times(narration: str, words: list[dict]) -> tuple[list[tuple[float, float]], set[int]]:
-    """Map every narration character to the (start, end) of the spoken word covering it.
+PUNCT = set("，。！？；：、,.!?;:“”\"'‘’（）()《》【】—…·~～ \n\t")
 
-    Also returns the char indices where a spoken word starts: captions only break there,
-    so a word like 提交 is never split across two caption groups."""
-    times: list[tuple[float, float] | None] = [None] * len(narration)
-    starts: set[int] = set()
-    low = narration.lower()
-    pos = 0
+
+def _seg_align(narr: str, idxs: list[int], words: list[dict], t0: float, t1: float,
+               times: list, starts: set) -> None:
+    """Give every narration char in idxs a (start, end) from the recognised/boundary words,
+    matched by characters (difflib), unmatched runs interpolated inside [t0, t1]."""
+    wch = []  # (char, start, end, is_word_start)
     for w in words:
-        t = w["text"].strip().lower()
-        if not t:
+        cs = [c for c in w["text"].lower() if c not in PUNCT]
+        if not cs:
             continue
-        idx = low.find(t, pos)
-        if idx < 0 or idx - pos > 12:   # lost sync: skip this word
+        d = (w["end"] - w["start"]) / len(cs)
+        for k, c in enumerate(cs):
+            wch.append((c, w["start"] + d * k, w["start"] + d * (k + 1), k == 0))
+    nch = [narr[i].lower() for i in idxs]
+    got: dict[int, tuple] = {}
+    if wch:
+        sm = difflib.SequenceMatcher(None, nch, [c[0] for c in wch], autojunk=False)
+        for blk in sm.get_matching_blocks():
+            for k in range(blk.size):
+                c = wch[blk.b + k]
+                got[blk.a + k] = (max(t0, min(c[1], t1)), max(t0, min(c[2], t1)))
+                if c[3]:
+                    starts.add(idxs[blk.a + k])
+    # interpolate unmatched runs between anchors
+    n = len(idxs)
+    k = 0
+    while k < n:
+        if k in got:
+            times[idxs[k]] = got[k]
+            k += 1
             continue
-        n = len(t)
-        starts.add(idx)
-        starts.add(idx + n)
-        for k in range(n):
-            a = w["start"] + (w["end"] - w["start"]) * k / n
-            b = w["start"] + (w["end"] - w["start"]) * (k + 1) / n
-            times[idx + k] = (a, b)
-        pos = idx + n
-    # fill gaps (punctuation, unmatched chars) from neighbours
+        j = k
+        while j < n and j not in got:
+            j += 1
+        left = got[k - 1][1] if k - 1 in got else t0
+        right = got[j][0] if j in got else t1
+        right = max(right, left)
+        step = (right - left) / (j - k)
+        for m in range(k, j):
+            times[idxs[m]] = (left + step * (m - k), left + step * (m - k + 1))
+        k = j
+
+
+def char_times(narration: str, words: list[dict], sentences: list[dict] | None = None,
+               spans: list[tuple[int, int]] | None = None) -> tuple[list[tuple[float, float]], set[int]]:
+    """Map every narration character to the (start, end) time it is spoken.
+
+    words: [{text, start, end, sentence?}] from edge-tts word boundaries or Whisper.
+    sentences/spans: exact per-sentence time ranges and their [a, b) char spans (CosyVoice path).
+    Also returns caption cut points (char indices where a word starts): from jieba when
+    installed, otherwise from the word boundaries."""
+    times: list = [None] * len(narration)
+    starts: set[int] = set()
+    content = lambda a, b: [i for i in range(a, b) if narration[i] not in PUNCT]
+    if sentences and spans:
+        for k, ((a, b), s) in enumerate(zip(spans, sentences)):
+            ws = [w for w in words if w.get("sentence") == k]
+            _seg_align(narration, content(a, b), ws, s["start"], s["end"], times, starts)
+    elif words:
+        _seg_align(narration, content(0, len(narration)), words, words[0]["start"], words[-1]["end"], times, starts)
     last = (0.0, 0.0)
     for i, t in enumerate(times):
         if t is None:
             times[i] = (last[1], last[1])
         else:
             last = t
+    try:
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            import jieba  # better Chinese word boundaries for caption breaks
+        jieba.setLogLevel(60)
+        starts, pos = set(), 0
+        for tok in jieba.cut(narration):
+            starts.add(pos)
+            pos += len(tok)
+        starts.add(pos)
+    except ImportError:
+        pass
     return times, starts
+
+
+def sentence_spans(text: str) -> list[tuple[int, int, float]]:
+    """Split narration into sentences for CosyVoice: (start, end, pause_after)."""
+    out, a = [], 0
+    for i, ch in enumerate(text):
+        if ch in "。！？!?\n":
+            b = i + 1 if ch != "\n" else i
+            if text[a:b].strip():
+                out.append((a, b, 0.15 if ch == "\n" else 0.3))
+            a = i + 1
+    if text[a:].strip():
+        out.append((a, len(text), 0.3))
+    # trim leading spaces
+    res = []
+    for a, b, p in out:
+        while a < b and text[a].isspace():
+            a += 1
+        res.append((a, b, p))
+    return res
 
 
 def text_width(s: str) -> float:
@@ -278,8 +385,11 @@ def text_width(s: str) -> float:
 def split_phrases(narration: str, max_units: float, cuts: set[int] | None = None) -> list[tuple[int, int]]:
     """Return [start, end) char spans of caption phrases."""
     spans, start = [], 0
+    def latin_next(i):  # ".git", "3.5", "node.js": ASCII punctuation inside a word is not a break
+        return i + 1 < len(narration) and narration[i + 1].isascii() and narration[i + 1].isalnum()
+
     for i, ch in enumerate(narration):
-        if ch in BREAK_CHARS:
+        if ch in BREAK_CHARS and not (ch in ",.!?;:" and latin_next(i)):
             if i > start:
                 spans.append((start, i))
             start = i + 1
@@ -288,7 +398,7 @@ def split_phrases(narration: str, max_units: float, cuts: set[int] | None = None
     out = []
     for a, b in spans:
         # trim spaces
-        while a < b and narration[a] in STRIP_CHARS:
+        while a < b and narration[a] in STRIP_CHARS and not (narration[a] == "." and latin_next(a)):
             a += 1
         while b > a and narration[b - 1] in STRIP_CHARS:
             b -= 1
@@ -338,6 +448,26 @@ def _split_long(s: str, a: int, b: int, max_units: float, cuts: set[int]) -> lis
     return _split_long(s, a, cut, max_units, cuts) + _split_long(s, cut, b, max_units, cuts)
 
 
+def _cosyvoice_batch(project: Path, cfg: dict, jobs: list[dict]) -> None:
+    cv = cosyvoice_paths()
+    spec = {"repo": str(cv["repo"]), "model_dir": cfg["model"], "prompt_wav": cfg["prompt_wav"],
+            "prompt_text": cfg["prompt_text"], "instruct": cfg["instruct"], "speed": cfg["speed"],
+            "whisper_model": cfg["whisper_model"], "jobs": jobs}
+    jp = project / ".hyperframes" / "cosyvoice-jobs.json"
+    jp.parent.mkdir(parents=True, exist_ok=True)
+    jp.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"  cosyvoice: {len(jobs)} scene(s) on {Path(cfg['model']).name}", flush=True)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONWARNINGS="ignore")
+    r = subprocess.run([str(cv["py"]), str(HERE / "tts_cosyvoice.py"), str(jp)], env=env,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    for line in r.stdout.splitlines():
+        if line.startswith(("ok ", "retry ")):
+            print("   " + line)
+    if r.returncode != 0:
+        print(r.stderr[-3000:], file=sys.stderr)
+        die('CosyVoice failed (see above); set voice.engine to "edge" to fall back')
+
+
 def cmd_voice(args) -> None:
     project = Path(args.dir).resolve()
     data = load_script(project)
@@ -346,28 +476,49 @@ def cmd_voice(args) -> None:
     max_units = float(data.get("caption_max_chars", 10))
     vdir = project / "assets" / "voice"
     vdir.mkdir(parents=True, exist_ok=True)
+    ext = "wav" if cfg["engine"] == "cosyvoice" else "mp3"
 
-    scenes_out, captions, cursor = [], [], 0.0
-    n = len(data["scenes"])
-    for i, sc in enumerate(data["scenes"]):
+    # 1. synthesise what is missing (cached per scene by text + voice settings)
+    texts, pending = {}, []
+    for sc in data["scenes"]:
         # "|" in narration forces a caption break there; it is spoken as a short pause
         text = sc["narration"].strip().replace("|", "\n")
+        texts[sc["id"]] = text
         key = hashlib.sha1(json.dumps([text, cfg], ensure_ascii=False).encode()).hexdigest()[:12]
-        mp3, wj = vdir / f"{sc['id']}.mp3", vdir / f"{sc['id']}.words.json"
-        cached = wj.exists() and mp3.exists() and json.loads(wj.read_text(encoding="utf-8")).get("key") == key
-        if cached and not args.force:
-            words = json.loads(wj.read_text(encoding="utf-8"))["words"]
-        else:
-            print(f"  tts {sc['id']} ({len(text)} chars)", flush=True)
+        audio, wj = vdir / f"{sc['id']}.{ext}", vdir / f"{sc['id']}.words.json"
+        meta = json.loads(wj.read_text(encoding="utf-8")) if wj.exists() else {}
+        if audio.exists() and meta.get("key") == key and not args.force:
+            continue
+        if cfg["engine"] == "edge":
+            print(f"  edge-tts {sc['id']} ({len(text)} chars)", flush=True)
             for attempt in range(3):
                 try:
-                    words = asyncio.run(_tts(text, cfg, mp3))
+                    words = asyncio.run(_tts(text, cfg, audio))
                     break
                 except Exception as e:  # network hiccups are common
                     if attempt == 2:
                         die(f"edge-tts failed for {sc['id']}: {e}")
             wj.write_text(json.dumps({"key": key, "words": words}, ensure_ascii=False, indent=1), encoding="utf-8")
-        dur = probe_duration(mp3)
+        else:
+            spans = sentence_spans(text)
+            pending.append({"id": sc["id"], "key": key, "wav": str(audio), "words": str(wj),
+                            "sentences": [{"text": text[a:b].strip(), "pause": p} for a, b, p in spans]})
+    if pending:
+        _cosyvoice_batch(project, cfg, pending)
+        for j in pending:  # stamp the cache key
+            wp = Path(j["words"])
+            meta = json.loads(wp.read_text(encoding="utf-8"))
+            meta["key"] = j["key"]
+            wp.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    # 2. lay out the film on the voice and time captions + cues
+    scenes_out, captions, cursor = [], [], 0.0
+    n = len(data["scenes"])
+    for i, sc in enumerate(data["scenes"]):
+        text = texts[sc["id"]]
+        audio, wj = vdir / f"{sc['id']}.{ext}", vdir / f"{sc['id']}.words.json"
+        meta = json.loads(wj.read_text(encoding="utf-8"))
+        dur = probe_duration(audio)
         scene_start = cursor
         audio_start = scene_start + (tm["lead_in"] if i == 0 else 0.1)
         audio_end = audio_start + dur
@@ -375,7 +526,11 @@ def cmd_voice(args) -> None:
         cursor = scene_end
         offset = audio_start - scene_start   # scene-local time of the voice's 0
 
-        ct, cuts = char_times(text, words)
+        if cfg["engine"] == "cosyvoice":
+            spans = [(a, b) for a, b, _ in sentence_spans(text)]
+            ct, cuts = char_times(text, meta["words"], meta["sentences"], spans)
+        else:
+            ct, cuts = char_times(text, meta["words"])
         cues = {}
         for cue in sc.get("cues", []):
             idx = text.lower().find(cue.lower())
@@ -389,7 +544,7 @@ def cmd_voice(args) -> None:
                              "end": round(audio_start + ct[b - 1][1], 3)})
         scenes_out.append({"id": sc["id"], "start": round(scene_start, 3),
                            "duration": round(scene_end - scene_start, 3),
-                           "voice": {"src": f"assets/voice/{sc['id']}.mp3",
+                           "voice": {"src": f"assets/voice/{sc['id']}.{ext}",
                                      "start": round(audio_start, 3), "duration": round(dur, 3),
                                      "local_start": round(offset, 3)},
                            "cues": cues})
@@ -406,10 +561,13 @@ def cmd_voice(args) -> None:
         c["end"] = round(end, 3)
 
     total = round(cursor, 3)
+    chars = sum(len([c for c in t if c not in PUNCT]) for t in texts.values())
+    speech = sum(s["voice"]["duration"] for s in scenes_out)
     timing = {"width": W, "height": H, "fps": FPS, "duration": total,
               "voice": cfg, "scenes": scenes_out, "captions": captions}
     (project / "timing.json").write_text(json.dumps(timing, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"✓ timing.json: {n} scenes, {len(captions)} caption groups, {total:.1f}s")
+    print(f"✓ timing.json: {n} scenes, {len(captions)} caption groups, {total:.1f}s, "
+          f"{cfg['engine']}, {chars / max(speech, 0.1):.1f} 字/秒")
     for s in scenes_out:
         cues = ", ".join(f"{k}@{v}s" for k, v in s["cues"].items())
         print(f"  {s['id']:<14} start {s['start']:>6.2f}  len {s['duration']:>5.2f}  voice@{s['voice']['local_start']:.2f}  {cues}")
@@ -487,120 +645,183 @@ def build_font(project: Path) -> None:
 
 # --------------------------------------------------------------------------- build
 
-def theme_css(theme: dict) -> str:
-    keys = {"bg": "#0e1116", "panel": "#171b22", "ink": "#f4f1ea", "muted": "#8b929c",
-            "accent": "#ff7a45", "accent2": "#4cc2ff", **(theme or {})}
-    return "\n".join(f"        --{k}: {v};" for k, v in keys.items())
+THEME_DEFAULT = {"bg": "#0b1020", "bg2": "#121a33", "ink": "#eef2ff", "muted": "#8e97b8",
+                 "primary": "#4f8cff", "accent": "#ff7a45", "good": "#3ddc97", "bad": "#ff5d6c", "warn": "#ffc94d"}
+COL_X, COL_W = 120, 768          # content column (inside every 9:16 safe area)
+CAP_X, CAP_W = 140, 640          # caption band x (below y 840 the right edge is 780)
 
 
-def font_face() -> str:
-    return (f"@font-face {{ font-family: \"{FONT_FAMILY}\"; src: url(\"assets/fonts/zh.woff2\") format(\"woff2\");"
-            " font-weight: 100 900; font-display: block; }")
+def theme_vars(theme: dict) -> str:
+    keys = {**THEME_DEFAULT, **(theme or {})}
+    return " ".join(f"--{k}: {v};" for k, v in keys.items())
+
+
+def em_html(text: str) -> str:
+    """*word* -> accent, newline -> <br>."""
+    t = html.escape(text)
+    t = re.sub(r"\*([^*]+)\*", r'<em class="ev-em">\1</em>', t)
+    return t.replace("\n", "<br />")
+
+
+def fit_size(text: str, width: int, base: int, minimum: int) -> int:
+    longest = max((text_width(line.replace("*", "")) for line in text.split("\n")), default=1)
+    return max(minimum, min(base, int(width / max(longest, 1) / 1.02)))
+
+
+def copy_kit(project: Path) -> None:
+    dst = project / "assets" / "kit"
+    dst.mkdir(parents=True, exist_ok=True)
+    for f in (TEMPLATES / "kit").glob("*"):
+        shutil.copy(f, dst / f.name)
 
 
 def render_index(data: dict, timing: dict, shared_css: str = "") -> str:
     hosts, audios = [], []
     for z, s in enumerate(timing["scenes"], start=1):
-        hosts.append(f"""      <div
-        id="{s['id']}"
-        data-composition-id="{s['id']}"
-        data-composition-src="compositions/{s['id']}.html"
-        data-start="{s['start']}"
-        data-duration="{s['duration']}"
-        data-track-index="1"
-        data-track-kind="graphics"
-        data-width="{W}"
-        data-height="{H}"
-        style="z-index: {z}"
-      ></div>""")
+        hosts.append(f"""      <div id="{s['id']}" data-composition-id="{s['id']}" data-composition-src="compositions/{s['id']}.html"
+        data-start="{s['start']}" data-duration="{s['duration']}" data-track-index="1" data-track-kind="graphics"
+        data-width="{W}" data-height="{H}" style="z-index: {10 + z}"></div>""")
         v = s["voice"]
         audios.append(f"""      <audio id="vo-{s['id']}" src="{v['src']}" data-start="{v['start']}" data-duration="{v['duration']}" data-track-index="5" data-volume="1"></audio>""")
     title = html.escape(data.get("title", ""))
+    dur = timing["duration"]
     return f"""<!doctype html>
-<!-- GENERATED by ev.py build from script.json + timing.json. Edit those, or compositions/*.html, not this file. -->
+<!-- GENERATED by ev.py build from script.json + timing.json. Edit those, styles.css or compositions/<scene>.html, not this file. -->
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width={W}, height={H}" />
     <title>{title}</title>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/kit/ev-kit.css" />
+    <script src="assets/kit/ev-kit.js"></script>
     <style>
-      {font_face()}
-      :root {{
-{theme_css(data.get('theme'))}
-        --font: "{FONT_FAMILY}", sans-serif;
-      }}
+      @font-face {{ font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }}
+      :root {{ {theme_vars(data.get('theme'))} }}
       * {{ margin: 0; padding: 0; box-sizing: border-box; }}
       html, body {{ width: {W}px; height: {H}px; overflow: hidden; background: var(--bg); }}
-      #root {{ position: relative; width: 100%; height: 100%; font-family: var(--font); color: var(--ink); }}
-      #ground {{ position: absolute; inset: 0; background: var(--bg); z-index: 0; }}
+      #root {{ position: relative; width: 100%; height: 100%; font-family: "EV Sans", sans-serif; color: var(--ink); }}
+      /* layered background: gradient + glows + drifting grid (decoration, never text) */
+      #ground {{ position: absolute; inset: 0; z-index: 0;
+        background: radial-gradient(900px 760px at 12% 14%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 62%),
+                    radial-gradient(820px 820px at 92% 78%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 60%),
+                    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }}
+      #grid {{ position: absolute; left: -144px; top: -144px; width: {W + 288}px; height: {H + 288}px; z-index: 1;
+        background-image: linear-gradient(rgba(255,255,255,0.055) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.055) 2px, transparent 2px);
+        background-size: 72px 72px;
+        -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 42%, #000 35%, transparent 80%);
+        mask-image: radial-gradient(ellipse 70% 55% at 50% 42%, #000 35%, transparent 80%); }}
+      /* declared inline so the HyperFrames compiler bundles the mono face (it does not scan linked sheets) */
+      .ev-code, .ev-ref, .ev-head, .ev-commit, .ev-mono {{ font-family: "JetBrains Mono", "EV Sans", monospace; }}
+      #vignette {{ position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,0.45) 100%); }}
       /* ---- styles.css (shared by every scene) ---- */
 {shared_css}
     </style>
   </head>
   <body>
-    <div
-      id="root"
-      data-composition-id="main"
-      data-start="0"
-      data-duration="{timing['duration']}"
-      data-width="{W}"
-      data-height="{H}"
-      data-fps="{FPS}"
-    >
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{dur}" data-width="{W}" data-height="{H}" data-fps="{FPS}">
       <div id="ground"></div>
+      <div id="grid"></div>
+      <div id="vignette"></div>
 {chr(10).join(hosts)}
-      <div
-        id="captions"
-        data-composition-id="captions"
-        data-composition-src="compositions/captions.html"
-        data-start="0"
-        data-duration="{timing['duration']}"
-        data-track-index="2"
-        data-track-kind="captions"
-        data-width="{W}"
-        data-height="{H}"
-        style="z-index: 100"
-      ></div>
+      <div id="chrome" data-composition-id="chrome" data-composition-src="compositions/chrome.html" data-start="0" data-duration="{dur}"
+        data-track-index="2" data-track-kind="graphics" data-width="{W}" data-height="{H}" style="z-index: 90"></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="{dur}"
+        data-track-index="3" data-track-kind="captions" data-width="{W}" data-height="{H}" style="z-index: 100"></div>
 {chr(10).join(audios)}
     </div>
     <script>
-      window.__timelines["main"] = gsap.timeline({{ paused: true }});
+      const tl = gsap.timeline({{ paused: true }});
+      // slow camera drift of the grid across the whole film (a constant move, not a loop)
+      tl.fromTo("#grid", {{ x: 0, y: 0 }}, {{ x: -72, y: -144, duration: {dur}, ease: "none" }}, 0);
+      window.__timelines["main"] = tl;
     </script>
   </body>
 </html>
 """
 
 
+def render_chrome(data: dict, timing: dict) -> str:
+    """Per-scene chapter chip + title (top), progress bar (bottom edge of the safe band)."""
+    dur = timing["duration"]
+    els, tw = [], []
+    chapters = [sc.get("chapter", "") for sc in data["scenes"]]
+    for sc, ts in zip(data["scenes"], timing["scenes"]):
+        sid, t0, t1 = sc["id"], ts["start"], ts["start"] + ts["duration"]
+        title = sc.get("title", "")
+        hero = bool(sc.get("hero"))
+        if sc.get("chapter"):
+            els.append(f'    <div id="ch-{sid}" class="chip-row"><span class="ev-chip">{em_html(sc["chapter"])}</span></div>')
+            if t0 == 0:  # frame 0 is the thumbnail: the first scene's chrome is already on screen
+                tw.append(f'    tl.set("#ch-{sid}", {{ opacity: 1 }}, 0);')
+            else:
+                tw.append(f'    tl.fromTo("#ch-{sid}", {{ opacity: 0, y: -16 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }}, {t0 + 0.05:.3f});')
+            tw.append(f'    tl.to("#ch-{sid}", {{ opacity: 0, duration: 0.2, ease: "power2.in" }}, {t1 - 0.22:.3f});')
+        if title:
+            size = fit_size(title, COL_W, 104 if hero else 76, 52)
+            cls = "ttl hero" if hero else "ttl"
+            els.append(f'    <h1 id="tt-{sid}" class="{cls}" style="font-size:{size}px">{em_html(title)}</h1>')
+            if t0 == 0:
+                tw.append(f'    tl.set("#tt-{sid}", {{ opacity: 1 }}, 0);')
+            else:
+                tw.append(f'    tl.fromTo("#tt-{sid}", {{ opacity: 0, filter: "blur(10px)", y: 18 }}, {{ opacity: 1, filter: "blur(0px)", y: 0, duration: 0.4, ease: "expo.out" }}, {t0 + 0.1:.3f});')
+            tw.append(f'    tl.to("#tt-{sid}", {{ opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power2.in" }}, {t1 - 0.24:.3f});')
+    # progress: one segment per scene, filled linearly
+    segs, x, gap = [], COL_X, 8
+    usable = COL_W - gap * (len(timing["scenes"]) - 1)
+    for ts in timing["scenes"]:
+        w = usable * ts["duration"] / dur
+        segs.append((x, w, ts["start"], ts["duration"]))
+        x += w + gap
+    for i, (x, w, st, d) in enumerate(segs):
+        els.append(f'    <div class="seg" style="left:{x:.1f}px;width:{w:.1f}px"><div id="pf-{i}" class="fill"></div></div>')
+        tw.append(f'    tl.fromTo("#pf-{i}", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {d:.3f}, ease: "none" }}, {st:.3f});')
+    return f"""<!-- GENERATED by ev.py build from script.json (scene chapter/title) + timing.json. -->
+<template>
+  <style>
+    #root {{ position: absolute; inset: 0; pointer-events: none; font-family: "EV Sans", sans-serif; }}
+    .chip-row {{ position: absolute; left: {COL_X}px; width: {COL_W}px; top: 296px; display: flex; justify-content: center; opacity: 0; }}
+    .ttl {{ position: absolute; left: {COL_X}px; width: {COL_W}px; top: 368px; text-align: center; font-weight: 900; line-height: 1.15;
+      letter-spacing: -0.01em; color: var(--ink); opacity: 0; text-shadow: 0 6px 30px rgba(0,0,0,0.45); white-space: nowrap; }}
+    .ttl.hero {{ top: 372px; line-height: 1.12; }}
+    .seg {{ position: absolute; top: 1266px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }}
+    .seg .fill {{ width: 100%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transform-origin: 0 50%; }}
+  </style>
+  <div id="root" data-composition-id="chrome" data-width="{W}" data-height="{H}" data-layout-allow-overlap>
+{chr(10).join(els)}
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+{chr(10).join(tw)}
+    window.__timelines["chrome"] = tl;
+  </script>
+</template>
+"""
+
+
 def render_captions(data: dict, timing: dict) -> str:
     style = data.get("captions") or {}
-    size = int(style.get("font_size", 60))
+    size = int(style.get("font_size", 56))
     groups, tweens = [], []
     for i, c in enumerate(timing["captions"]):
         gid = f"cap-{i}"
         groups.append(f'    <div id="{gid}" class="cap"><span>{html.escape(c["text"])}</span></div>')
         s, e = c["start"], c["end"]
         tweens.append(
-            f'    tl.fromTo("#{gid}", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.14, ease: "power3.out" }}, {s});\n'
+            f'    tl.fromTo("#{gid}", {{ opacity: 0, y: 12 }}, {{ opacity: 1, y: 0, duration: 0.12, ease: "power3.out" }}, {s});\n'
             f'    tl.to("#{gid}", {{ opacity: 0, duration: 0.08, ease: "power2.in" }}, {round(e - 0.08, 3)});\n'
             f'    tl.set("#{gid}", {{ opacity: 0, visibility: "hidden" }}, {e});')
     return f"""<!-- GENERATED by ev.py build from timing.json. Restyle via script.json "captions", not here. -->
 <template>
   <style>
-    {font_face()}
     #root {{ position: absolute; inset: 0; pointer-events: none; }}
-    /* caption band: inside every 9:16 safe area (bottom edge at y=1248, x 120..780) */
-    .cap {{
-      position: absolute; left: 120px; width: 660px; top: 1100px; height: 148px;
-      display: flex; align-items: flex-end; justify-content: center; text-align: center;
-      opacity: 0; overflow: visible;
-    }}
-    .cap span {{
-      font-family: "{FONT_FAMILY}", sans-serif; font-weight: 700; font-size: {size}px; line-height: 1.25;
-      color: {style.get('color', '#ffffff')};
-      background: {style.get('box', 'rgba(0,0,0,0.55)')}; padding: 8px 22px; border-radius: 14px;
-      -webkit-box-decoration-break: clone; box-decoration-break: clone;
-    }}
+    /* caption band: inside every 9:16 safe area (bottom edge y=1248, x {CAP_X}..{CAP_X + CAP_W}) */
+    .cap {{ position: absolute; left: {CAP_X}px; width: {CAP_W}px; top: 1104px; height: 140px;
+      display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0; overflow: visible; }}
+    .cap span {{ font-family: "EV Sans", sans-serif; font-weight: 800; font-size: {size}px; line-height: 1.25;
+      color: {style.get('color', '#ffffff')}; padding: 10px 26px; border-radius: 16px;
+      background: {style.get('box', 'rgba(8,12,26,0.72)')}; border: 2px solid rgba(255,255,255,0.10);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35); }}
   </style>
   <div id="root" data-composition-id="captions" data-width="{W}" data-height="{H}">
 {chr(10).join(groups)}
@@ -621,6 +842,7 @@ def render_stub(scene: dict, tscene: dict, data: dict) -> str:
                .replace("__DURATION__", str(tscene["duration"]))
                .replace("__VOICE_AT__", str(tscene["voice"]["local_start"]))
                .replace("__CUES__", cues)
+               .replace("__HERO__", " hero" if scene.get("hero") else "")
                .replace("__NARRATION__", html.escape(scene["narration"]))
                .replace("__VISUAL__", html.escape(scene.get("visual", ""))))
 
@@ -641,12 +863,14 @@ def cmd_build(args) -> None:
         if not f.exists():
             f.write_text(render_stub(sc, ts, data), encoding="utf-8")
             print(f"  stub compositions/{sc['id']}.html")
+    copy_kit(project)
     (comp / "captions.html").write_text(render_captions(data, timing), encoding="utf-8")
+    (comp / "chrome.html").write_text(render_chrome(data, timing), encoding="utf-8")
     css = project / "styles.css"
     shared = css.read_text(encoding="utf-8") if css.exists() else ""
     (project / "index.html").write_text(render_index(data, timing, shared), encoding="utf-8")
     build_font(project)
-    print(f"✓ index.html ({timing['duration']}s, {len(timing['scenes'])} scenes) + compositions/captions.html")
+    print(f"✓ index.html ({timing['duration']}s, {len(timing['scenes'])} scenes) + chrome + captions")
 
 
 # --------------------------------------------------------------------------- cover / render
@@ -657,6 +881,7 @@ def cmd_cover(args) -> None:
     out = project / "out"
     out.mkdir(exist_ok=True)
     cdir = project / "cover"
+    copy_kit(cdir)
     if not (cdir / "index.html").exists():
         die("cover/index.html missing (ev.py init creates it from templates/cover.html)")
     tmp = cdir / ".hyperframes" / "cover.mp4"
@@ -712,6 +937,45 @@ def cmd_render(args) -> None:
         die("render does not match the project (size, audio or duration)")
 
 
+def cmd_keyframes(args) -> None:
+    """One frame per scene from out/video.mp4 (just after its last cue lands) + a contact sheet."""
+    project = Path(args.dir).resolve()
+    video = project / "out" / "video.mp4"
+    if not video.exists():
+        die("out/video.mp4 missing: run ev.py render first")
+    timing = json.loads((project / "timing.json").read_text(encoding="utf-8"))
+    ff, _ = find_ffmpeg()
+    kdir = project / "out" / "keyframes"
+    kdir.mkdir(parents=True, exist_ok=True)
+    for old in kdir.glob("*.png"):
+        old.unlink()
+    shots = []
+    for i, s in enumerate(timing["scenes"], start=1):
+        cues = sorted(s["cues"].values()) or [s["duration"] / 2]
+        t = s["start"] + min(cues[-1] + 0.9, s["duration"] - 0.5)
+        out = kdir / f"{i:02d}-{s['id']}.png"
+        subprocess.run([ff, "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1", str(out)], check=True)
+        shots.append(out)
+        print(f"  {out.name}  @ {t:.2f}s")
+    # contact sheet: 4 per row at 1/3 size
+    cols = 4
+    rows = (len(shots) + cols - 1) // cols
+    inputs, filt = [], []
+    for k, f in enumerate(shots):
+        inputs += ["-i", str(f)]
+        filt.append(f"[{k}:v]scale=360:640[s{k}]")
+    while len(shots) < rows * cols:  # pad with black
+        k = len(shots)
+        inputs += ["-f", "lavfi", "-i", "color=c=black:s=360x640:d=1"]
+        filt.append(f"[{k}:v]null[s{k}]")
+        shots.append(None)
+    layout = "|".join(f"{(k % cols) * 360}_{(k // cols) * 640}" for k in range(rows * cols))
+    filt.append("".join(f"[s{k}]" for k in range(rows * cols)) + f"xstack=inputs={rows * cols}:layout={layout}")
+    sheet = project / "out" / "keyframes.jpg"
+    subprocess.run([ff, "-y", "-v", "error", *inputs, "-filter_complex", ";".join(filt), "-frames:v", "1", str(sheet)], check=True)
+    print(f"✓ {kdir}\n✓ {sheet}")
+
+
 def cmd_hf(args) -> None:
     project = Path(args.dir).resolve()
     rest = args.rest[1:] if args.rest[:1] == ["--"] else args.rest
@@ -729,6 +993,7 @@ def main() -> None:
     p = sp.add_parser("render"); p.add_argument("dir")
     p.add_argument("--quality", default="delivery", choices=["draft", "looks", "delivery"])
     p.add_argument("-o", "--output"); p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_render)
+    p = sp.add_parser("keyframes"); p.add_argument("dir"); p.set_defaults(fn=cmd_keyframes)
     p = sp.add_parser("hf"); p.add_argument("dir"); p.add_argument("rest", nargs=argparse.REMAINDER); p.set_defaults(fn=cmd_hf)
     args = ap.parse_args()
     args.fn(args)

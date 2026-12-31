@@ -1,115 +1,235 @@
 {
- "key": "1d7eaec26593",
+ "sentences": [
+  {
+   "text": "所以你敲下 git branch feature，Git 就干一件事：再写一个指针，指向你现在这次提交。",
+   "start": 0.0,
+   "end": 6.889,
+   "match": 1.0
+  },
+  {
+   "text": "一个文件都没复制。",
+   "start": 7.189,
+   "end": 8.464,
+   "match": 1.0
+  }
+ ],
  "words": [
   {
    "text": "所以",
-   "start": 0.096291,
-   "end": 0.443499
-  },
-  {
-   "text": "执行",
-   "start": 0.455083,
-   "end": 0.929624
-  },
-  {
-   "text": "git",
-   "start": 0.952791,
-   "end": 1.161124
-  },
-  {
-   "text": "branch",
-   "start": 1.172666,
-   "end": 1.508332
-  },
-  {
-   "text": "feature",
-   "start": 1.519916,
-   "end": 1.994457
-  },
-  {
-   "text": "Git",
-   "start": 2.225916,
-   "end": 2.503707
-  },
-  {
-   "text": "只是",
-   "start": 2.515291,
-   "end": 2.978249
-  },
-  {
-   "text": "新",
-   "start": 3.506958,
-   "end": 3.784708
-  },
-  {
-   "text": "写",
-   "start": 3.784708,
-   "end": 3.958333
-  },
-  {
-   "text": "了",
-   "start": 3.958333,
-   "end": 4.027791
-  },
-  {
-   "text": "一个",
-   "start": 4.039333,
-   "end": 4.236083
-  },
-  {
-   "text": "指针",
-   "start": 4.247666,
-   "end": 4.722207
-  },
-  {
-   "text": "指向",
-   "start": 5.023166,
-   "end": 5.358832
+   "start": 0.0,
+   "end": 0.42,
+   "sentence": 0
   },
   {
    "text": "你",
-   "start": 5.370375,
-   "end": 5.474541
+   "start": 0.42,
+   "end": 0.76,
+   "sentence": 0
   },
   {
-   "text": "当前",
-   "start": 5.497666,
-   "end": 5.868041
+   "text": "敲",
+   "start": 0.76,
+   "end": 0.92,
+   "sentence": 0
   },
   {
-   "text": "所在",
-   "start": 5.879625,
-   "end": 6.226833
+   "text": "下",
+   "start": 0.92,
+   "end": 1.16,
+   "sentence": 0
   },
   {
-   "text": "的",
-   "start": 6.226833,
-   "end": 6.307833
+   "text": "G",
+   "start": 1.16,
+   "end": 1.36,
+   "sentence": 0
   },
   {
-   "text": "提交",
-   "start": 6.319458,
-   "end": 6.805583
+   "text": "it",
+   "start": 1.36,
+   "end": 1.6,
+   "sentence": 0
   },
   {
-   "text": "什么",
-   "start": 7.013875,
-   "end": 7.280083
+   "text": "Branch",
+   "start": 1.6,
+   "end": 1.92,
+   "sentence": 0
+  },
+  {
+   "text": "Fe",
+   "start": 1.92,
+   "end": 2.22,
+   "sentence": 0
+  },
+  {
+   "text": "ature,",
+   "start": 2.22,
+   "end": 2.58,
+   "sentence": 0
+  },
+  {
+   "text": "G",
+   "start": 2.84,
+   "end": 2.96,
+   "sentence": 0
+  },
+  {
+   "text": "it",
+   "start": 2.96,
+   "end": 3.1,
+   "sentence": 0
+  },
+  {
+   "text": "就",
+   "start": 3.1,
+   "end": 3.28,
+   "sentence": 0
+  },
+  {
+   "text": "干",
+   "start": 3.28,
+   "end": 3.42,
+   "sentence": 0
+  },
+  {
+   "text": "一",
+   "start": 3.42,
+   "end": 3.6,
+   "sentence": 0
+  },
+  {
+   "text": "件",
+   "start": 3.6,
+   "end": 3.74,
+   "sentence": 0
+  },
+  {
+   "text": "事,",
+   "start": 3.74,
+   "end": 4.02,
+   "sentence": 0
+  },
+  {
+   "text": "再",
+   "start": 4.28,
+   "end": 4.44,
+   "sentence": 0
+  },
+  {
+   "text": "写",
+   "start": 4.44,
+   "end": 4.56,
+   "sentence": 0
+  },
+  {
+   "text": "一个",
+   "start": 4.56,
+   "end": 4.78,
+   "sentence": 0
+  },
+  {
+   "text": "指",
+   "start": 4.78,
+   "end": 4.96,
+   "sentence": 0
+  },
+  {
+   "text": "针",
+   "start": 4.96,
+   "end": 5.26,
+   "sentence": 0
+  },
+  {
+   "text": "指",
+   "start": 5.26,
+   "end": 5.5,
+   "sentence": 0
+  },
+  {
+   "text": "向",
+   "start": 5.5,
+   "end": 5.64,
+   "sentence": 0
+  },
+  {
+   "text": "你",
+   "start": 5.64,
+   "end": 5.94,
+   "sentence": 0
+  },
+  {
+   "text": "现在",
+   "start": 5.94,
+   "end": 6.28,
+   "sentence": 0
+  },
+  {
+   "text": "这",
+   "start": 6.28,
+   "end": 6.44,
+   "sentence": 0
+  },
+  {
+   "text": "次",
+   "start": 6.44,
+   "end": 6.52,
+   "sentence": 0
+  },
+  {
+   "text": "提",
+   "start": 6.52,
+   "end": 6.74,
+   "sentence": 0
+  },
+  {
+   "text": "交。",
+   "start": 6.74,
+   "end": 6.82,
+   "sentence": 0
+  },
+  {
+   "text": "一个",
+   "start": 7.189,
+   "end": 7.449,
+   "sentence": 1
+  },
+  {
+   "text": "文",
+   "start": 7.449,
+   "end": 7.689,
+   "sentence": 1
+  },
+  {
+   "text": "件",
+   "start": 7.689,
+   "end": 7.809,
+   "sentence": 1
   },
   {
    "text": "都",
-   "start": 7.291666,
-   "end": 7.430541
+   "start": 7.809,
+   "end": 8.009,
+   "sentence": 1
   },
   {
    "text": "没",
-   "start": 7.430541,
-   "end": 7.592582
+   "start": 8.009,
+   "end": 8.129,
+   "sentence": 1
   },
   {
-   "text": "复制",
-   "start": 7.604166,
-   "end": 8.067124
+   "text": "复",
+   "start": 8.129,
+   "end": 8.249,
+   "sentence": 1
+  },
+  {
+   "text": "制。",
+   "start": 8.249,
+   "end": 8.429,
+   "sentence": 1
   }
- ]
+ ],
+ "key": "ae3f73f3f541"
 }

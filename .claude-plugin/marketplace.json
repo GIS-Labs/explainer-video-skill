@@ -1,12 +1,15 @@
 {
   "name": "gis-labs-explainer-video",
-  "owner": { "name": "GIS-Labs", "url": "https://github.com/GIS-Labs" },
+  "owner": {
+    "name": "GIS-Labs",
+    "url": "https://github.com/GIS-Labs"
+  },
   "plugins": [
     {
       "name": "explainer-video",
       "source": "./",
-      "description": "小红书、抖音竖屏中文讲解视频制作（HyperFrames + edge-tts）",
-      "version": "0.1.0"
+      "description": "小红书、抖音竖屏中文讲解视频制作（HyperFrames + CosyVoice）",
+      "version": "0.2.0"
     }
   ]
 }

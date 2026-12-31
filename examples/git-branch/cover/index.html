@@ -1,47 +1,64 @@
 <!doctype html>
 <!--
-  Cover (封面). Rendered by `ev.py cover` to out/cover-9x16.png (抖音) and out/cover-3x4.png (小红书).
+  Cover (封面). `ev.py cover` renders it to out/cover-9x16.png (抖音) and out/cover-3x4.png (小红书).
   The 3:4 crop is the middle band y 240..1680: every word and the main visual stay inside it.
+  Same design system as the video (assets/kit/ev-kit.css): big two-line title + the video's main visual.
 -->
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="stylesheet" href="assets/kit/ev-kit.css" />
+    <script src="assets/kit/ev-kit.js"></script>
     <style>
       @font-face { font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
-      :root { --bg: #0e1116; --panel: #171b22; --ink: #f4f1ea; --muted: #8b929c; --accent: #ff7a45; --accent2: #4cc2ff; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
-      #root { position: relative; width: 100%; height: 100%; font-family: "EV Sans", sans-serif; color: var(--ink); }
-      #kicker { position: absolute; left: 96px; top: 330px; font-size: 48px; font-weight: 700; color: var(--accent2); }
-      #title { position: absolute; left: 96px; top: 410px; width: 900px; font-size: 150px; font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; }
-      #title em { font-style: normal; color: var(--accent); }
-      .c { position: absolute; top: 1150px; width: 140px; height: 140px; border-radius: 50%; border: 9px solid var(--accent2); background: var(--panel);
-        display: flex; align-items: center; justify-content: center; font-family: "JetBrains Mono", monospace; font-size: 52px; font-weight: 800; }
-      .ln { position: absolute; top: 1214px; height: 10px; width: 90px; background: var(--muted); border-radius: 5px; }
-      .pill { position: absolute; height: 88px; border-radius: 44px; display: flex; align-items: center; justify-content: center;
-        font-family: "JetBrains Mono", monospace; font-size: 48px; font-weight: 800; color: #10131a; }
-      .stem { position: absolute; width: 8px; background: var(--muted); }
-      #tag { position: absolute; left: 96px; top: 1440px; font-size: 64px; font-weight: 800; color: var(--muted); }
-      #tag b { color: var(--ink); }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b1020; }
+      #root { position: relative; width: 100%; height: 100%; font-family: "EV Sans", sans-serif; color: #eef2ff; }
+      .ev-code, .ev-ref, .ev-head, .ev-commit { font-family: "JetBrains Mono", "EV Sans", monospace; }
+      #ground { position: absolute; inset: 0;
+        background: radial-gradient(900px 760px at 12% 14%, rgba(79,140,255,0.32), transparent 62%),
+                    radial-gradient(820px 820px at 92% 78%, rgba(255,122,69,0.24), transparent 60%),
+                    linear-gradient(180deg, #0b1020 0%, #121a33 100%); }
+      #grid { position: absolute; inset: 0;
+        background-image: linear-gradient(rgba(255,255,255,0.06) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.06) 2px, transparent 2px);
+        background-size: 72px 72px; -webkit-mask-image: radial-gradient(ellipse 75% 55% at 50% 50%, #000 35%, transparent 80%); }
+      #chip { position: absolute; left: 0; width: 1080px; top: 300px; display: flex; justify-content: center; }
+      #chip .ev-chip { height: 64px; font-size: 36px; padding: 0 30px; border-radius: 32px; }
+      #title { position: absolute; left: 0; width: 1080px; top: 400px; text-align: center; font-size: 150px; font-weight: 900; line-height: 1.12;
+        letter-spacing: -0.02em; text-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+      #title em { font-style: normal; color: #ff7a45; }
+      #visual { position: absolute; left: 156px; top: 760px; width: 768px; height: 600px; transform: scale(1.18); transform-origin: 50% 0; }
+      #answer { position: absolute; left: 0; width: 1080px; top: 1500px; display: flex; justify-content: center; }
+      #answer div { font-size: 52px; font-weight: 800; padding: 22px 40px; border-radius: 24px; background: rgba(8,12,26,0.75);
+        border: 2px solid rgba(255,255,255,0.12); box-shadow: 0 20px 60px rgba(0,0,0,0.45); }
+      #answer em { font-style: normal; color: #ffc94d; }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="cover" data-start="0" data-duration="1" data-width="1080" data-height="1920" data-no-timeline>
-      <div id="kicker">一分钟讲清楚</div>
-      <h1 id="title">Git 分支<br />到底是<em>什么</em>？</h1>
-      <div class="c" style="left: 110px">C1</div>
-      <div class="ln" style="left: 250px"></div>
-      <div class="c" style="left: 340px">C2</div>
-      <div class="ln" style="left: 480px"></div>
-      <div class="c" style="left: 570px">C3</div>
-      <div class="ln" style="left: 710px"></div>
-      <div class="c" style="left: 800px; border-color: var(--accent)">C4</div>
-      <div class="stem" style="left: 866px; top: 1000px; height: 150px"></div>
-      <div class="pill" style="left: 745px; top: 930px; width: 250px; background: var(--accent)">feature</div>
-      <div class="stem" style="left: 636px; top: 1060px; height: 90px"></div>
-      <div class="pill" style="left: 550px; top: 990px; width: 180px; background: var(--ink)">main</div>
-      <div id="tag">答案：<b>一个 41 字节的指针</b></div>
+      <div id="ground"></div>
+      <div id="grid"></div>
+      <div id="chip"><span class="ev-chip">一分钟讲清楚 · Git</span></div>
+      <h1 id="title">新建分支<br />为什么<em>秒完成</em>？</h1>
+      <div id="visual"></div>
+      <div id="answer"><div>答案：一个 <em>41 字节</em> 的指针</div></div>
     </div>
+    <script>
+      // the same commit graph as the video, drawn fully (no animation on a cover)
+      const G = EVKit.gitGraph(document.querySelector("#visual"), { x0: 95, y0: 500, colW: 175, laneH: 160, r: 50,
+        lanes: { main: 0, feature: -1 }, colors: { main: "#4f8cff", feature: "#ff7a45" },
+        commits: [
+          { id: "c1", label: "C1", col: 0, lane: "main" },
+          { id: "c2", label: "C2", col: 1, lane: "main", parent: "c1" },
+          { id: "c3", label: "C3", col: 2, lane: "main", parent: "c2" },
+          { id: "c4", label: "C4", col: 3, lane: "feature", parent: "c3" },
+        ] });
+      G.show(["c1", "c2", "c3", "c4"]);
+      document.querySelectorAll("#visual path").forEach((p) => { p.style.strokeDasharray = "none"; });
+      G.ref("main", "c3", { visible: true });
+      G.ref("feature", "c4", { visible: true });
+      G.head("feature", { visible: true });
+    </script>
   </body>
 </html>

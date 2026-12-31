@@ -2,17 +2,18 @@
 
 一个 Claude Code skill：把一个知识、工具、软件或技术主题，做成发小红书和抖音的 9:16 中文讲解短视频。
 
-流程：主题 → 讲解脚本 → 分镜 → 图表和动画画面 → 中文配音和字幕 → 1080x1920 MP4 → 封面图 → 小红书、抖音的标题、简介和话题标签。
+流程：主题 → 口语化脚本 → 分镜 → 图解动画 → 中文配音和字幕 → 1080x1920 MP4 → 每场关键帧自检 → 封面图 → 小红书、抖音的标题、简介和话题标签。
 
-- 画面底座：[HyperFrames](https://github.com/heygen-com/hyperframes)（HeyGen 开源，HTML/CSS/GSAP 渲染成视频）
-- 配音：[edge-tts](https://github.com/rany2/edge-tts)，免费、不用密钥，默认音色“晓晓”（zh-CN-XiaoxiaoNeural）
-- 字幕：按配音的逐词时间自动断句，放在两个平台界面都不遮挡的区域
-- 中文字体：自动用 Noto Sans SC 做子集打包进工程，渲染不依赖系统字体
-- 不自动发布，最后由你手动上传
+- **画面**：[HyperFrames](https://github.com/heygen-com/hyperframes)（HeyGen 开源，HTML/CSS/GSAP 渲染成视频）+ 自带的可复用组件库 EVKit：提交图、流程图、对比、步骤、代码块、大数字、提示卡片，每个场景都有会动的主视觉和转场。
+- **版式**：一套写死的设计规范（字号层级、栅格、配色、圆角阴影），背景、章节标签、标题、字幕、进度条自动生成，全部避开两个平台的界面遮挡区。
+- **配音**：本地 [CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B，需要 NVIDIA 显卡）；没有显卡时自动退回 [edge-tts](https://github.com/rany2/edge-tts)。
+- **字幕**：CosyVoice 不给逐字时间，用 Whisper 识别 + 原文对齐补上；识别结果和原文对不上的句子会自动重合成。
+- **中文字体**：Noto Sans SC 按用到的字做子集打包进工程，渲染不依赖系统字体。
+- 不自动发布、不加背景音乐，最后由你手动上传。
 
-样片：`examples/git-branch`（“Git 分支是怎么工作的”，约 68 秒）。
+样片：`examples/git-branch`（“Git 分支是怎么工作的”，约 71 秒）。
 
-## 安装
+## 安装 skill
 
 二选一：
 
@@ -30,77 +31,103 @@ claude plugin install explainer-video@gis-labs-explainer-video
 | 依赖 | 版本 | 安装 |
 | --- | --- | --- |
 | Node.js | 22.19+ | https://nodejs.org |
-| FFmpeg（含 ffprobe） | 任意近期版本 | Windows `winget install Gyan.FFmpeg`；macOS `brew install ffmpeg`；Linux `apt install ffmpeg` |
+| FFmpeg（含 ffprobe） | 近期版本 | Windows `winget install Gyan.FFmpeg`；macOS `brew install ffmpeg`；Linux `apt install ffmpeg` |
 | Python | 3.10+ | https://python.org |
-| edge-tts、fonttools、brotli | 见 requirements.txt | `pip install edge-tts fonttools brotli` |
-| 中文字体 | Noto Sans SC | 自动查找本机；没有就首次 build 时下载（约 17 MB，OFL 授权）。也可以 `EV_FONT=<字体文件>` 指定 |
+| Python 包 | 见 requirements.txt | `pip install edge-tts fonttools brotli jieba` |
+| 中文字体 | Noto Sans SC | 自动查找本机；没有就首次 build 时下载（约 17 MB，OFL）。也可 `EV_FONT=<字体文件>` 指定 |
+| CosyVoice（推荐） | Fun-CosyVoice3-0.5B | 见下一节；不装则用 edge-tts |
 
-HyperFrames 不用手动装：脚本通过 `npx hyperframes@0.10.84` 调用固定版本，第一次渲染时会自动下载 headless Chrome。
+HyperFrames 不用手动装：脚本通过 `npx hyperframes@0.10.84` 调用固定版本，第一次渲染时自动下载 headless Chrome。
 
-edge-tts 需要联网（调用微软的在线语音服务）。
+## 安装 CosyVoice（本地配音）
+
+需要：NVIDIA 显卡（推理约占 6–8 GB 显存，24 GB 的卡很宽裕）、约 12 GB 磁盘、`git`、[uv](https://docs.astral.sh/uv/getting-started/installation/)（用来建 Python 3.10 环境，不影响系统 Python）。
+
+```bash
+python skills/explainer-video/scripts/setup_cosyvoice.py
+```
+
+它会依次：
+
+1. 克隆 FunAudioLLM/CosyVoice 到 `~/.cache/explainer-video/cosyvoice`（`EV_COSYVOICE_HOME` 可改位置）
+2. 用 uv 建 Python 3.10 虚拟环境
+3. 装 PyTorch 2.8 **CUDA 12.8** 版（RTX 50 系列 / Blackwell 只能用 cu128 及以上；更老的卡可加 `--cuda cu126`）和推理依赖
+4. 从 ModelScope 下载 Fun-CosyVoice3-0.5B（约 9 GB）
+5. 预下载 Whisper medium（约 1.5 GB，用来对齐字幕）
+6. 合成一句测试语音
+
+装好后 `ev.py doctor` 会显示 `✓ CosyVoice`，`ev.py voice` 自动用它。想强制用 edge-tts：`script.json` 里写 `"voice": {"engine": "edge"}`，或设环境变量 `EV_TTS_ENGINE=edge`。
+
+在作者的 RTX 5090 Laptop 上，71 秒样片的配音（8 个场景，含 Whisper 质检）约 3 分钟。
 
 ## 新机器从安装到出片
 
 ```bash
-# 1. 装依赖（以 Windows 为例；macOS/Linux 换成 brew/apt）
+# 1. 基础依赖（Windows 示例；macOS/Linux 换成 brew/apt）
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
-pip install edge-tts fonttools brotli
+winget install astral-sh.uv
+pip install edge-tts fonttools brotli jieba
 
-# 2. 装 skill
+# 2. skill
 npx skills add GIS-Labs/explainer-video-skill
 
-# 3. 打开 Claude Code，直接说：
+# 3. 本地配音（有 NVIDIA 显卡时，约 20–40 分钟，主要是下载）
+git clone https://github.com/GIS-Labs/explainer-video-skill
+python explainer-video-skill/skills/explainer-video/scripts/setup_cosyvoice.py
+
+# 4. 打开 Claude Code，直接说：
 #    “用 explainer-video 做一条讲 HTTPS 握手的讲解视频，发小红书和抖音”
 ```
 
-Claude 会按 SKILL.md 的流程走：先给你看脚本，确认后生成配音、画面，渲染出 `out/video.mp4`、`out/cover-9x16.png`、`out/cover-3x4.png`、`out/xiaohongshu.md`、`out/douyin.md`。
+Claude 会按 SKILL.md 走：先给你看脚本，确认后配音、画面、渲染、截关键帧自检，最后产出 `out/video.mp4`、`out/cover-9x16.png`、`out/cover-3x4.png`、`out/xiaohongshu.md`、`out/douyin.md`、`out/keyframes.jpg`。
 
-### 手动跑一遍（不经过 Claude，用样片验证环境）
+### 手动跑一遍样片（验证环境）
 
 ```bash
-git clone https://github.com/GIS-Labs/explainer-video-skill
 cd explainer-video-skill
 EV="python skills/explainer-video/scripts/ev.py"
 
-$EV doctor                         # 检查环境，全部 ✓ 再继续
-$EV voice  examples/git-branch     # 生成配音、时间轴、字幕
-$EV render examples/git-branch     # 拼工程、检查、渲染 -> out/video.mp4
-$EV cover  examples/git-branch     # 封面 -> out/cover-9x16.png、out/cover-3x4.png
+$EV doctor                          # 全部 ✓ 再继续
+$EV voice     examples/git-branch   # 配音、时间轴、字幕
+$EV render    examples/git-branch   # 拼工程、检查、渲染 -> out/video.mp4
+$EV keyframes examples/git-branch   # 每场关键帧 -> out/keyframes.jpg
+$EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3x4.png
 ```
-
-在作者的 Windows 笔记本上，68 秒样片的配音约 20 秒，delivery 画质渲染约 1 分钟。
 
 ## 命令
 
 | 命令 | 作用 |
 | --- | --- |
-| `ev.py doctor` | 检查 Node、FFmpeg、edge-tts、fonttools、中文字体 |
+| `ev.py doctor` | 检查 Node、FFmpeg、edge-tts、fonttools、CosyVoice、jieba、中文字体 |
 | `ev.py init <dir> --title T` | 新建工程（script.json、封面模板、目录） |
-| `ev.py voice <dir>` | 每个场景合成配音，写 timing.json（场景时长、cue 时间、字幕分组） |
-| `ev.py build <dir>` | 生成 index.html、字幕合成、场景草稿、中文字体子集 |
-| `ev.py render <dir> [--quality draft\|looks\|delivery]` | build + check + 渲染 + 校验，输出 out/video.mp4 |
-| `ev.py cover <dir>` | 渲染封面，输出 9:16 和 3:4 两张 PNG |
-| `ev.py hf <dir> -- <args>` | 用固定版本调用 HyperFrames CLI（如 `-- preview`、`-- snapshot --review`） |
+| `ev.py voice <dir> [--force]` | 配音 + 时间轴：场景时长、cue 时间、字幕分组 |
+| `ev.py build <dir>` | 生成背景、章节标签、标题、进度条、字幕、场景草稿、字体子集 |
+| `ev.py render <dir> [--quality draft\|looks\|delivery]` | build + check + 渲染 + 校验 → out/video.mp4 |
+| `ev.py keyframes <dir>` | 每场关键帧 → out/keyframes/、out/keyframes.jpg |
+| `ev.py cover <dir>` | 封面 → 9:16 和 3:4 两张 PNG |
+| `ev.py hf <dir> -- <args>` | 用固定版本调用 HyperFrames CLI（如 `-- preview`、`-- snapshot --at 12`） |
 
 ## 目录
 
 ```
-.claude-plugin/              插件和 marketplace 清单
+.claude-plugin/                  插件和 marketplace 清单
 skills/explainer-video/
-  SKILL.md                   流程说明（Claude 读这个）
-  references/                脚本写法、竖屏版式和安全区、HyperFrames 规则、封面和文案、常见问题
-  scripts/ev.py              配音、时间轴、字幕、字体、拼装、渲染
-  templates/                 场景草稿、封面模板
-examples/git-branch/         样片工程（配音和 MP4 不入库，跑 voice/render 重新生成）
+  SKILL.md                       流程（Claude 读这个）
+  references/                    脚本写法、设计规范、组件 API、HyperFrames 规则、封面和文案、常见问题
+  scripts/ev.py                  配音、时间轴、字幕、字体、拼装、渲染、关键帧
+  scripts/setup_cosyvoice.py     一键安装本地 CosyVoice
+  scripts/tts_cosyvoice.py       CosyVoice 合成 + Whisper 质检和对齐（在 CosyVoice 环境里运行）
+  templates/kit/                 EVKit 组件库（ev-kit.js）和设计规范样式（ev-kit.css）
+  templates/                     场景草稿、封面模板
+examples/git-branch/             样片工程（配音和 MP4 不入库，跑 voice/render 重新生成）
 ```
 
 ## 暂不包含
 
-- 更自然的配音（CosyVoice、ElevenLabs 等）
 - 背景音乐
 - 自动发布
 
 ## 许可
 
-MIT。Noto Sans SC 字体为 SIL Open Font License；HyperFrames 为 Apache-2.0。
+MIT。Noto Sans SC 为 SIL Open Font License；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。

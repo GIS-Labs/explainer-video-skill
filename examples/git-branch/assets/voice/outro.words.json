@@ -1,55 +1,97 @@
 {
- "key": "b0c6e5c42abc",
+ "sentences": [
+  {
+   "text": "所以记住：分支就是指针，提交才是历史。",
+   "start": 0.0,
+   "end": 3.966,
+   "match": 1.0
+  }
+ ],
  "words": [
   {
-   "text": "记住",
-   "start": 0.096291,
-   "end": 0.385624
+   "text": "所以",
+   "start": 0.0,
+   "end": 0.28,
+   "sentence": 0
   },
   {
-   "text": "一句话",
-   "start": 0.397208,
-   "end": 0.941208
+   "text": "记",
+   "start": 0.28,
+   "end": 0.48,
+   "sentence": 0
   },
   {
-   "text": "分支",
-   "start": 1.230541,
-   "end": 1.589332
+   "text": "住,",
+   "start": 0.48,
+   "end": 0.88,
+   "sentence": 0
   },
   {
-   "text": "就",
-   "start": 1.6125,
-   "end": 1.72825
+   "text": "分",
+   "start": 1.04,
+   "end": 1.16,
+   "sentence": 0
   },
   {
-   "text": "是",
-   "start": 1.72825,
-   "end": 1.832416
+   "text": "支",
+   "start": 1.16,
+   "end": 1.4,
+   "sentence": 0
   },
   {
-   "text": "指针",
-   "start": 1.844,
-   "end": 2.295375
+   "text": "就是",
+   "start": 1.4,
+   "end": 1.72,
+   "sentence": 0
   },
   {
-   "text": "提交",
-   "start": 2.503708,
-   "end": 2.920374
+   "text": "指",
+   "start": 1.72,
+   "end": 1.94,
+   "sentence": 0
+  },
+  {
+   "text": "针,",
+   "start": 1.94,
+   "end": 2.34,
+   "sentence": 0
+  },
+  {
+   "text": "提",
+   "start": 2.62,
+   "end": 2.72,
+   "sentence": 0
+  },
+  {
+   "text": "交",
+   "start": 2.72,
+   "end": 2.98,
+   "sentence": 0
   },
   {
    "text": "才",
-   "start": 2.9435,
-   "end": 3.105541
+   "start": 2.98,
+   "end": 3.24,
+   "sentence": 0
   },
   {
    "text": "是",
-   "start": 3.105541,
-   "end": 3.209707
+   "start": 3.24,
+   "end": 3.48,
+   "sentence": 0
   },
   {
-   "text": "历史",
-   "start": 3.221291,
-   "end": 3.707416
+   "text": "历",
+   "start": 3.48,
+   "end": 3.7,
+   "sentence": 0
+  },
+  {
+   "text": "史。",
+   "start": 3.7,
+   "end": 3.9,
+   "sentence": 0
   }
- ]
+ ],
+ "key": "69cda7cadb26"
 }
