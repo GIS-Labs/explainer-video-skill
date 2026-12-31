@@ -240,7 +240,7 @@ def cmd_init(args) -> None:
         (project / "cover" / "hyperframes.json").write_text(json.dumps({"name": "cover"}) + "\n", encoding="utf-8")
     gi = project / ".gitignore"
     if not gi.exists():
-        gi.write_text(".hyperframes/\ncover/.hyperframes/\ncover/assets/\nrenders/\nnode_modules/\nout/*.mp4\nassets/voice/*.mp3\n", encoding="utf-8")
+        gi.write_text(".hyperframes/\ncover/.hyperframes/\ncover/assets/\nrenders/\nnode_modules/\nout/*.mp4\nassets/voice/*.mp3\nassets/voice/*.wav\nassets/kit/\n", encoding="utf-8")
     hj = project / "hyperframes.json"
     if not hj.exists():
         hj.write_text(json.dumps({"name": project.name}, indent=2) + "\n", encoding="utf-8")
