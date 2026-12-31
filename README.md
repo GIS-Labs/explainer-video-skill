@@ -150,6 +150,7 @@ $EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3
 | `ev.py render <dir> [--quality draft\|looks\|delivery]` | build + check + 渲染 + 校验 → out/video.mp4 |
 | `ev.py layout <dir>` | 版面审核：安全区、主视觉宽度、竖直空带 |
 | `ev.py voices [--engine E] [--out DIR]` | 每个音色预设各出一段试听 MP3（cosyvoice 或 indextts） |
+| `ev.py pace <dir> --scene ID [--targets 4.6,4.8,5.0]` | 把一场配音按几个整片语速各出一段试听（统一停顿 + speed 参数 + 必要时换种子/atempo），并打印每段用了哪些手段 |
 | `ev.py keyframes <dir>` | 每场关键帧 → out/keyframes/、out/keyframes.jpg |
 | `ev.py cover <dir>` | 封面 → 9:16 和 3:4 两张 PNG |
 | `ev.py hf <dir> -- <args>` | 用固定版本调用 HyperFrames CLI（如 `-- preview`、`-- snapshot --at 12`） |

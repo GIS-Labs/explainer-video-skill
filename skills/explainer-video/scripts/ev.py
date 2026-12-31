@@ -35,6 +35,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pacing  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
 VOICES = HERE.parent / "assets" / "voices"
@@ -42,7 +45,6 @@ HF_VERSION = os.environ.get("HYPERFRAMES_VERSION", "0.10.84")
 DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
 DEFAULT_SEED = 1986                # one sampling seed for every scene (even pace across scenes)
 # target "auto" = the median scene rate of this film (keeps the voice's own pace); or a number in 字/秒
-RATE_DEFAULT = {"enabled": True, "target": "auto", "tolerance": 0.06, "max_stretch": 0.08, "reseed": 2}
 DEFAULT_PRESET = "bright-female"  # picked in a blind listening test (CosyVoice3)
 DEFAULT_ENGINE = "cosyvoice"
 DEFAULT_EMO = [0.15, 0, 0, 0, 0, 0, 0, 0]   # IndexTTS: [happy, angry, sad, afraid, disgusted, melancholic, surprised, calm]   # CosyVoice reference voice, see assets/voices/voices.json
@@ -225,12 +227,6 @@ def post_process(src: Path, dst: Path, p: dict, tempo: float = 1.0) -> None:
     subprocess.run([ff, "-y", "-v", "error", "-i", str(src), "-af", ",".join(filters), str(dst)], check=True)
 
 
-def rate_cfg(data: dict) -> dict:
-    """voice.rate: speaking-rate check across scenes (local engines). target in 字/秒, tolerance and
-    max_stretch as fractions, reseed = how many other seeds to try before stretching."""
-    return {**RATE_DEFAULT, **((data.get("voice") or {}).get("rate") or {})}
-
-
 def speech_units(text: str) -> int:
     """Syllables the voice says: one per CJK character or digit, an English word ~ one per 3 letters."""
     n = 0
@@ -242,47 +238,146 @@ def speech_units(text: str) -> int:
     return n
 
 
-def rate_check(project: Path, cfg: dict, rc: dict, texts: dict, vdir: Path, fresh: set) -> None:
-    """Even pace across scenes: measure each scene's rate (speech units / seconds), re-synthesise the ones
-    off target by more than the tolerance with other seeds (keep the closest), then stretch what is still
-    off with atempo, at most max_stretch. Results (rate, seed, tempo) are stored in <id>.words.json."""
-    target, tol, ms = float(rc["target"]), float(rc["tolerance"]), float(rc["max_stretch"])
+def pace_cfg(data: dict) -> dict:
+    """voice.pace (pacing.PACE_DEFAULT): uniform pauses + one articulation rate for the whole film.
+    voice.rate.target from 0.7.0 is still read as the target."""
+    v = data.get("voice") or {}
+    old = {k: v["rate"][k] for k in ("target",) if isinstance(v.get("rate"), dict) and k in v["rate"]}
+    return {**pacing.PACE_DEFAULT, "enabled": True, **old, **(v.get("pace") or {})}
 
-    def meta_of(sid):
-        return json.loads((vdir / f"{sid}.words.json").read_text(encoding="utf-8"))
 
-    def rate(sid, m=None):
-        m = m or meta_of(sid)
-        return speech_units(texts[sid]) / max(float(m["duration"]), 0.1)
+def _pace_one(sid: str, text: str, vdir: Path, pp: dict, tempo: float, ff: str, raw: Path | None = None, meta: dict | None = None):
+    """raw clip -> atempo -> uniform pauses; returns (audio, words, measures). Words follow every step."""
+    meta = meta or json.loads((vdir / f"{sid}.words.json").read_text(encoding="utf-8"))
+    a = pacing.atempo(pacing.load(raw or vdir / f"{sid}.raw.wav", ff), tempo, ff)
+    words = [{**w, "start": w["start"] / tempo, "end": w["end"] / tempo} for w in meta["words"]]
+    ct, _ = char_times(text, words)
+    b, tmap = pacing.normalise(a, text, ct, pp)
+    words2 = [{**w, "start": round(pacing.remap(w["start"], tmap), 3), "end": round(pacing.remap(w["end"], tmap), 3)} for w in words]
+    ct2, _ = char_times(text, words2)
+    return b, words2, pacing.measure(b, text, ct2, speech_units, pp)
 
-    off = lambda r: abs(r / target - 1) > tol  # noqa: E731
-    todo = [sid for sid in texts if sid in fresh and off(rate(sid))]
-    for k in range(1, int(rc["reseed"]) + 1):
-        if not todo:
-            break
-        seed = int(cfg["seed"]) + 101 * k
-        print(f"  rate: {', '.join(f'{s} {rate(s):.2f}' for s in todo)} 字/秒 off {target} ±{tol:.0%}: re-synthesising with seed {seed}")
+
+def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log=print) -> dict:
+    """Even pace across and within scenes. Order of fixes: uniform pauses, the engine's speed parameter
+    (per scene, CosyVoice only), other seeds, atempo (at most max_atempo). Writes <id>.paced.wav and
+    stores speed / seed / tempo / measures in <id>.words.json. Returns {scene: measures}."""
+    ff, _ = find_ffmpeg()
+    tol, stol = float(pp["scene_tol"]), float(pp["sentence_tol"])
+    can_speed = cfg["engine"] == "cosyvoice"
+    metas = {s: json.loads((vdir / f"{s}.words.json").read_text(encoding="utf-8")) for s in texts}
+    for s, m in metas.items():
+        m.setdefault("speed", float(cfg.get("speed", 1.0)))
+        m.setdefault("seed", int(cfg["seed"]))
+        m["tempo"] = 1.0
+    res = {s: _pace_one(s, texts[s], vdir, pp, 1.0, ff, meta=metas[s]) for s in texts}
+    # film articulation target
+    u = sum(r[2]["units"] for r in res.values())
+    P = sum(r[2]["pause"] for r in res.values())
+    if str(pp["target"]) == "auto":
+        arts = sorted(r[2]["artic"] for r in res.values())
+        A = (arts[(len(arts) - 1) // 2] + arts[len(arts) // 2]) / 2
+    else:
+        T = float(pp["target"])
+        A = u / max(u / T - P, 0.1)
+    log(f"  pace: target articulation {A:.2f} 字/秒 (pauses {pp['pause_sentence'] * 1000:.0f}/{pp['pause_comma'] * 1000:.0f} ms"
+        + (f", film rate {pp['target']} 字/秒 incl. pauses" if str(pp["target"]) != "auto" else ", auto") + ")")
+    dev = lambda s: res[s][2]["artic"] / A - 1  # noqa: E731
+    score = lambda m: max(abs(m["artic"] / A - 1) / tol, m["sentence_dev"] / stol)  # noqa: E731
+    steps = {s: [] for s in texts}
+
+    def trial(cands: dict, label: str) -> None:
+        """cands: {scene: {"speed", "seed"}} -> synthesise, keep each one that scores better."""
+        if not cands:
+            return
         jobs = [{"id": s, "wav": str(vdir / f"{s}.try.raw.wav"), "words": str(vdir / f"{s}.try.words.json"),
-                 "text": tts_text(texts[s]), "seed": seed} for s in todo]
+                 "text": tts_text(texts[s]), **c} for s, c in cands.items()]
+        log(f"  pace: {label}: " + ", ".join(f"{s} (speed {c['speed']:.3f}, seed {c['seed']})" for s, c in cands.items()))
         _local_batch(project, cfg, jobs)
-        for s in todo:
-            old, new = meta_of(s), json.loads((vdir / f"{s}.try.words.json").read_text(encoding="utf-8"))
-            if new.get("match", 0) >= 0.8 and abs(rate(s, new) - target) < abs(rate(s, old) - target):
-                new["key"], new["seed"] = old.get("key"), seed
-                shutil.move(str(vdir / f"{s}.try.raw.wav"), str(vdir / f"{s}.raw.wav"))
-                (vdir / f"{s}.words.json").write_text(json.dumps(new, ensure_ascii=False, indent=1), encoding="utf-8")
+        for s, c in cands.items():
+            nm = json.loads((vdir / f"{s}.try.words.json").read_text(encoding="utf-8"))
+            if nm.get("match", 0) >= 0.8:
+                r = _pace_one(s, texts[s], vdir, pp, 1.0, ff, raw=vdir / f"{s}.try.raw.wav", meta=nm)
+                if score(r[2]) < score(res[s][2]):
+                    shutil.move(str(vdir / f"{s}.try.raw.wav"), str(vdir / f"{s}.raw.wav"))
+                    nm.update({"key": metas[s].get("key"), "speed": c["speed"], "seed": c["seed"], "tempo": 1.0})
+                    metas[s], res[s] = nm, r
+                    steps[s].append(label)
             for f in (vdir / f"{s}.try.raw.wav", vdir / f"{s}.try.words.json"):
                 f.unlink(missing_ok=True)
-        todo = [s for s in todo if off(rate(s))]
-    for sid in texts:
-        if sid not in fresh:
-            continue
-        m = meta_of(sid)
-        r = rate(sid, m)
-        tempo = 1.0 if not off(r) else min(1 + ms, max(1 - ms, target / r))
-        m.update({"rate": round(r, 3), "tempo": round(tempo, 4), "seed": m.get("seed", cfg["seed"])})
-        (vdir / f"{sid}.words.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
 
+    # 1. the engine's own speed parameter, refined twice
+    for rnd in range(2 if can_speed else 0):
+        bad = {s: {"speed": round(min(pp["speed_max"], max(pp["speed_min"], metas[s]["speed"] * A / res[s][2]["artic"])), 3),
+                   "seed": metas[s]["seed"]} for s in texts if abs(dev(s)) > tol}
+        trial(bad, "speed")
+    # 2. other seeds (also for a sentence that is off within its scene)
+    for k in range(1, int(pp["reseed"]) + 1):
+        bad = {s: {"speed": metas[s]["speed"], "seed": int(cfg["seed"]) + 101 * k} for s in texts if score(res[s][2]) > 1}
+        trial(bad, "seed")
+    # 3. atempo for what is still off (whole clip before the pauses are set, so pauses stay uniform)
+    for s in texts:
+        if abs(dev(s)) > tol:
+            t = min(1 + pp["max_atempo"], max(1 - pp["max_atempo"], A / res[s][2]["artic"]))
+            res[s] = _pace_one(s, texts[s], vdir, pp, t, ff, meta=metas[s])
+            metas[s]["tempo"] = round(t, 4)
+            steps[s].append(f"atempo {t:.3f}")
+    out = {}
+    for s in texts:
+        b, words, mm = res[s]
+        pacing.save(vdir / f"{s}.paced.wav", b, ff)
+        metas[s].update({"paced_words": words, "pace": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in mm.items()},
+                         "pace_target": round(A, 3)})
+        (vdir / f"{s}.words.json").write_text(json.dumps(metas[s], ensure_ascii=False, indent=1), encoding="utf-8")
+        out[s] = {**mm, "dev": mm["artic"] / A - 1, "speed": metas[s]["speed"], "seed": metas[s]["seed"],
+                  "tempo": metas[s]["tempo"], "steps": steps[s], "target": A, "base_seed": int(cfg["seed"])}
+    return out
+
+
+def print_pace(rep: dict, pp: dict) -> None:
+    print(f"  {'scene':<12} {'发音语速':>8} {'偏差':>7} {'句间最大偏差':>10} {'总语速':>7}  手段")
+    for s, r in rep.items():
+        ok = abs(r["dev"]) <= pp["scene_tol"] + 0.0005 and r["sentence_dev"] <= pp["sentence_tol"] + 0.0005
+        how = ["停顿统一"] + ([f"speed {r['speed']:.3f}"] if abs(r["speed"] - 1) > 1e-3 else []) + \
+              ([f"seed {r['seed']}"] if r["seed"] != r.get("base_seed", r["seed"]) else []) + \
+              ([f"atempo {r['tempo']:.3f}"] if abs(r["tempo"] - 1) > 1e-4 else [])
+        print(f"  {s:<12} {r['artic']:>8.2f} {r['dev']:>+7.1%} {r['sentence_dev']:>10.1%} {r['rate']:>7.2f}  {' + '.join(how)} {'✓' if ok else '!'}")
+
+
+def cmd_pace(args) -> None:
+    """Auditions: one scene paced to several film rates -> <out>/<scene>-<rate>.mp3 + a report."""
+    project = Path(args.dir).resolve()
+    data = load_script(project)
+    cfg = voice_cfg(data)
+    if cfg["engine"] == "edge":
+        die("pacing needs a local engine (cosyvoice / indextts)")
+    sc = next((x for x in data["scenes"] if x["id"] == args.scene), None)
+    if not sc:
+        die(f"no scene '{args.scene}'")
+    src = project / "assets" / "voice"
+    if not (src / f"{sc['id']}.raw.wav").exists():
+        die("run ev.py voice first (the audition starts from the scene's current take)")
+    out = Path(args.out).resolve() if args.out else project / "out" / "pace-auditions"
+    out.mkdir(parents=True, exist_ok=True)
+    text = sc["narration"].strip().replace("|", "\n")
+    ff, _ = find_ffmpeg()
+    for t in [x.strip() for x in args.targets.split(",")]:
+        work = out / f"work-{t}"
+        work.mkdir(exist_ok=True)
+        m = json.loads((src / f"{sc['id']}.words.json").read_text(encoding="utf-8"))
+        m = {k: v for k, v in m.items() if k not in ("speed", "seed", "tempo", "paced_words", "pace", "pace_target")}
+        (work / f"{sc['id']}.words.json").write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        shutil.copy(src / f"{sc['id']}.raw.wav", work / f"{sc['id']}.raw.wav")
+        pp = {**pace_cfg(data), "target": float(t)}
+        print(f"── {sc['id']} @ {t} 字/秒")
+        r = pace_scenes(project, cfg, {sc["id"]: text}, work, pp)
+        print_pace(r, pp)
+        post_process(work / f"{sc['id']}.paced.wav", work / f"{sc['id']}.wav", post_cfg(data))
+        mp3 = out / f"{sc['id']}-{t}字每秒.mp3"
+        subprocess.run([ff, "-y", "-v", "error", "-i", str(work / f"{sc['id']}.wav"), "-b:a", "160k", str(mp3)], check=True)
+        r = r[sc["id"]]
+        (out / f"{sc['id']}-{t}.json").write_text(json.dumps({k: v for k, v in r.items()}, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"  -> {mp3.name}  {probe_duration(mp3):.2f}s")
 
 # --------------------------------------------------------------------------- doctor
 
@@ -616,11 +711,9 @@ def cmd_voice(args) -> None:
         key = hashlib.sha1(json.dumps([text, cfg], ensure_ascii=False).encode()).hexdigest()[:12]
         audio, wj = vdir / f"{sc['id']}.raw.{ext}", vdir / f"{sc['id']}.words.json"
         meta = json.loads(wj.read_text(encoding="utf-8")) if wj.exists() else {}
-        if audio.exists() and meta.get("key") == key and not args.force and (cfg["engine"] == "edge" or "tempo" in meta):
+        if audio.exists() and meta.get("key") == key and not args.force:
             continue
         fresh.add(sc["id"])
-        if audio.exists() and meta.get("key") == key and not args.force:
-            continue  # audio is current, only the rate check is missing
         if cfg["engine"] == "edge":
             print(f"  edge-tts {sc['id']} ({len(text)} chars)", flush=True)
             for attempt in range(3):
@@ -640,22 +733,15 @@ def cmd_voice(args) -> None:
             meta = json.loads(wp.read_text(encoding="utf-8"))
             meta["key"] = j["key"]
             wp.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    rc = rate_cfg(data)
-    if str(rc["target"]) == "auto":  # median of the scenes as synthesised (before any fix)
-        raw = sorted(speech_units(texts[s]) / max(float(json.loads((vdir / f"{s}.words.json").read_text(encoding="utf-8"))
-                     .get("duration") or probe_duration(vdir / f"{s}.raw.{ext}")), 0.1) for s in texts)
-        rc["target"] = round((raw[(len(raw) - 1) // 2] + raw[len(raw) // 2]) / 2, 2)
-        print(f"  rate target: auto = {rc['target']} 字/秒 (median scene rate)")
-    if cfg["engine"] != "edge" and rc.get("enabled", True) and fresh:
-        rate_check(project, cfg, rc, texts, vdir, fresh)
+    pp = pace_cfg(data)
+    paced = cfg["engine"] != "edge" and pp.get("enabled", True)
+    pace_rep = pace_scenes(project, cfg, texts, vdir, pp) if paced else {}
 
     # post-process every scene (de-ess + high-frequency cut); cheap, so always re-run
     pc = post_cfg(data)
-    tempos = {}
     for sc in data["scenes"]:
-        m = json.loads((vdir / f"{sc['id']}.words.json").read_text(encoding="utf-8"))
-        tempos[sc["id"]] = float(m.get("tempo", 1.0)) if rc.get("enabled", True) else 1.0
-        post_process(vdir / f"{sc['id']}.raw.{ext}", vdir / f"{sc['id']}.{ext}", pc, tempos[sc["id"]])
+        src = vdir / (f"{sc['id']}.paced.wav" if paced else f"{sc['id']}.raw.{ext}")
+        post_process(src, vdir / f"{sc['id']}.{ext}", pc)
 
     # 2. lay out the film on the voice and time captions + cues
     scenes_out, captions, cursor = [], [], 0.0
@@ -668,12 +754,13 @@ def cmd_voice(args) -> None:
         scene_start = cursor
         audio_start = scene_start + (tm["lead_in"] if i == 0 else 0.1)
         audio_end = audio_start + dur
-        scene_end = audio_end + (tm["tail"] if i == n - 1 else tm["gap"])
+        # paced clips have fixed lead/tail silence: the same voice-to-voice gap at every scene change
+        gap = max(0.05, pp["voice_gap"] - 0.1 - pp["lead"] - pp["tail"]) if paced else tm["gap"]
+        scene_end = audio_end + (tm["tail"] if i == n - 1 else gap)
         cursor = scene_end
         offset = audio_start - scene_start   # scene-local time of the voice's 0
 
-        tp = tempos[sc["id"]]  # word times follow the tempo fix
-        words = [{**w, "start": w["start"] / tp, "end": w["end"] / tp} for w in meta["words"]]
+        words = meta["paced_words"] if paced else meta["words"]  # paced word times follow pauses/speed/atempo
         ct, cuts = char_times(text, words)
         cues = {}
         for cue in sc.get("cues", []):
@@ -691,7 +778,8 @@ def cmd_voice(args) -> None:
                            "voice": {"src": f"assets/voice/{sc['id']}.{ext}",
                                      "start": round(audio_start, 3), "duration": round(dur, 3),
                                      "local_start": round(offset, 3),
-                                     "rate": round(speech_units(text) / max(dur, 0.1), 2), "tempo": round(tp, 4)},
+                                     **({"pace": {k: pace_rep[sc["id"]][k] for k in ("artic", "dev", "sentence_dev", "rate", "speed", "seed", "tempo")}}
+                                        if paced else {})},
                            "cues": cues})
 
     # caption holds: bridge short gaps so text doesn't flicker, keep a minimum on-screen time
@@ -714,13 +802,8 @@ def cmd_voice(args) -> None:
     print(f"✓ timing.json: {n} scenes, {len(captions)} caption groups, {total:.1f}s, "
           f"{cfg['engine']}{' / ' + cfg['preset'] if cfg.get('preset') else ''}, {chars / max(speech, 0.1):.1f} 字/秒, "
           f"post {'on' if pc.get('enabled', True) else 'off'}")
-    rc_t = float(rc["target"])
-    for s in scenes_out:
-        v = s["voice"]
-        dev = v["rate"] / rc_t - 1
-        flag = "✓" if abs(dev) <= float(rc["tolerance"]) + 0.005 else "!"
-        print(f"  rate {s['id']:<14} {v['rate']:.2f} 字/秒 ({dev:+.1%} vs {rc_t}) {flag}"
-              + (f"  atempo {v['tempo']:.3f}" if abs(v["tempo"] - 1) > 1e-4 else ""))
+    if paced:
+        print_pace(pace_rep, pp)
     for s in scenes_out:
         cues = ", ".join(f"{k}@{v}s" for k, v in s["cues"].items())
         print(f"  {s['id']:<14} start {s['start']:>6.2f}  len {s['duration']:>5.2f}  voice@{s['voice']['local_start']:.2f}  {cues}")
@@ -1286,6 +1369,9 @@ def main() -> None:
     p = sp.add_parser("voices"); p.add_argument("--out", default="voice-auditions"); p.add_argument("--text")
     p.add_argument("--engine", choices=["cosyvoice", "indextts"]); p.add_argument("--presets", help="comma-separated preset names (default: all)")
     p.add_argument("--instruct", help="CosyVoice style instruction, e.g. 用活泼亲切、带点笑意的语气说"); p.set_defaults(fn=cmd_voices)
+    p = sp.add_parser("pace"); p.add_argument("dir"); p.add_argument("--scene", required=True)
+    p.add_argument("--targets", default="4.6,4.8,5.0", help="film rates in 字/秒 (pauses included)"); p.add_argument("--out")
+    p.set_defaults(fn=cmd_pace)
     p = sp.add_parser("layout"); p.add_argument("dir"); p.set_defaults(fn=cmd_layout)
     p = sp.add_parser("keyframes"); p.add_argument("dir"); p.set_defaults(fn=cmd_keyframes)
     p = sp.add_parser("hf"); p.add_argument("dir"); p.add_argument("rest", nargs=argparse.REMAINDER); p.set_defaults(fn=cmd_hf)

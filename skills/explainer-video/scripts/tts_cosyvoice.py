@@ -10,8 +10,8 @@ jobs.json:
   "jobs": [{"id": "hook", "text": "<whole scene narration>", "wav": ".../hook.raw.wav", "words": ".../hook.words.json"}]
 }
 
-Each job's narration goes to the model as one paragraph; no sentence-by-sentence stitching and no
-time-stretching afterwards (speed stays the model's own, 1.0 by default).
+Each job's narration goes to the model as one paragraph; no sentence-by-sentence stitching. A job may carry
+its own "speed" (the model's speed parameter, set per scene by ev.py's pacing check) and "seed".
 """
 import json
 import os
@@ -43,14 +43,15 @@ def main(cfg_path: str) -> None:
         prompt_wav = job.get("prompt_wav", cfg["prompt_wav"])
         prompt_text = job.get("prompt_text", cfg["prompt_text"])
         instruct = job.get("instruct", cfg.get("instruct") or "")
+        jspeed = float(job.get("speed", speed))   # per-scene speed from the pacing check
 
         def synth(text: str) -> torch.Tensor:
             if instruct:
                 ins = (sys_prefix + " " + instruct if is_v3 else instruct) + "<|endofprompt|>"
-                gen = model.inference_instruct2(text, ins, prompt_wav, stream=False, speed=speed)
+                gen = model.inference_instruct2(text, ins, prompt_wav, stream=False, speed=jspeed)
             else:
                 pt = (sys_prefix + "<|endofprompt|>" + prompt_text) if is_v3 else prompt_text
-                gen = model.inference_zero_shot(text, pt, prompt_wav, stream=False, speed=speed)
+                gen = model.inference_zero_shot(text, pt, prompt_wav, stream=False, speed=jspeed)
             return torch.cat([j["tts_speech"] for j in gen], dim=1)[0]
 
         seed = job.get("seed", cfg.get("seed"))
