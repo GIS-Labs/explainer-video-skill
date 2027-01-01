@@ -1262,7 +1262,7 @@ def finish_audio(project: Path, out: Path, data: dict) -> None:
     mux(mixed_n, out)
     t = music.tracks().get(mc["track"], {})
     print(f"✓ {out}  music '{t.get('title', mc['track'])}' by {t.get('artist', '?')} ({t.get('license', 'own file')}), "
-          f"{info['music_vs_voice_db']} dB under the voice in pauses, {info['ducked_vs_voice_db']} dB while speaking, "
+          f"measured {info['music_vs_voice_db']} dB vs the voice in pauses, {info['ducked_vs_voice_db']} dB while speaking, "
           f"{music.measure_lufs(out, ff):.1f} LUFS")
 
 

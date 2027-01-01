@@ -8,7 +8,7 @@ $EV_CACHE/music (default ~/.cache/explainer-video/music) and checked against the
     python music.py [track ...]      fetch / check tracks (all when none given)
 
 script.json:
-    "music": {"enabled": true, "track": "keeping-cool", "gain": -20, "duck": 5, "lufs": -14,
+    "music": {"enabled": true, "track": "keeping-cool", "gain": -15, "duck": 5, "lufs": -14,
               "fade_in": 1.0, "fade_out": 2.5, "offset": 0}
   track   a name from music.json, or a path to your own file (you are responsible for its licence)
   gain    music level in dB relative to the voice while nobody speaks (pauses, scene changes)
@@ -33,7 +33,7 @@ import voices  # noqa: E402  (sha256 + verified download)
 MUSIC = HERE.parent / "assets" / "music"
 CACHE = Path(os.environ.get("EV_CACHE", Path.home() / ".cache" / "explainer-video")) / "music"
 SR = 48000
-DEFAULT = {"enabled": True, "track": "keeping-cool", "gain": -20.0, "duck": 5.0, "lufs": -14.0,
+DEFAULT = {"enabled": True, "track": "keeping-cool", "gain": -15.0, "duck": 5.0, "lufs": -14.0,
            "fade_in": 1.0, "fade_out": 2.5, "offset": 0.0}
 
 
@@ -156,10 +156,22 @@ def mix(voice_wav: Path, out_wav: Path, cfg: dict, ff: str) -> dict:
         env[:fi] = np.linspace(0, 1, fi) ** 2
     if fo:
         env[-fo:] = np.linspace(1, 0, fo) ** 2
-    out = v + m * (g * env)[:, None]
+    mus = m * (g * env)[:, None]
+    out = v + mus
     _save(out_wav, out, ff)
-    return {"track": str(track.name), "duration": round(dur, 2), "music_vs_voice_db": round(float(cfg["gain"]), 1),
-            "ducked_vs_voice_db": round(float(cfg["gain"]) - float(cfg["duck"]), 1)}
+    # measured, not just configured: music level against the voice's speaking level, while the voice speaks
+    # and in the pauses between (frames away from the fades)
+    n = int(SR * 0.01)
+    vdb, mdb = _frames_db(vmono), _frames_db(mus.mean(axis=1))
+    k = min(len(vdb), len(mdb))
+    vdb, mdb = vdb[:k], mdb[:k]
+    core = np.zeros(k, bool)
+    core[int(fi / n) + 50: k - int(fo / n) - 50] = True
+    vact = _active_db(vmono)
+    pw = lambda x: float(10 * np.log10(np.mean(10 ** (x / 10)))) if len(x) else float("nan")  # noqa: E731
+    speaking, pauses = core & (vdb > -40), core & (vdb < -50)
+    return {"track": str(track.name), "duration": round(dur, 2),
+            "music_vs_voice_db": round(pw(mdb[pauses]) - vact, 1), "ducked_vs_voice_db": round(pw(mdb[speaking]) - vact, 1)}
 
 
 if __name__ == "__main__":

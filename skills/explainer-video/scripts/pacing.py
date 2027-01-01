@@ -29,7 +29,7 @@ FRAME = 0.01                                   # 10 ms frames for pause detectio
 SENT_P = set("。！？!?；;")                      # sentence-level pause
 COMMA_P = set("，,、：:")                        # comma-level pause
 PACE_DEFAULT = {
-    "target": 4.9,             # film rate in 字/秒 incl. pauses (picked by ear), or "auto" (median articulation)
+    "target": 5.1,             # film rate in 字/秒 incl. pauses (picked by ear), or "auto" (median articulation)
     "scene_tol": 0.03,         # each scene's articulation rate vs the film's
     "sentence_tol": 0.10,      # each sentence vs its scene
     "anchor": None,            # a scene id: its articulation rate becomes the film's (that scene keeps its take)
@@ -315,6 +315,8 @@ def fit_sentence(a: np.ndarray, text: str, ct: list, m: dict, p: dict, ff: str):
     seg = atempo(a[int(c0 * SR):int(c1 * SR)], f, ff)
     xf = int(p["xfade"] * SR)
     out = join(join(a[:int(c0 * SR)], seg, xf), a[int(c1 * SR):], xf)
+    tone = room_tone(a, p["room_db"], seed=11)   # atempo output starts near-silent: same clean-up as normalise()
+    out = soften(fill_quiet(fill_digital(out, tone), tone, p["room_db"]), tone)
     n0 = c0 - (xf / SR if c0 > 0 else 0)
     n1 = n0 + len(seg) / SR
     tmap = [(0.0, 0.0), (c0, n0), (c1, n1), (len(a) / SR, n1 + (len(a) / SR - c1) - (xf / SR))]
