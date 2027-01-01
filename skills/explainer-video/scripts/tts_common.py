@@ -10,11 +10,20 @@ import random
 import torch
 import torchaudio
 
+try:  # Whisper sometimes answers in traditional characters even with language="zh": fold them back
+    from zhconv import convert as _zhconv
+
+    def simplified(t: str) -> str:
+        return _zhconv(t, "zh-cn")
+except ImportError:  # older engine venvs: `uv pip install --python <venv python> zhconv`
+    def simplified(t: str) -> str:
+        return t
+
 PUNCT = set("，。！？；：、,.!?;:“”\"'‘’（）()《》【】—…·~～ ")
 
 
 def norm(t: str) -> list[str]:
-    return [c for c in t.lower() if c not in PUNCT and not c.isspace()]
+    return [c for c in simplified(t).lower() if c not in PUNCT and not c.isspace()]
 
 
 def trim(a: torch.Tensor, sr: int) -> torch.Tensor:
@@ -45,7 +54,7 @@ class Listener:
         out = []
         for seg in res.get("segments", []):
             for w in seg.get("words", []):
-                wt = w["word"].strip()
+                wt = simplified(w["word"].strip())
                 if wt:
                     out.append({"text": wt, "start": round(max(0.0, w["start"]), 3), "end": round(min(dur, w["end"]), 3)})
         return out

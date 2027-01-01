@@ -8,12 +8,14 @@
 | CosyVoice 报 `no kernel image` / CUDA 错误 | RTX 50 系列（Blackwell）必须用 CUDA 12.8 的 PyTorch（`--cuda cu128`，setup 默认）；更老的显卡可以用 cu126 |
 | CosyVoice 很慢 | 第一次要加载模型（约 30 秒）；显存不足时会退到很慢的路径，关掉其他占显存的程序。CPU 也能跑但会慢十倍以上 |
 | 终端里出现 `retry <scene> sentence N` | Whisper 听到的和原文对不上，自动重合成了这一句。三次都低时保留最好的一次；常见原因是英文词或很短的句子，可以改写那一句 |
+| 听写匹配度很低，`heard:` 一栏是繁体字 | Whisper 偶尔用繁体输出。0.10.1 起听写先转成简体再比对（需要引擎 venv 里有 `zhconv`，新装自带）；旧安装补一下：`uv pip install --python ~/.cache/explainer-video/cosyvoice/.venv/Scripts/python.exe zhconv`（indextts 同理），再重跑 `ev.py voice` |
 | 想换 CosyVoice 音色 | 先 `ev.py voices --out auditions` 试听 4 个预设，再在 `voice.cosyvoice.preset` 里选；自带音色用 `prompt_wav`（5–15 秒、无噪音、音源许可允许使用）+ `prompt_text`（原文） |
 | `voice '<名字>' ... could not be downloaded` | skill 副本里没有参考录音，自动下载也失败（多半是网络）。照报错里的地址手动下载，放到报错给的路径（`assets/voices/` 或 `~/.cache/explainer-video/voices/`），SHA-256 要一致；或者重跑 `python scripts/voices.py` |
 | 声音发尖、齿音重 | 加大 `voice.post.deess`（如 0.7）或 `high_cut_db`（如 -5）；换低一些的音色预设 |
 | `layout audit` 报 text outside safe area | 把那段文字移回安全区（`design-system.md`）；舞台下半部分右边界是 880 |
 | `layout audit` 报 main visual < 680px 或 empty band | 放大主视觉（提交图加大 `r`、`colW`），或把图往舞台下半部挪，填掉空带 |
 | `layout audit` 报 main visual is centred at x …, not 540 | 元素按 x 540 居中：y 780 以下放在舞台内 x 60–740，y 780 以上最宽舞台内 x -75–875；`K.shot` / `K.window` 不给 x 会自动居中 |
+| `flow` 图看着居中，`layout audit` 却报偏左 | `flow` 的连线层从舞台 x 0 画起，量出来的左边界是 0。节点本身对称时，建图后加一行 `F.edges[0].p.ownerSVGElement.style.width = "800px"`，让连线层和舞台同宽 |
 | 背景音乐下载失败 | `python scripts/music.py` 重试；或按提示手动下载到 `~/.cache/explainer-video/music/`；或 `"music": {"enabled": false}` |
 | `indextts is not installed` | 跑 `python scripts/setup_indextts.py`，或换 `"engine": "cosyvoice"` / `"edge"` |
 | IndexTTS 打印 `Failed to load custom CUDA kernel for BigVGAN` | 无害：没装 ninja，自动退回 PyTorch 实现，只是略慢 |

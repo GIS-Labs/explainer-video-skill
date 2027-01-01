@@ -45,7 +45,7 @@ def main():
     run(["uv", "sync"], cwd=repo)
     py = repo / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     run(["uv", "pip", "install", "--python", py, "setuptools<70", "wheel"])
-    run(["uv", "pip", "install", "--python", py, "--no-build-isolation", "openai-whisper==20250625"])
+    run(["uv", "pip", "install", "--python", py, "--no-build-isolation", "openai-whisper==20250625", "zhconv==1.4.3"])
     mdir = repo / ("checkpoints" if a.model == "IndexTTS-2.5" else "checkpoints_2")
     if not (mdir / "config.yaml").exists():
         run([py, "-c", f"from huggingface_hub import snapshot_download; snapshot_download('IndexTeam/{a.model}', local_dir=r'{mdir}')"])

@@ -62,7 +62,7 @@ def main():
     run(["uv", "pip", "install", "--python", py, *TORCH, "--index-url", idx])
     run(["uv", "pip", "install", "--python", py, "setuptools<70", "wheel", *DEPS])
     # openai-whisper's sdist needs pkg_resources at build time
-    run(["uv", "pip", "install", "--python", py, "--no-build-isolation", "openai-whisper==20250625"])
+    run(["uv", "pip", "install", "--python", py, "--no-build-isolation", "openai-whisper==20250625", "zhconv==1.4.3"])
 
     short = a.model.replace("-2512", "")
     mdir = repo / "pretrained_models" / short
