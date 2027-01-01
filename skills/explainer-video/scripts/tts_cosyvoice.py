@@ -55,7 +55,7 @@ def main(cfg_path: str) -> None:
             return torch.cat([j["tts_speech"] for j in gen], dim=1)[0]
 
         seed = job.get("seed", cfg.get("seed"))
-        r, a, words = best_of(synth, listener, job["text"], sr, seed=seed,
+        r, a, words = best_of(synth, listener, job["text"], sr, seed=seed, ok=float(cfg.get("min_match", 0.8)),
                               log=lambda m: print(f"retry {job['id']}: {m}", flush=True))
         torchaudio.save(job["wav"], a.unsqueeze(0), sr)
         json.dump({"match": round(r, 2), "duration": round(a.shape[0] / sr, 3), "words": words},

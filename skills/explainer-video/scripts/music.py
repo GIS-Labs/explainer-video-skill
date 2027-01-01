@@ -8,11 +8,15 @@ $EV_CACHE/music (default ~/.cache/explainer-video/music) and checked against the
     python music.py [track ...]      fetch / check tracks (all when none given)
 
 script.json:
-    "music": {"enabled": true, "track": "keeping-cool", "gain": -15, "duck": 5, "lufs": -14,
+    "music": {"enabled": true, "track": "keeping-cool", "gain": -6, "duck": 6, "lufs": -14,
+              "attack": 0.08, "release": 0.12, "highpass": 100, "presence_hz": 3500, "presence_db": 2.5,
               "fade_in": 1.0, "fade_out": 2.5, "offset": 0}
   track   a name from music.json, or a path to your own file (you are responsible for its licence)
   gain    music level in dB relative to the voice while nobody speaks (pauses, scene changes)
-  duck    extra dB the music goes down while the voice speaks (sidechain-style, 80 ms attack / 350 ms release)
+  duck    extra dB the music goes down while the voice speaks (sidechain-style; attack / release in seconds,
+          release 120 ms so the music comes back up even in short pauses)
+  highpass / presence_hz / presence_db   music EQ so it carries on phone speakers: cut below ~100 Hz (phones
+          cannot play it anyway) and lift 2-5 kHz a little; the voice is not touched
   lufs    integrated loudness of the finished film (both the music and the voice-only version)
 """
 from __future__ import annotations
@@ -33,7 +37,8 @@ import voices  # noqa: E402  (sha256 + verified download)
 MUSIC = HERE.parent / "assets" / "music"
 CACHE = Path(os.environ.get("EV_CACHE", Path.home() / ".cache" / "explainer-video")) / "music"
 SR = 48000
-DEFAULT = {"enabled": True, "track": "keeping-cool", "gain": -15.0, "duck": 5.0, "lufs": -14.0,
+DEFAULT = {"enabled": True, "track": "keeping-cool", "gain": -6.0, "duck": 6.0, "lufs": -14.0,
+           "attack": 0.08, "release": 0.12, "highpass": 100.0, "presence_hz": 3500.0, "presence_db": 2.5,
            "fade_in": 1.0, "fade_out": 2.5, "offset": 0.0}
 
 
@@ -79,9 +84,9 @@ def ensure(name: str, quiet: bool = False) -> Path:
                      + '       or set "music": {"enabled": false} in script.json')
 
 
-def _load(path, ff: str, start: float = 0.0, dur: float | None = None) -> np.ndarray:
+def _load(path, ff: str, start: float = 0.0, dur: float | None = None, af: str = "") -> np.ndarray:
     cmd = [ff, "-v", "error", "-ss", f"{start:.3f}"] + (["-t", f"{dur:.3f}"] if dur else []) + \
-          ["-i", str(path), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"]
+          ["-i", str(path)] + (["-af", af] if af else []) + ["-f", "f32le", "-ac", "2", "-ar", str(SR), "-"]
     raw = subprocess.run(cmd, check=True, capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).copy()
 
@@ -104,13 +109,13 @@ def _active_db(mono: np.ndarray) -> float:
     return float(10 * np.log10(np.mean(10 ** (act / 10)))) if len(act) else -30.0
 
 
-def _duck_curve(mono: np.ndarray, duck_db: float) -> np.ndarray:
-    """Per-sample gain (dB): -duck_db while the voice speaks, 0 otherwise; 80 ms attack, 350 ms release."""
+def _duck_curve(mono: np.ndarray, duck_db: float, attack: float = 0.08, release: float = 0.12) -> np.ndarray:
+    """Per-sample gain (dB): -duck_db while the voice speaks, 0 otherwise."""
     frame = 0.01
     db = _frames_db(mono, frame)
     on = (db > -40).astype(np.float64)
     env = np.zeros_like(on)
-    a_att, a_rel = 1 - np.exp(-frame / 0.08), 1 - np.exp(-frame / 0.35)
+    a_att, a_rel = 1 - np.exp(-frame / attack), 1 - np.exp(-frame / release)
     v = 0.0
     for i, x in enumerate(on):
         v += (x - v) * (a_att if x > v else a_rel)
@@ -142,13 +147,18 @@ def mix(voice_wav: Path, out_wav: Path, cfg: dict, ff: str) -> dict:
     v = _load(voice_wav, ff)
     dur = len(v) / SR
     track = ensure(cfg["track"])
-    m = _load(track, ff, float(cfg["offset"]))
+    eq = []
+    if float(cfg.get("highpass") or 0) > 0:
+        eq.append(f"highpass=f={float(cfg['highpass']):.0f}")
+    if float(cfg.get("presence_db") or 0):
+        eq.append(f"equalizer=f={float(cfg['presence_hz']):.0f}:t=q:w=0.7:g={float(cfg['presence_db']):.1f}")
+    m = _load(track, ff, float(cfg["offset"]), af=",".join(eq))
     if len(m) < len(v):  # loop the track when the film is longer
         m = np.concatenate([m] * (len(v) // max(len(m), 1) + 1))
     m = m[: len(v)]
     vmono, mmono = v.mean(axis=1), m.mean(axis=1)
     base = _active_db(vmono) + float(cfg["gain"]) - float(10 * np.log10(np.mean(mmono ** 2) + 1e-12))
-    g_db = base + _duck_curve(vmono, float(cfg["duck"]))
+    g_db = base + _duck_curve(vmono, float(cfg["duck"]), float(cfg["attack"]), float(cfg["release"]))
     g = 10 ** (g_db / 20)
     fi, fo = int(float(cfg["fade_in"]) * SR), int(float(cfg["fade_out"]) * SR)
     env = np.ones(len(v))

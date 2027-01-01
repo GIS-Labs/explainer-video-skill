@@ -29,7 +29,7 @@ FRAME = 0.01                                   # 10 ms frames for pause detectio
 SENT_P = set("。！？!?；;")                      # sentence-level pause
 COMMA_P = set("，,、：:")                        # comma-level pause
 PACE_DEFAULT = {
-    "target": 5.1,             # film rate in 字/秒 incl. pauses (picked by ear), or "auto" (median articulation)
+    "target": 6.0,             # film rate in 字/秒 incl. pauses (picked by ear), or "auto" (median articulation)
     "scene_tol": 0.03,         # each scene's articulation rate vs the film's
     "sentence_tol": 0.10,      # each sentence vs its scene
     "anchor": None,            # a scene id: its articulation rate becomes the film's (that scene keeps its take)
@@ -40,8 +40,9 @@ PACE_DEFAULT = {
     "room_db": -60.0,          # room tone level used to fill digital silence and pad the edges
     "lead": 0.10,              # room tone before the first word of a clip
     "voice_gap": 0.40,         # last word of a scene -> first word of the next (tail = voice_gap - lead)
-    "speed_min": 0.85, "speed_max": 1.30,      # engine speed parameter range
-    "reseed": 3, "max_atempo": 0.06,
+    "speed_min": 0.85, "speed_max": 1.35,      # engine speed parameter range
+    "reseed": 3, "max_atempo": 0.10,           # speed and atempo share a fast target, so no one of them distorts the words
+    "min_match": 0.90,         # Whisper must hear the script: every accepted take and every finished clip
     "min_sentence_units": 6,   # shorter sentences are too noisy to rate on their own
 }
 

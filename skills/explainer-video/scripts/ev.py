@@ -322,7 +322,7 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
         _local_batch(project, cfg, jobs)
         for s, c in cands.items():
             nm = json.loads((vdir / f"{s}.try.words.json").read_text(encoding="utf-8"))
-            if nm.get("match", 0) >= 0.8:
+            if nm.get("match", 0) >= float(pp["min_match"]):
                 r = _pace_one(s, texts[s], vdir, pp, 1.0, ff, raw=vdir / f"{s}.try.raw.wav", meta=nm)
                 if score(r[2]) < score(res[s][2]):
                     shutil.move(str(vdir / f"{s}.try.raw.wav"), str(vdir / f"{s}.raw.wav"))
@@ -360,14 +360,35 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
     return out
 
 
+def listen(project: Path, cfg: dict, clips: dict) -> dict:
+    """Whisper (in the engine's venv) transcribes finished clips: {scene: {"match", "text"}}."""
+    paths = ENGINES[cfg["engine"]][0]()
+    jp = project / ".hyperframes" / "listen-jobs.json"
+    out = project / ".hyperframes" / "listen-result.json"
+    jp.write_text(json.dumps({"whisper_model": cfg.get("whisper_model", "medium"),
+                              "jobs": [{"id": s, "wav": str(w), "text": t} for s, (w, t) in clips.items()]}, ensure_ascii=False),
+                  encoding="utf-8")
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONWARNINGS="ignore")
+    r = subprocess.run([str(paths["py"]), str(HERE / "tts_listen.py"), str(jp), str(out)], env=env,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0 or not out.exists():
+        print(r.stderr[-1500:], file=sys.stderr)
+        return {}
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
 def print_pace(rep: dict, pp: dict) -> None:
-    print(f"  {'scene':<12} {'发音语速':>8} {'偏差':>7} {'句间最大偏差':>10} {'总语速':>7} {'突兀/静音':>8}  手段")
+    print(f"  {'scene':<12} {'发音语速':>8} {'偏差':>7} {'句间最大偏差':>10} {'总语速':>7} {'突兀/静音':>8} {'成片听写':>6}  手段")
     for s, r in rep.items():
-        ok = abs(r["dev"]) <= pp["scene_tol"] + 0.0005 and r["sentence_dev"] <= pp["sentence_tol"] + 0.0005 and not r["glitches"]
+        hm = (r.get("heard") or {}).get("match")
+        ok = abs(r["dev"]) <= pp["scene_tol"] + 0.0005 and r["sentence_dev"] <= pp["sentence_tol"] + 0.0005 and not r["glitches"] \
+            and (hm is None or hm >= pp["min_match"])
         how = ["长停顿压缩"] + ([f"speed {r['speed']:.3f}"] if abs(r["speed"] - 1) > 1e-3 else []) + \
               ([f"seed {r['seed']}"] if r["seed"] != r.get("base_seed", r["seed"]) else []) + \
               ([f"atempo {r['tempo']:.3f}"] if abs(r["tempo"] - 1) > 1e-4 else []) +               (["单句 atempo"] if r.get("sentence_atempo") else [])
-        print(f"  {s:<12} {r['artic']:>8.2f} {r['dev']:>+7.1%} {r['sentence_dev']:>10.1%} {r['rate']:>7.2f} {r['glitches']:>8}  {' + '.join(how)} {'✓' if ok else '!'}")
+        print(f"  {s:<12} {r['artic']:>8.2f} {r['dev']:>+7.1%} {r['sentence_dev']:>10.1%} {r['rate']:>7.2f} {r['glitches']:>8} {('%.2f' % hm) if hm is not None else '-':>6}  {' + '.join(how)} {'✓' if ok else '!'}")
+        if hm is not None and hm < pp["min_match"]:
+            print(f"    heard: {(r.get('heard') or {}).get('text', '')}")
         if r["glitches"]:
             print(f"    glitches: {r['glitch_detail']}")
 
@@ -704,7 +725,7 @@ def _local_batch(project: Path, cfg: dict, jobs: list[dict]) -> None:
     engine = cfg["engine"]
     paths = ENGINES[engine][0]()
     spec = {"repo": str(paths["repo"]), "model_dir": cfg["model"], **{k: v for k, v in cfg.items() if k not in ("engine", "model", "preset")},
-            "jobs": jobs}
+            "min_match": float(cfg.get("min_match", 0.9)), "jobs": jobs}
     jp = project / ".hyperframes" / f"{engine}-jobs.json"
     jp.parent.mkdir(parents=True, exist_ok=True)
     jp.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -768,8 +789,13 @@ def cmd_voice(args) -> None:
             meta["key"] = j["key"]
             wp.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     pp = pace_cfg(data)
+    cfg["min_match"] = float(pp["min_match"])
     paced = cfg["engine"] != "edge" and pp.get("enabled", True)
     pace_rep = pace_scenes(project, cfg, texts, vdir, pp) if paced else {}
+    if paced:  # after speed / atempo / pause edits: does Whisper still hear every word?
+        heard = listen(project, cfg, {s: (vdir / f"{s}.paced.wav", texts[s]) for s in texts})
+        for s, h in heard.items():
+            pace_rep[s]["heard"] = h
 
     # post-process every scene (de-ess + high-frequency cut); cheap, so always re-run
     pc = post_cfg(data)
