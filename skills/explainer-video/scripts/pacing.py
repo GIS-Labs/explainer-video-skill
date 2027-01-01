@@ -43,6 +43,7 @@ PACE_DEFAULT = {
     "speed_min": 0.85, "speed_max": 1.35,      # engine speed parameter range
     "reseed": 3, "max_atempo": 0.10,           # speed and atempo share a fast target, so no one of them distorts the words
     "min_match": 0.90,         # Whisper must hear the script: every accepted take and every finished clip
+    "relisten": 4,             # finished-voice Whisper match < min_match: re-synthesise that scene with another seed, up to N times
     "min_sentence_units": 6,   # shorter sentences are too noisy to rate on their own
 }
 

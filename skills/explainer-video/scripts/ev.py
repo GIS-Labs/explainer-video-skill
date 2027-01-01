@@ -331,7 +331,8 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
                 r = _pace_one(s, texts[s], vdir, pp, 1.0, ff, raw=vdir / f"{s}.try.raw.wav", meta=nm)
                 if score(r[2]) < score(res[s][2]):
                     shutil.move(str(vdir / f"{s}.try.raw.wav"), str(vdir / f"{s}.raw.wav"))
-                    nm.update({"key": metas[s].get("key"), "speed": c["speed"], "seed": c["seed"], "tempo": 1.0})
+                    nm.update({"key": metas[s].get("key"), "speed": c["speed"], "seed": c["seed"], "tempo": 1.0,
+                               **({"base_seed": metas[s]["base_seed"]} if "base_seed" in metas[s] else {})})
                     metas[s], res[s] = nm, r
                     steps[s].append(label)
             for f in (vdir / f"{s}.try.raw.wav", vdir / f"{s}.try.words.json"):
@@ -344,7 +345,8 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
         trial(bad, "speed")
     # 2. other seeds (also for a sentence that is off within its scene)
     for k in range(1, int(pp["reseed"]) + 1):
-        bad = {s: {"speed": metas[s]["speed"], "seed": int(cfg["seed"]) + 101 * k} for s in texts if score(res[s][2]) > 1 and s != anchor}
+        bad = {s: {"speed": metas[s]["speed"], "seed": int(metas[s].get("base_seed", cfg["seed"])) + 101 * k}
+               for s in texts if score(res[s][2]) > 1 and s != anchor}
         trial(bad, "seed")
     # 3. atempo for what is still off (whole clip before the pauses are set, so pauses stay uniform)
     for s in texts:
@@ -439,7 +441,7 @@ def cmd_styles(args) -> None:
     allp = stylelib.packs()
     for k, v in allp.items():
         print(f"{k:<11} {v['label']}  适合：{v['fits']}")
-        print(f"            音色 {v['voice'].get('preset')} · {v['voice'].get('rate')} 字/秒 · 音乐 {' / '.join(v['music']['tracks'])}"
+        print(f"            音乐 {' / '.join(v['music']['tracks'])}"
               f" · 字体 标题 {v['fonts']['title']} / 正文 {v['fonts']['body']} / 字幕 {v['fonts']['caption']}"
               f" · 变化 强调色 {len(v['variants']['accent'])} × 版式 {len(v['variants']['layout'])} × 转场 {len(v['variants']['transitions'])}")
     if args.topic:
@@ -544,7 +546,7 @@ def cmd_init(args) -> None:
             die(str(e))
         pk = stylelib.packs()[data["style"]]
         print(f"  style {data['style']} ({pk['label']}, 适合{pk['fits']})" + ("" if args.style else "：按标题推荐，改 script.json 的 style 可换")
-              + f"；默认音色 {pk['voice'].get('preset')}，{pk['voice'].get('rate')} 字/秒，音乐 {' / '.join(pk['music']['tracks'])}")
+              + f"；音乐 {' / '.join(pk['music']['tracks'])}")
         sp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     cover = project / "cover" / "index.html"   # its own mini project: one root composition per folder
     if not cover.exists():
@@ -798,12 +800,13 @@ def cmd_voice(args) -> None:
     ext = "mp3" if cfg["engine"] == "edge" else "wav"
 
     # 1. synthesise what is missing (cached per scene by text + voice settings)
-    texts, pending, fresh = {}, [], set()
+    texts, pending, fresh, keys = {}, [], set(), {}
     for sc in data["scenes"]:
         # "|" in narration forces a caption break there; it is spoken as a short pause
         text = sc["narration"].strip().replace("|", "\n")
         texts[sc["id"]] = text
         key = hashlib.sha1(json.dumps([text, cfg], ensure_ascii=False).encode()).hexdigest()[:12]
+        keys[sc["id"]] = key
         audio, wj = vdir / f"{sc['id']}.raw.{ext}", vdir / f"{sc['id']}.words.json"
         meta = json.loads(wj.read_text(encoding="utf-8")) if wj.exists() else {}
         if audio.exists() and meta.get("key") == key and not args.force:
@@ -836,6 +839,39 @@ def cmd_voice(args) -> None:
         heard = listen(project, cfg, {s: (vdir / f"{s}.paced.wav", texts[s]) for s in texts})
         for s, h in heard.items():
             pace_rep[s]["heard"] = h
+        # a scene Whisper no longer understands after pacing is re-synthesised with another seed and paced again,
+        # up to voice.pace.relisten times; still unclear -> stop with the sentences it got wrong
+        mm = float(pp["min_match"])
+        low = lambda: [s for s in texts if (pace_rep[s].get("heard") or {}).get("match", 1.0) < mm]  # noqa: E731
+        for k in range(1, int(pp.get("relisten", 4)) + 1):
+            bad = low()
+            if not bad:
+                break
+            jobs = [{"id": s, "wav": str(vdir / f"{s}.raw.wav"), "words": str(vdir / f"{s}.words.json"), "text": tts_text(texts[s]),
+                     "seed": int(cfg["seed"]) + 1000 * k + 17} for s in bad]
+            scores = ", ".join(f"{s} {pace_rep[s]['heard']['match']:.2f}" for s in bad)
+            print(f"  listen: {scores} < {mm:.2f} after pacing: re-synthesising with seed {jobs[0]['seed']} ({k}/{int(pp.get('relisten', 4))})")
+            _local_batch(project, cfg, jobs)
+            for j in jobs:
+                wp = Path(j["words"])
+                meta = json.loads(wp.read_text(encoding="utf-8"))
+                meta.update({"key": keys[j["id"]], "seed": j["seed"], "base_seed": j["seed"]})
+                wp.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+            pace_rep = pace_scenes(project, cfg, texts, vdir, pp)
+            heard = listen(project, cfg, {s: (vdir / f"{s}.paced.wav", texts[s]) for s in texts})
+            for s, h in heard.items():
+                pace_rep[s]["heard"] = h
+        if low():
+            print_pace(pace_rep, pp)
+            lines = []
+            for s in low():
+                h = pace_rep[s]["heard"]
+                a, b = [c for c in texts[s].lower() if c.strip() and c not in PUNCT], [c for c in h["text"].lower() if c.strip() and c not in PUNCT]
+                for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+                    if op != "equal":
+                        lines.append(f"    {s}: 「{''.join(a[i1:i2])}」 heard as 「{''.join(b[j1:j2])}」")
+            die(f"Whisper still mishears {', '.join(low())} (match < {mm:.2f}) after {int(pp.get('relisten', 4))} re-syntheses:" + chr(10)
+                + chr(10).join(lines) + chr(10) + "  reword those sentences (spell out English words, split long ones) or try another voice.preset")
 
     # post-process every scene (de-ess + high-frequency cut); cheap, so always re-run
     pc = post_cfg(data)
@@ -1045,6 +1081,7 @@ def copy_kit(project: Path) -> None:
 def style_json(data: dict, ids: list[str]) -> str:
     st = data["_style"]
     return json.dumps({"name": st["name"], "reveal": st["reveal"], "layout": st["layout"], "transitions": st["transitions"],
+                       "sketch": st.get("sketch", False), "paper": st.get("paper", False),
                        "scenes": stylelib.scene_transitions(st, ids)}, ensure_ascii=False)
 
 
@@ -1130,7 +1167,7 @@ def render_chrome(data: dict, timing: dict) -> str:
             else:
                 tw.append(f'    tl.fromTo("#ch-{sid}", {{ opacity: 0, y: -16 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }}, {t0 + 0.05:.3f});')
             tw.append(f'    tl.to("#ch-{sid}", {{ opacity: 0, duration: 0.2, ease: "power2.in" }}, {t1 - 0.22:.3f});')
-        if title:
+        if title and ty.get("show_title", True) is not False:   # bold: the scene's big sentence is drawn by EVKit.punch
             size = fit_size(title, TITLE_W, int(ty.get("hero", 116)) if hero else int(ty.get("h1", 84)), 56)
             cls = "ttl hero" if hero else "ttl"
             els.append(f'    <h1 id="tt-{sid}" class="{cls}" style="font-size:{size}px">{em_html(title)}</h1>')

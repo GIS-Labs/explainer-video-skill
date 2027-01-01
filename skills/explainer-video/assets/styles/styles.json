@@ -2,157 +2,533 @@
   "tech": {
     "label": "科技深色",
     "fits": "技术原理、开发工具、软件测评",
-    "keywords": ["原理", "git", "代码", "编程", "开发", "命令", "api", "数据库", "架构", "算法", "网络", "协议", "linux", "docker", "测评", "框架", "部署", "服务器", "性能", "源码", "cli", "终端", "python", "javascript", "编译", "内存", "加密", "http"],
+    "keywords": [
+      "原理",
+      "git",
+      "代码",
+      "编程",
+      "开发",
+      "命令",
+      "api",
+      "数据库",
+      "架构",
+      "算法",
+      "网络",
+      "协议",
+      "linux",
+      "docker",
+      "测评",
+      "框架",
+      "部署",
+      "服务器",
+      "性能",
+      "源码",
+      "cli",
+      "终端",
+      "python",
+      "javascript",
+      "编译",
+      "内存",
+      "加密",
+      "http"
+    ],
     "theme": {
-      "bg": "#0b1020", "bg2": "#121a33", "ink": "#eef2ff", "muted": "#8e97b8", "dim": "#4a5374",
-      "primary": "#4f8cff", "accent": "#ff7a45", "good": "#3ddc97", "bad": "#ff5d6c", "warn": "#ffc94d",
-      "panel": "rgba(255,255,255,0.055)", "panel-solid": "#1b2236", "line": "rgba(255,255,255,0.12)", "row-bg": "rgba(255,255,255,0.04)",
+      "bg": "#0b1020",
+      "bg2": "#121a33",
+      "ink": "#eef2ff",
+      "muted": "#8e97b8",
+      "dim": "#4a5374",
+      "primary": "#4f8cff",
+      "accent": "#ff7a45",
+      "good": "#3ddc97",
+      "bad": "#ff5d6c",
+      "warn": "#ffc94d",
+      "panel": "rgba(255,255,255,0.055)",
+      "panel-solid": "#1b2236",
+      "line": "rgba(255,255,255,0.12)",
+      "row-bg": "rgba(255,255,255,0.04)",
       "shadow": "0 24px 60px rgba(0,0,0,0.45), 0 2px 0 rgba(255,255,255,0.04) inset",
-      "code-bg": "#070b16", "code-dot": "#3a4363", "node-bg": "#0e1530", "on-fill": "#0b1020", "on-warn": "#0b1020",
-      "cap-bg": "rgba(8,12,26,0.72)", "cap-ink": "#ffffff", "cap-line": "rgba(255,255,255,0.10)", "cap-shadow": "0 10px 30px rgba(0,0,0,0.35)",
-      "title-ink": "#eef2ff", "title-shadow": "0 6px 30px rgba(0,0,0,0.45)", "prog-track": "rgba(255,255,255,0.12)"
+      "code-bg": "#070b16",
+      "code-dot": "#3a4363",
+      "node-bg": "#0e1530",
+      "on-fill": "#0b1020",
+      "on-warn": "#0b1020",
+      "cap-bg": "rgba(8,12,26,0.72)",
+      "cap-ink": "#ffffff",
+      "cap-line": "rgba(255,255,255,0.10)",
+      "cap-shadow": "0 10px 30px rgba(0,0,0,0.35)",
+      "title-ink": "#eef2ff",
+      "title-shadow": "0 6px 30px rgba(0,0,0,0.45)",
+      "prog-track": "rgba(255,255,255,0.12)"
     },
-    "fonts": {"body": "noto-sans-sc", "title": "noto-sans-sc", "caption": "noto-sans-sc"},
-    "type": {"title_weight": 900, "h1": 84, "hero": 116, "caption": 60, "caption_weight": 800, "radius": 28},
+    "fonts": {
+      "body": "noto-sans-sc",
+      "title": "noto-sans-sc",
+      "caption": "noto-sans-sc"
+    },
+    "type": {
+      "title_weight": 900,
+      "h1": 84,
+      "hero": 116,
+      "caption": 60,
+      "caption_weight": 800,
+      "radius": 28
+    },
     "background": "grid",
-    "drift": [-72, -144],
+    "drift": [
+      -72,
+      -144
+    ],
     "reveal": "pop",
     "title_in": "blur",
-    "music": {"tracks": ["keeping-cool", "windows-down"]},
-    "voice": {"preset": "bright-female", "rate": 6.0},
+    "music": {
+      "tracks": [
+        "keeping-cool",
+        "windows-down"
+      ]
+    },
     "variants": {
       "accent": [
-        {"name": "蓝 + 橙", "primary": "#4f8cff", "accent": "#ff7a45"},
-        {"name": "青 + 紫", "primary": "#2fc6e8", "accent": "#a98bff"},
-        {"name": "靛 + 粉", "primary": "#6f7dff", "accent": "#ff6aa8"}
+        {
+          "name": "蓝 + 橙",
+          "primary": "#4f8cff",
+          "accent": "#ff7a45"
+        },
+        {
+          "name": "青 + 紫",
+          "primary": "#2fc6e8",
+          "accent": "#a98bff"
+        },
+        {
+          "name": "靛 + 粉",
+          "primary": "#6f7dff",
+          "accent": "#ff6aa8"
+        }
       ],
       "layout": [
-        {"name": "左上光晕"},
-        {"name": "右上光晕 + 标题下划线"},
-        {"name": "顶部光带 + 描边标签"}
+        {
+          "name": "左上光晕"
+        },
+        {
+          "name": "右上光晕 + 标题下划线"
+        },
+        {
+          "name": "顶部光带 + 描边标签"
+        }
       ],
       "transitions": [
-        ["zoom", "push", "left", "rise", "iris"],
-        ["rise", "left", "zoom", "push"],
-        ["push", "iris", "rise", "left"]
+        [
+          "zoom",
+          "push",
+          "left",
+          "rise",
+          "iris"
+        ],
+        [
+          "rise",
+          "left",
+          "zoom",
+          "push"
+        ],
+        [
+          "push",
+          "iris",
+          "rise",
+          "left"
+        ]
       ]
     }
   },
   "fresh": {
     "label": "清新浅色",
     "fits": "软件推荐、效率技巧、教程",
-    "keywords": ["推荐", "效率", "技巧", "教程", "上手", "好用", "软件", "app", "工具", "插件", "办公", "笔记", "整理", "清理", "收纳", "生活", "省时", "小白", "设置", "怎么用", "快捷键"],
+    "keywords": [
+      "推荐",
+      "效率",
+      "技巧",
+      "教程",
+      "上手",
+      "好用",
+      "软件",
+      "app",
+      "工具",
+      "插件",
+      "办公",
+      "笔记",
+      "整理",
+      "清理",
+      "收纳",
+      "生活",
+      "省时",
+      "小白",
+      "设置",
+      "怎么用",
+      "快捷键"
+    ],
     "theme": {
-      "bg": "#fbf6ee", "bg2": "#f5ebdd", "ink": "#3b3430", "muted": "#8d8178", "dim": "#c9bdb1",
-      "primary": "#46957a", "accent": "#ef5037", "good": "#399860", "bad": "#e0585b", "warn": "#f0a93b",
-      "panel": "rgba(255,255,255,0.92)", "panel-solid": "#ffffff", "line": "rgba(110,80,50,0.12)", "row-bg": "rgba(110,80,50,0.05)",
+      "bg": "#fbf6ee",
+      "bg2": "#f5ebdd",
+      "ink": "#3b3430",
+      "muted": "#8d8178",
+      "dim": "#c9bdb1",
+      "primary": "#46957a",
+      "accent": "#ef5037",
+      "good": "#399860",
+      "bad": "#e0585b",
+      "warn": "#f0a93b",
+      "panel": "rgba(255,255,255,0.92)",
+      "panel-solid": "#ffffff",
+      "line": "rgba(110,80,50,0.12)",
+      "row-bg": "rgba(110,80,50,0.05)",
       "shadow": "0 18px 44px rgba(140,100,60,0.16), 0 2px 6px rgba(140,100,60,0.08)",
-      "code-bg": "#2f2a27", "code-dot": "#5a514b", "node-bg": "#ffffff", "on-fill": "#ffffff", "on-warn": "#3b3430",
-      "cap-bg": "rgba(255,255,255,0.94)", "cap-ink": "#3b3430", "cap-line": "rgba(110,80,50,0.10)", "cap-shadow": "0 12px 30px rgba(140,100,60,0.18)",
-      "title-ink": "#3b3430", "title-shadow": "none", "prog-track": "rgba(110,80,50,0.12)"
+      "code-bg": "#2f2a27",
+      "code-dot": "#5a514b",
+      "node-bg": "#ffffff",
+      "on-fill": "#ffffff",
+      "on-warn": "#3b3430",
+      "cap-bg": "rgba(255,255,255,0.94)",
+      "cap-ink": "#3b3430",
+      "cap-line": "rgba(110,80,50,0.10)",
+      "cap-shadow": "0 12px 30px rgba(140,100,60,0.18)",
+      "title-ink": "#3b3430",
+      "title-shadow": "none",
+      "prog-track": "rgba(110,80,50,0.12)"
     },
-    "fonts": {"body": "noto-sans-sc", "title": "lxgw-wenkai", "caption": "noto-sans-sc"},
-    "type": {"title_weight": 500, "h1": 88, "hero": 120, "caption": 58, "caption_weight": 700, "radius": 36},
+    "fonts": {
+      "body": "noto-sans-sc",
+      "title": "lxgw-wenkai",
+      "caption": "noto-sans-sc"
+    },
+    "type": {
+      "title_weight": 500,
+      "h1": 88,
+      "hero": 120,
+      "caption": 58,
+      "caption_weight": 700,
+      "radius": 36
+    },
     "background": "cream",
-    "drift": [0, -48],
-    "reveal": "float",
+    "drift": [
+      0,
+      -48
+    ],
+    "reveal": "drop",
     "title_in": "float",
-    "music": {"tracks": ["so-broke", "apple-cider"]},
-    "voice": {"preset": "soft-female", "rate": 6.0},
+    "music": {
+      "tracks": [
+        "so-broke",
+        "apple-cider"
+      ]
+    },
     "variants": {
       "accent": [
-        {"name": "薄荷 + 珊瑚", "primary": "#46957a", "accent": "#ef5037"},
-        {"name": "天蓝 + 蜜桃", "primary": "#4987e3", "accent": "#d56a0c"},
-        {"name": "薰衣草 + 樱粉", "primary": "#8b78e0", "accent": "#e84f84"}
+        {
+          "name": "薄荷 + 珊瑚",
+          "primary": "#46957a",
+          "accent": "#ef5037"
+        },
+        {
+          "name": "天蓝 + 蜜桃",
+          "primary": "#4987e3",
+          "accent": "#d56a0c"
+        },
+        {
+          "name": "薰衣草 + 樱粉",
+          "primary": "#8b78e0",
+          "accent": "#e84f84"
+        }
       ],
       "layout": [
-        {"name": "两团柔光 + 点阵"},
-        {"name": "顶部色带 + 标题荧光笔"},
-        {"name": "圆角画框 + 强调词胶囊"}
+        {
+          "name": "叠放纸卡 + 胶带"
+        },
+        {
+          "name": "叠放纸卡 + 顶部色带 + 标题荧光笔"
+        },
+        {
+          "name": "叠放纸卡 + 圆角画框 + 强调词胶囊"
+        }
       ],
       "transitions": [
-        ["float", "bloom", "slide", "float"],
-        ["bloom", "float", "slide"],
-        ["slide", "float", "bloom"]
+        [
+          "fall",
+          "flip",
+          "slide",
+          "fall"
+        ],
+        [
+          "flip",
+          "fall",
+          "slide"
+        ],
+        [
+          "slide",
+          "fall",
+          "flip"
+        ]
       ]
-    }
+    },
+    "paper": true
   },
   "whiteboard": {
     "label": "手绘白板",
     "fits": "概念科普、知识讲解",
-    "keywords": ["什么是", "是什么", "为什么", "科普", "概念", "知识", "入门", "理解", "区别", "怎么回事", "讲清", "通俗", "一图", "本质", "到底", "小知识", "常识"],
+    "keywords": [
+      "什么是",
+      "是什么",
+      "为什么",
+      "科普",
+      "概念",
+      "知识",
+      "入门",
+      "理解",
+      "区别",
+      "怎么回事",
+      "讲清",
+      "通俗",
+      "一图",
+      "本质",
+      "到底",
+      "小知识",
+      "常识"
+    ],
     "theme": {
-      "bg": "#fbfaf6", "bg2": "#f3f1ea", "ink": "#23262e", "muted": "#6e717a", "dim": "#c3c4c8",
-      "primary": "#2f6fdb", "accent": "#e0452b", "good": "#1e9a54", "bad": "#d63a3a", "warn": "#e89a00",
-      "panel": "rgba(255,255,255,0.0)", "panel-solid": "#ffffff", "line": "#23262e", "row-bg": "rgba(35,38,46,0.04)",
+      "bg": "#fbfaf6",
+      "bg2": "#f3f1ea",
+      "ink": "#23262e",
+      "muted": "#6e717a",
+      "dim": "#c3c4c8",
+      "primary": "#2f6fdb",
+      "accent": "#e0452b",
+      "good": "#1e9a54",
+      "bad": "#d63a3a",
+      "warn": "#e89a00",
+      "panel": "rgba(255,255,255,0.0)",
+      "panel-solid": "#ffffff",
+      "line": "#23262e",
+      "row-bg": "rgba(35,38,46,0.04)",
       "shadow": "none",
-      "code-bg": "#ffffff", "code-dot": "#c3c4c8", "node-bg": "#ffffff", "on-fill": "#ffffff", "on-warn": "#23262e",
-      "cap-bg": "rgba(255,255,255,0.96)", "cap-ink": "#23262e", "cap-line": "#23262e", "cap-shadow": "none",
-      "title-ink": "#23262e", "title-shadow": "none", "prog-track": "rgba(35,38,46,0.12)"
+      "code-bg": "#ffffff",
+      "code-dot": "#c3c4c8",
+      "node-bg": "#ffffff",
+      "on-fill": "#ffffff",
+      "on-warn": "#23262e",
+      "cap-bg": "rgba(255,255,255,0.96)",
+      "cap-ink": "#23262e",
+      "cap-line": "#23262e",
+      "cap-shadow": "none",
+      "title-ink": "#23262e",
+      "title-shadow": "none",
+      "prog-track": "rgba(35,38,46,0.12)"
     },
-    "fonts": {"body": "lxgw-wenkai", "title": "zcool-kuaile", "caption": "lxgw-wenkai"},
-    "type": {"title_weight": 400, "h1": 92, "hero": 124, "caption": 60, "caption_weight": 500, "radius": 18},
+    "fonts": {
+      "body": "lxgw-wenkai",
+      "title": "zcool-kuaile",
+      "caption": "lxgw-wenkai"
+    },
+    "type": {
+      "title_weight": 400,
+      "h1": 92,
+      "hero": 124,
+      "caption": 60,
+      "caption_weight": 500,
+      "radius": 18
+    },
     "background": "board",
-    "drift": [0, 0],
+    "drift": [
+      0,
+      0
+    ],
     "reveal": "draw",
     "title_in": "write",
-    "music": {"tracks": ["foggy-headed", "snow-drift"]},
-    "voice": {"preset": "calm-male", "rate": 5.6},
+    "music": {
+      "tracks": [
+        "foggy-headed",
+        "snow-drift"
+      ]
+    },
     "variants": {
       "accent": [
-        {"name": "蓝笔 + 红笔", "primary": "#2f6fdb", "accent": "#e0452b"},
-        {"name": "绿笔 + 紫笔", "primary": "#1f8a5b", "accent": "#8a3fd1"},
-        {"name": "黑笔 + 橙笔", "primary": "#2b3a55", "accent": "#d66815"}
+        {
+          "name": "蓝笔 + 红笔",
+          "primary": "#2f6fdb",
+          "accent": "#e0452b"
+        },
+        {
+          "name": "绿笔 + 紫笔",
+          "primary": "#1f8a5b",
+          "accent": "#8a3fd1"
+        },
+        {
+          "name": "黑笔 + 橙笔",
+          "primary": "#2b3a55",
+          "accent": "#d66815"
+        }
       ],
       "layout": [
-        {"name": "白板 + 波浪下划线"},
-        {"name": "方格纸 + 圈出强调词"},
-        {"name": "白板边框 + 荧光笔"}
+        {
+          "name": "白板 + 手绘下划线"
+        },
+        {
+          "name": "方格纸 + 手绘圈注"
+        },
+        {
+          "name": "白板边框 + 荧光笔"
+        }
       ],
       "transitions": [
-        ["wipe", "page", "wipe", "fade"],
-        ["page", "wipe", "fade"],
-        ["fade", "wipe", "page"]
+        [
+          "wipe",
+          "page",
+          "wipe",
+          "fade"
+        ],
+        [
+          "page",
+          "wipe",
+          "fade"
+        ],
+        [
+          "fade",
+          "wipe",
+          "page"
+        ]
       ]
-    }
+    },
+    "sketch": true
   },
   "bold": {
     "label": "快节奏大字",
     "fits": "清单类（“5 个神器”）、热点",
-    "keywords": ["神器", "清单", "盘点", "合集", "必装", "必备", "热点", "热搜", "爆款", "速看", "排行", "top", "榜", "绝了", "别再", "千万别", "最新"],
-    "patterns": ["\\d+\\s*个", "[一二三四五六七八九十]+个", "\\d+\\s*(款|招|种|条)"],
+    "keywords": [
+      "神器",
+      "清单",
+      "盘点",
+      "合集",
+      "必装",
+      "必备",
+      "热点",
+      "热搜",
+      "爆款",
+      "速看",
+      "排行",
+      "top",
+      "榜",
+      "绝了",
+      "别再",
+      "千万别",
+      "最新"
+    ],
+    "patterns": [
+      "\\d+\\s*个",
+      "[一二三四五六七八九十]+个",
+      "\\d+\\s*(款|招|种|条)"
+    ],
     "theme": {
-      "bg": "#121212", "bg2": "#1a1a1a", "ink": "#ffffff", "muted": "#b3b3b3", "dim": "#555555",
-      "primary": "#ffe14d", "accent": "#ff3d6e", "good": "#38e07b", "bad": "#ff4d4d", "warn": "#ffb020",
-      "panel": "#222222", "panel-solid": "#222222", "line": "rgba(255,255,255,0.18)", "row-bg": "rgba(255,255,255,0.06)",
+      "bg": "#121212",
+      "bg2": "#1a1a1a",
+      "ink": "#ffffff",
+      "muted": "#b3b3b3",
+      "dim": "#555555",
+      "primary": "#ffe14d",
+      "accent": "#ff3d6e",
+      "good": "#38e07b",
+      "bad": "#ff4d4d",
+      "warn": "#ffb020",
+      "panel": "#222222",
+      "panel-solid": "#222222",
+      "line": "rgba(255,255,255,0.18)",
+      "row-bg": "rgba(255,255,255,0.06)",
       "shadow": "8px 8px 0 rgba(0,0,0,0.55)",
-      "code-bg": "#000000", "code-dot": "#444444", "node-bg": "#000000", "on-fill": "#111111", "on-warn": "#111111",
-      "cap-bg": "#ffe14d", "cap-ink": "#111111", "cap-line": "#111111", "cap-shadow": "6px 6px 0 rgba(0,0,0,0.6)",
-      "title-ink": "#ffffff", "title-shadow": "6px 6px 0 rgba(0,0,0,0.6)", "prog-track": "rgba(255,255,255,0.16)"
+      "code-bg": "#000000",
+      "code-dot": "#444444",
+      "node-bg": "#000000",
+      "on-fill": "#111111",
+      "on-warn": "#111111",
+      "cap-bg": "#ffe14d",
+      "cap-ink": "#111111",
+      "cap-line": "#111111",
+      "cap-shadow": "6px 6px 0 rgba(0,0,0,0.6)",
+      "title-ink": "#ffffff",
+      "title-shadow": "6px 6px 0 rgba(0,0,0,0.6)",
+      "prog-track": "rgba(255,255,255,0.16)"
     },
-    "fonts": {"body": "noto-sans-sc", "title": "zcool-huangyou", "caption": "noto-sans-sc"},
-    "type": {"title_weight": 400, "h1": 112, "hero": 150, "caption": 62, "caption_weight": 900, "radius": 8},
+    "fonts": {
+      "body": "noto-sans-sc",
+      "title": "zcool-huangyou",
+      "caption": "noto-sans-sc"
+    },
+    "type": {
+      "title_weight": 400,
+      "h1": 112,
+      "hero": 150,
+      "caption": 62,
+      "caption_weight": 900,
+      "radius": 8,
+      "show_title": false
+    },
     "background": "blocks",
-    "drift": [-180, 0],
+    "drift": [
+      -180,
+      0
+    ],
     "reveal": "slam",
     "title_in": "slam",
-    "music": {"tracks": ["the-rush", "signal-pursuit"]},
-    "voice": {"preset": "bright-female", "rate": 6.6},
+    "music": {
+      "tracks": [
+        "the-rush",
+        "signal-pursuit"
+      ]
+    },
     "variants": {
       "accent": [
-        {"name": "黄 + 玫红", "primary": "#ffe14d", "accent": "#ff3d6e", "cap-bg": "#ffe14d"},
-        {"name": "荧光绿 + 品红", "primary": "#c6ff3d", "accent": "#ff3ddc", "cap-bg": "#c6ff3d"},
-        {"name": "青 + 橙", "primary": "#3de4ff", "accent": "#ff7a1a", "cap-bg": "#3de4ff"}
+        {
+          "name": "黄 + 玫红",
+          "primary": "#ffe14d",
+          "accent": "#ff3d6e",
+          "cap-bg": "#ffe14d"
+        },
+        {
+          "name": "荧光绿 + 品红",
+          "primary": "#c6ff3d",
+          "accent": "#ff3ddc",
+          "cap-bg": "#c6ff3d"
+        },
+        {
+          "name": "青 + 橙",
+          "primary": "#3de4ff",
+          "accent": "#ff7a1a",
+          "cap-bg": "#3de4ff"
+        }
       ],
       "layout": [
-        {"name": "斜切色块"},
-        {"name": "顶部大色条"},
-        {"name": "左右撞色竖条"}
+        {
+          "name": "斜切色块"
+        },
+        {
+          "name": "顶部大色条"
+        },
+        {
+          "name": "左右撞色竖条"
+        }
       ],
       "transitions": [
-        ["slam", "whip", "drop", "whip"],
-        ["whip", "slam", "drop"],
-        ["drop", "whip", "slam"]
+        [
+          "cut",
+          "slam",
+          "cut",
+          "whip"
+        ],
+        [
+          "slam",
+          "cut",
+          "whip"
+        ],
+        [
+          "cut",
+          "whip",
+          "slam"
+        ]
       ]
     }
   }

@@ -87,11 +87,141 @@
   }
 
   // ------------------------------------------------------------------ primitive tweens
+
+  // ------------------------------------------------------------------ hand-drawn strokes (whiteboard: EV_STYLE.sketch)
+  // Seeded (no Math.random): the same scene always draws the same wobble. Lines bow a little, start early or late,
+  // overshoot or stop short at corners (shapes are never closed), and every outline is two passes of different weight.
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  let sketchSeq = 0;
+  const f1 = (n) => Math.round(n * 10) / 10;
+  function roughLine(R, x1, y1, x2, y2, j) {
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const a0 = (R() - 0.3) * j * 1.6, a1 = (R() - 0.4) * j * 1.8;            // early start, overshoot / stop short
+    const o0 = (R() - 0.5) * j, o1 = (R() - 0.5) * j, bow = (R() - 0.5) * j * 1.4;
+    const sx = x1 - ux * a0 + nx * o0, sy = y1 - uy * a0 + ny * o0, ex = x2 + ux * a1 + nx * o1, ey = y2 + uy * a1 + ny * o1;
+    return `M${f1(sx)} ${f1(sy)} C${f1(x1 + dx * 0.35 + nx * bow)} ${f1(y1 + dy * 0.35 + ny * bow)} ${f1(x1 + dx * 0.68 + nx * bow * 0.6)} ${f1(y1 + dy * 0.68 + ny * bow * 0.6)} ${f1(ex)} ${f1(ey)}`;
+  }
+  function roughRect(R, w, h, j) {
+    return [roughLine(R, 0, 0, w, 0, j), roughLine(R, w, 0, w, h, j), roughLine(R, w, h, 0, h, j), roughLine(R, 0, h, 0, 0, j)].join(" ");
+  }
+  function roughEllipse(R, cx, cy, rx, ry, j) {
+    const n = 14, a0 = R() * Math.PI * 2, sweep = Math.PI * 2 + 0.25 + R() * 0.35;   // a little past the start: not closed
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (sweep * i) / n, k = 1 + (R() - 0.5) * j / Math.max(rx, ry) * 1.6 + (i / n) * 0.05;
+      pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+    }
+    let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+    for (let i = 0; i < pts.length - 1; i++) {   // Catmull-Rom -> cubic
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      d += ` C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
+    }
+    return d;
+  }
+  // a wobbly version of an SVG edge between two points (used for graph edges)
+  function roughPath(R, x1, y1, x2, y2, j, curved) {
+    if (!curved) return roughLine(R, x1, y1, x2, y2, j);
+    const mx = (x1 + x2) / 2, w = () => (R() - 0.5) * j;
+    return `M${f1(x1 + w())} ${f1(y1 + w())} C${f1(mx + w())} ${f1(y1 + w())} ${f1(mx + w())} ${f1(y2 + w())} ${f1(x2 + w())} ${f1(y2 + w())}`;
+  }
+  // outline an element with hand-drawn strokes (an SVG inside it, slightly larger than the box)
+  function sketch(e, o = {}) {
+    const w = o.w || e.offsetWidth || parseFloat(e.style.width) || 300, hh = o.h || e.offsetHeight || parseFloat(e.style.height) || 100;
+    const R = rng(++sketchSeq * 7919 + Math.round(w) * 13 + Math.round(hh));
+    const pad = 14, j = o.j || Math.min(9, 3 + Math.min(w, hh) * 0.03);
+    const svg = svgEl("svg", { viewBox: `${-pad} ${-pad} ${w + 2 * pad} ${hh + 2 * pad}`, preserveAspectRatio: "none", "aria-hidden": "true", "data-layout-ignore": "" });
+    css(svg, { position: "absolute", left: px(-pad), top: px(-pad), width: `calc(100% + ${2 * pad}px)`, height: `calc(100% + ${2 * pad}px)`,
+      overflow: "visible", pointerEvents: "none", zIndex: 3 });
+    const c = col(o.color) || tone("ink");
+    const shape = () => (o.shape === "circle" ? roughEllipse(R, w / 2, hh / 2, w / 2, hh / 2, j) : roughRect(R, w, hh, j));
+    const p1 = svgEl("path", { d: shape(), stroke: c, "stroke-width": o.sw || 4.2, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+    const p2 = svgEl("path", { d: shape(), stroke: c, "stroke-width": (o.sw || 4.2) * 0.45, fill: "none", "stroke-linecap": "round", opacity: 0.75 }, svg);
+    e.appendChild(svg);
+    e.classList.add("ev-sketched");
+    e._sk = [p1, p2];
+    return e;
+  }
+  // a marker pen that rides the tip of a stroke while it is drawn (only visible while drawing)
+  function penFor(host) {
+    const pen = h("div", "ev-pen", host,
+      '<svg viewBox="0 0 60 120" width="60" height="120"><g transform="rotate(32 30 60)"><rect x="18" y="0" width="24" height="84" rx="6" fill="#2c2f38"/>' +
+      '<rect x="18" y="60" width="24" height="12" fill="#c9ccd3"/><path d="M21 84 L39 84 L33 110 L27 110 Z" fill="#2c2f38"/><path d="M27 110 L33 110 L30 118 Z" fill="currentColor"/></g></svg>');
+    pen.setAttribute("data-layout-ignore", "");
+    css(pen, { position: "absolute", left: 0, top: 0, width: "60px", height: "120px", marginLeft: "-14px", marginTop: "-114px", opacity: 0, zIndex: 60, pointerEvents: "none" });
+    return pen;
+  }
+  function ride(tl, path, t, d, stroke) {
+    const host = path.closest(".ev-stage") || path.ownerSVGElement.parentNode;
+    const pen = penFor(host);
+    pen.style.color = stroke || path.getAttribute("stroke") || "#222";
+    const st = { p: 0 };
+    tl.set(pen, { opacity: 1 }, t);
+    tl.fromTo(st, { p: 0 }, { p: 1, duration: d, ease: "power1.inOut", onUpdate: () => {
+      const L = path.getTotalLength(), pt = path.getPointAtLength(st.p * L), m = path.getScreenCTM(), hr = host.getBoundingClientRect();
+      if (!m) return;
+      const sc = hr.width / (host.offsetWidth || hr.width || 1);
+      const x = (m.a * pt.x + m.c * pt.y + m.e - hr.left) / sc, y = (m.b * pt.x + m.d * pt.y + m.f - hr.top) / sc;
+      pen.style.transform = `translate(${x}px, ${y}px)`;
+    } }, t);
+    return tl.set(pen, { opacity: 0 }, t + d + 0.05);
+  }
+  function strokeIn(tl, path, t, d, ease) {
+    path.setAttribute("pathLength", "100");
+    path.style.strokeDasharray = "100 120";
+    path.style.strokeDashoffset = "101";
+    return tl.to(path, { strokeDashoffset: 0, duration: d, ease: ease || "power1.inOut", autoRound: false }, t);
+  }
+  // paper / sticker look (fresh: EV_STYLE.paper): cards sit a little askew with a strip of tape
+  let paperSeq = 0;
+  function paper(e, o = {}) {
+    const R = rng(++paperSeq * 104729 + 17);
+    e.style.rotate = ((paperSeq % 2 ? -1 : 1) * (0.6 + R() * 1.1)).toFixed(2) + "deg";
+    if (o.tape !== false) {
+      const tp = h("i", "ev-tape", e);
+      tp.setAttribute("data-layout-ignore", "");
+      css(tp, { left: `calc(${(30 + R() * 40).toFixed(0)}% - 60px)`, rotate: ((R() - 0.5) * 14).toFixed(1) + "deg" });
+    }
+    e.classList.add("ev-papered");
+    return e;
+  }
+  // every component passes through here: hand-drawn outline (whiteboard) or paper + tape (fresh)
+  function dress(e, o = {}) {
+    const st = S();
+    if (st.sketch && !o.noSketch) sketch(e, o);
+    if (st.paper && o.paper !== false) paper(e, o);
+    return e;
+  }
+  // the stage itself in paper mode: two stacked sheets behind the content and a round sticker
+  function decorate(stage) {
+    if (!S().paper || stage._decor) return;
+    stage._decor = true;
+    const back = h("div", "ev-sheet back", null), front = h("div", "ev-sheet", null);
+    stage.insertBefore(front, stage.firstChild); stage.insertBefore(back, front);
+    const tape = h("i", "ev-tape big", front);
+    const stk = h("div", "ev-sticker", front, "★");
+    [back, front, tape, stk].forEach((x) => x.setAttribute("data-layout-ignore", ""));
+  }
+
   // how parts appear, per style pack (EV_STYLE.reveal): pop (default), float (soft rise), slam (fast, big scale),
   // draw (whiteboard: the part is drawn in left to right like a marker stroke). o.plain keeps the default.
   function drawIn(tl, e, t, o = {}) {
-    const d = o.d || Math.min(0.9, Math.max(0.45, (e.offsetWidth || 400) / 1100));
+    const d = o.d || Math.min(1.1, Math.max(0.55, ((e.offsetWidth || 400) + (e.offsetHeight || 100)) / 1300));
     tl.set(e, { opacity: 1 }, t);
+    if (e._sk) { // the outline is drawn by the pen; the inside follows a beat behind
+      strokeIn(tl, e._sk[0], t, d);
+      strokeIn(tl, e._sk[1], t + d * 0.35, d * 0.75);
+      ride(tl, e._sk[0], t, d);
+      e.childNodes.forEach((c) => { if (c.nodeType === 1 && c !== e._sk[0].ownerSVGElement && !c.classList.contains("ev-tape")) tl.fromTo(c, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power1.out" }, t + d * 0.45); });
+      const bg = getComputedStyle(e).backgroundColor;   // the paper inside the outline arrives with the content
+      if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") tl.fromTo(e, { backgroundColor: "rgba(255,255,255,0)" }, { backgroundColor: bg, duration: 0.25 }, t + d * 0.45);
+      if ([...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) { // bare text (commit labels)
+        tl.fromTo(e, { color: "rgba(0,0,0,0)" }, { color: getComputedStyle(e).color || tone("ink"), duration: 0.25 }, t + d * 0.45);
+      }
+      return tl;
+    }
     tl.fromTo(e, { clipPath: "inset(-4% 100% -4% -4%)" }, { clipPath: "inset(-4% -4% -4% -4%)", duration: d, ease: "power1.inOut" }, t);
     return tl.set(e, { clipPath: "none" }, t + d);
   }
@@ -100,6 +230,7 @@
     if (r === "draw" && !o.plain) return drawIn(tl, e, t, o);
     if (r === "slam" && !o.plain) return tl.fromTo(e, { opacity: 0, scale: 1.35 }, { opacity: 1, scale: 1, duration: 0.24, ease: "back.out(1.6)" }, t);
     if (r === "float" && !o.plain) return tl.fromTo(e, { opacity: 0, y: 36, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, t);
+    if (r === "drop" && !o.plain) return tl.fromTo(e, { opacity: 0, y: -90, rotation: -7 }, { opacity: 1, y: 0, rotation: 0, duration: 0.6, ease: "back.out(1.3)" }, t);
     return base();
   }
   const T = {
@@ -111,10 +242,11 @@
     out(tl, e, t, o = {}) { return tl.to(e, { opacity: 0, filter: "blur(8px)", duration: o.d || 0.2, ease: "power2.in" }, t); },
     dim(tl, e, t, v = 0.3) { return tl.to(e, { opacity: v, duration: 0.3, ease: "power2.out" }, t); },
     draw(tl, path, t, o = {}) {
-      path.setAttribute("pathLength", "100");
-      path.style.strokeDasharray = "100 120";
-      path.style.strokeDashoffset = "101";
-      return tl.to(path, { strokeDashoffset: 0, duration: o.d || 0.5, ease: o.ease || "power2.inOut", autoRound: false }, t);
+      const d = o.d || 0.5;
+      const r = strokeIn(tl, path, t, d, o.ease || "power2.inOut");
+      if (path._twin) strokeIn(tl, path._twin, t + d * 0.3, d * 0.8);
+      if (S().sketch && o.pen !== false) ride(tl, path, t, d);
+      return r;
     },
     ring(tl, e, t, color) { // one highlight ring, no loop
       const c = col(color) || tone("warn", 0.55);
@@ -136,6 +268,9 @@
   }
   function enter(tl, e, kind, t = 0) {
     if (!kind || kind === "auto") kind = autoKind(e);
+    if (e.classList && e.classList.contains("ev-stage")) decorate(e);
+    if (kind === "fall") return tl.fromTo(e, { opacity: 0, y: -180, rotation: -4 }, { opacity: 1, y: 0, rotation: 0, duration: 0.7, ease: "back.out(1.2)" }, t);
+    if (kind === "flip") return tl.fromTo(e, { opacity: 0, rotationX: -70, transformPerspective: 1400, transformOrigin: "50% 0%" }, { opacity: 1, rotationX: 0, duration: 0.7, ease: "power3.out" }, t);
     const d = 0.55;
     if (kind === "float") return tl.fromTo(e, { opacity: 0, y: 70, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, t);
     if (kind === "bloom") return tl.fromTo(e, { opacity: 0, scale: 1.06, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.65, ease: "power2.out" }, t);
@@ -146,6 +281,7 @@
     if (kind === "slam") return tl.fromTo(e, { opacity: 0, scale: 1.3, filter: "blur(6px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out" }, t);
     if (kind === "whip") return tl.fromTo(e, { opacity: 0, x: 620, filter: "blur(16px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.26, ease: "power4.out" }, t);
     if (kind === "drop") return tl.fromTo(e, { opacity: 0, y: -260 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.5)" }, t);
+    if (kind === "cut") return tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.01 }, t);
     if (kind === "push") return tl.fromTo(e, { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: d, ease: "expo.out" }, t);
     if (kind === "left") return tl.fromTo(e, { opacity: 0, x: 220, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: d, ease: "expo.out" }, t);
     if (kind === "iris") return tl.fromTo(e, { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.6, ease: "power3.inOut" }, t);
@@ -154,7 +290,8 @@
   }
   function exit(tl, e, kind, end) {
     if (!kind || kind === "auto") kind = autoKind(e);
-    if (["slam", "whip", "drop"].includes(kind)) { // bold: short, hard cuts
+    if (["slam", "whip", "drop", "cut"].includes(kind)) { // bold: short, hard cuts
+      if (kind === "cut") return tl.set(e, { opacity: 0 }, end - 0.02);
       const q = 0.16, tq = end - q - 0.02;
       if (kind === "whip") return tl.to(e, { opacity: 0, x: -620, filter: "blur(16px)", duration: q, ease: "power3.in" }, tq);
       if (kind === "drop") return tl.to(e, { opacity: 0, y: 260, duration: q, ease: "power3.in" }, tq);
@@ -162,6 +299,8 @@
     }
     const d = 0.3, t = end - d - 0.02;
     if (kind === "float" || kind === "page") return tl.to(e, { opacity: 0, y: -40, duration: d, ease: "power2.in" }, t);
+    if (kind === "flip") return tl.to(e, { opacity: 0, rotationX: 60, transformPerspective: 1400, transformOrigin: "50% 100%", duration: d, ease: "power2.in" }, t);
+    if (kind === "fall") return tl.to(e, { opacity: 0, y: 160, rotation: 3, duration: d, ease: "power2.in" }, t);
     if (kind === "bloom" || kind === "fade") return tl.to(e, { opacity: 0, duration: d, ease: "power2.in" }, t);
     if (kind === "slide") return tl.to(e, { opacity: 0, x: -140, duration: d, ease: "power2.in" }, t);
     if (kind === "wipe") return tl.to(e, { clipPath: "inset(-10% -10% -10% 110%)", duration: 0.34, ease: "power1.in" }, end - 0.36);
@@ -188,6 +327,7 @@
       return { ln, body };
     });
     lines.forEach((l) => hidden(l.ln));
+    dress(box);
     return {
       el: box, bar, lines,
       show(tl, i, t) { return T.fade(tl, lines[i].ln, t); },
@@ -214,6 +354,7 @@
       const tx = h("div", "", e);
       h("div", "t", tx, em(it.title));
       if (it.desc) h("div", "d", tx, em(it.desc));
+      dress(e);
       return hidden(e);
     });
     return {
@@ -232,6 +373,7 @@
       h("div", "head", c, (data.icon ? icon(data.icon) : "") + "<span>" + em(data.title) + "</span>");
       const rows = (data.rows || []).map((r) => hidden(h("div", "row", c, em(r))));
       const v = hidden(h("div", "verdict", c));
+      dress(c);
       return { c: hidden(c), rows, v };
     };
     const A = mk("a", o.a, 0), B = mk("b", o.b, W + 24);
@@ -263,7 +405,7 @@
       const nc = col(n.color);
       const e = css(h("div", "ev-node", el, (n.icon ? icon(n.icon, nc) : "") + "<span>" + em(n.label) + "</span>"),
         { left: px(n.x - w / 2), top: px(n.y - hh / 2), width: px(w), height: px(hh), borderColor: nc || "" });
-      N[n.id] = { ...n, w, h: hh, e: hidden(probe(e)) };
+      N[n.id] = { ...n, w, h: hh, e: hidden(probe(dress(e, { color: nc || tone("primary"), paper: false }))) };
     });
     const nv = Object.values(N);
     css(svg, { width: px(Math.max(...nv.map((n) => n.x + n.w / 2))), height: px(Math.max(...nv.map((n) => n.y + n.h / 2))) });
@@ -324,13 +466,18 @@
       const d = 2 * C.r;
       const n = css(h("div", "ev-commit", el, c.label || ""), { left: px(x - C.r), top: px(y - C.r), width: px(d), height: px(d),
         fontSize: px(Math.round(C.r * 0.7)), borderColor: colors[c.lane] || "" });
+      if (S().sketch) { n.style.background = "#ffffff"; dress(n, { shape: "circle", color: colors[c.lane] || tone("primary"), sw: 5 }); }
       nodes[c.id] = hidden(n);
       if (c.parent) {
         const p = pos[c.parent];
         const mx = (p.x + x) / 2;
         const dPath = p.y === y ? `M${p.x} ${p.y} L${x} ${y}` : `M${p.x} ${p.y} C${mx} ${p.y} ${mx} ${y} ${x} ${y}`;
-        const e = svgEl("path", { d: dPath, stroke: colors[c.lane] || tone("primary"), "stroke-width": 8, fill: "none", "stroke-linecap": "round" }, svg);
+        const ec = colors[c.lane] || tone("primary");
+        const sk = S().sketch, Rg = rng(++sketchSeq * 31 + 7);
+        const e = svgEl("path", { d: sk ? roughPath(Rg, p.x, p.y, x, y, 7, p.y !== y) : dPath, stroke: ec, "stroke-width": sk ? 6 : 8, fill: "none", "stroke-linecap": "round" }, svg);
         e.style.opacity = 0;
+        if (sk) { e._twin = svgEl("path", { d: roughPath(Rg, p.x, p.y, x, y, 7, p.y !== y), stroke: ec, "stroke-width": 2.6, fill: "none", "stroke-linecap": "round", opacity: 0.7 }, svg);
+          e._twin.style.opacity = 0; }
         edges[c.id] = e;
       }
     });
@@ -368,18 +515,21 @@
     const api = {
       pos, nodes, edges, refs,
       commit(tl, id, t) {
-        if (edges[id]) { tl.set(edges[id], { opacity: 1 }, t); T.draw(tl, edges[id], t, { d: 0.4, ease: "power2.out" }); t += 0.25; }
+        if (edges[id]) { tl.set(edges[id], { opacity: 1 }, t); if (edges[id]._twin) tl.set(edges[id]._twin, { opacity: 0.7 }, t);
+          T.draw(tl, edges[id], t, { d: 0.4, ease: "power2.out" }); t += S().sketch ? 0.4 : 0.25; }
         return T.pop(tl, nodes[id], t);
       },
       // show instantly at time 0 (state carried over from a previous scene)
-      show(ids) { ids.forEach((id) => { nodes[id].style.opacity = 1; if (edges[id]) { edges[id].style.opacity = 1; } }); },
+      show(ids) { ids.forEach((id) => { nodes[id].style.opacity = 1; if (edges[id]) { edges[id].style.opacity = 1; if (edges[id]._twin) edges[id]._twin.style.opacity = 0.7; } }); },
       ref(name, commit, o2 = {}) { // declare a branch label (hidden unless o2.visible)
         const color = col(o2.color) || colors[name] || tone("ink");
         const e = css(h("div", "ev-ref", el, name), { background: color, color: "var(--on-fill)" });
+        if (S().sketch) css(e, { background: tone("bg"), color: color });   // marker outline, coloured ink
         const stem = h("div", "stem", e);
         stem.style.color = color;
         const w = Math.max(150, 40 + name.length * 25) + 20;
         e.style.width = px(w);
+        dress(e, { color, w, h: 80, paper: false });
         refs[name] = { e, stem, w, x0: 0, y0: 0 };
         stack[commit] = (stack[commit] || []).concat(name);
         const xy = refXY(name, commit, stack[commit].length - 1);
@@ -390,7 +540,8 @@
         if (!o2.visible) hidden(e);
         return e;
       },
-      branch(tl, name, t) { const r = refs[name]; return tl.fromTo(r.e, { opacity: 0, y: -50 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, t); },
+      branch(tl, name, t) { const r = refs[name]; if (S().sketch) return drawIn(tl, r.e, t, { d: 0.6 });
+        return tl.fromTo(r.e, { opacity: 0, y: -50 }, { opacity: 1, y: 0, duration: 0.55, ease: "expo.out" }, t); },
       move(tl, name, commit, t) {
         const r = refs[name], from = r.at;
         stack[from] = stack[from].filter((n) => n !== name);
@@ -406,6 +557,7 @@
         const r = refs[name];
         const x = r.cur.x - w - 30, y = r.cur.y + (REF_H - 68) / 2;
         css(e, { left: px(x), top: px(y) });
+        if (S().sketch) { css(e, { background: tone("bg"), color: tone("ink") }); dress(e, { color: tone("warn"), w, h: 68 }); }
         head = { e, w, x0: x, y0: y };
         headOn = name;
         if (!o2.visible) hidden(e);
@@ -445,13 +597,44 @@
       { left: px(o.x || 0), top: px(o.y || 0) });
     if (o.w) e.style.width = px(o.w);
     if (o.center) e.style.justifyContent = "center";
+    dress(e, { color: tone({ good: "good", blue: "primary" }[o.tone] || "accent") });
     return hidden(probe(e));
   }
   function card(el, o) {
     const e = css(h("div", "ev-card", el, (o.title ? "<h3>" + (o.icon ? icon(o.icon) + " " : "") + em(o.title) + "</h3>" : "") + (o.body ? "<p>" + em(o.body) + "</p>" : "") + (o.sub ? '<div class="sub">' + em(o.sub) + "</div>" : "")),
       { left: px(o.x || 0), top: px(o.y || 0), width: px(o.w || 800) });
     if (o.h) e.style.height = px(o.h);
+    dress(e);
     return hidden(probe(e));
+  }
+
+
+  // ------------------------------------------------------------------ punch (bold: one big sentence per shot)
+  // EVKit.punch(stage, { shots: [{ at, text: "新建分支\n*一秒*都不用", tag: "Git" }], end: DUR, size })
+  // Each shot fills about half the screen (auto 140-200 px, lines of 3-5 characters), hard-cuts in at `at`
+  // and is cut away by the next shot. *word* sits on a block of the primary colour. At most one small tag.
+  function punch(stage, o) {
+    const W = o.w || 680, X = o.x == null ? (800 - W) / 2 : o.x, Y = o.y || 0;
+    const shots = o.shots.map((sh) => {
+      const lines = String(sh.text).split("\n");
+      const chars = Math.max(...lines.map((l) => l.replace(/\*/g, "").length));
+      const fs = sh.size || o.size || Math.max(120, Math.min(200, Math.floor(W / Math.max(chars, 1) / 1.02)));
+      const e = probe(css(h("div", "ev-punch", stage, lines.map((l) => "<div>" + em(l) + "</div>").join("")),
+        { left: px(X), top: px(Y), width: px(W), fontSize: px(fs) }));
+      if (sh.tag) h("div", "tag", e, em(sh.tag));
+      return hidden(e);
+    });
+    return {
+      shots,
+      play(tl) {
+        o.shots.forEach((sh, i) => {
+          const e = shots[i];
+          tl.fromTo(e, { opacity: 0, scale: 1.18 }, { opacity: 1, scale: 1, duration: 0.14, ease: "power4.out" }, sh.at);
+          const next = o.shots[i + 1];
+          if (next) tl.set(e, { opacity: 0 }, next.at);
+        });
+      },
+    };
   }
 
   // ================================================================== product intro (产品介绍)
@@ -715,6 +898,6 @@
     };
   }
 
-  window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, tone, col, style: S, code, steps, compare, flow, gitGraph, stat, callout, card,
+  window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, tone, col, style: S, sketch, paper, dress, punch, rng, code, steps, compare, flow, gitGraph, stat, callout, card,
     window: appWindow, shot, note, beforeAfter, meter, sampleTag };
 })();

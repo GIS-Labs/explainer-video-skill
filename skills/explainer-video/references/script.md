@@ -86,15 +86,15 @@
 | `scenes[].narration` | 旁白原文 = 字幕原文 |
 | `scenes[].cues` | 旁白里的原词；`voice` 算出它在场景里第几秒被念到 |
 | `scenes[].visual` | 这一场画面怎么演（分镜说明，写进场景草稿注释） |
-| `style` | 风格包：`tech` / `fresh` / `whiteboard` / `bold`（或中文名），`"auto"` 按主题推荐；对象形式 `{"name", "accent", "layout", "transitions", "track", "theme", "fonts", "type", "reveal", "title_in", "transition_list"}` 固定风格内的组合或覆盖单项，见 `styles.md`。没有这个字段 = `tech` |
+| `style` | 风格包：`tech` / `fresh` / `whiteboard` / `bold`（或中文名），`"auto"` 按主题推荐；对象形式 `{"name", "accent", "layout", "transitions", "track", "theme", "fonts", "type", "reveal", "title_in", "sketch", "paper", "transition_list"}` 固定风格内的组合或覆盖单项，见 `styles.md`。没有这个字段 = `tech` |
 | `voice.engine` | `auto`（按默认引擎、另一个本地引擎、edge-tts 的顺序找已安装的）/ `cosyvoice` / `indextts` / `edge` |
-| `voice.preset` | 音色预设（两个本地引擎通用），见 `assets/voices/voices.json`；不写时用风格包的默认音色 |
+| `voice.preset` | 音色预设（两个本地引擎通用），见 `assets/voices/voices.json`；默认 `bright-female`，与风格包无关 |
 | `voice.indextts` | `emo_vector`（8 维情绪：开心、愤怒、悲伤、害怕、厌恶、忧郁、惊讶、平静，默认只给开心 0.15；`[]` 关闭）、`prompt_wav`（自带参考音）、`whisper_model` |
 | `voice.cosyvoice` | `instruct`（风格指令，宜轻，如“请用自然、亲切的语气讲解。”，空字符串为不加）、`speed`（模型自带语速参数，默认 1.0，不建议改）、`prompt_wav` + `prompt_text`（自带参考音和原文）、`whisper_model` |
 | `voice.post` | 配音后处理：`enabled`（默认 true）、`deess`（去齿音强度，默认 0.25，只在有齿音时起作用）、`high_cut_db`（9 kHz 以上衰减，默认 -1.5 dB，不会超过 -1.5） |
 | `voice.seed` | 本地引擎的随机种子，所有场景共用（默认 1986） |
 | `music` | 背景音乐：`enabled`（默认 true）、`track`（`music.json` 里的名字或自己的文件）、`gain`（停顿时比人声低多少 dB，默认 -6）、`duck`（说话时再压低多少 dB，默认 6）、`attack` / `release`（秒，默认 0.08 / 0.12）、`highpass`（Hz，默认 100）、`presence_hz` / `presence_db`（默认 3500 / 2.5）、`lufs`（整片响度，默认 -14）、`fade_in` / `fade_out`（秒）、`offset`（从曲子第几秒开始） |
-| `voice.pace` | 语速一致（本地引擎）：`anchor`（场景 id：这一场原样保留，其余向它看齐）、`target`（整片总语速，含停顿，默认 6.0 字/秒；`"auto"` = 各场发音语速中位数；也可简写成 `"voice": {"rate": 6.0}`）、`scene_tol`（每场，默认 0.03）、`sentence_tol`（每句对本场，默认 0.10）、`pause_long`（超过它才缩短，默认 0.18）、`pause_sentence` / `pause_comma`（缩短到多少，默认 0.16 / 0.12）、`word_margin`（切点离字和停顿边缘，默认 0.04）、`xfade`（交叉淡化，默认 0.015）、`room_db`（底噪，默认 -60）、`lead`（片头底噪，默认 0.10）、`voice_gap`（换场时字到字，默认 0.40）、`speed_min` / `speed_max`（默认 0.85 / 1.35）、`reseed`（默认 3）、`max_atempo`（默认 0.10）、`min_match`（Whisper 匹配度下限，默认 0.90）、`enabled`。0.7.0 的 `voice.rate.target` 仍会读作 `target` |
+| `voice.pace` | 语速一致（本地引擎）：`anchor`（场景 id：这一场原样保留，其余向它看齐）、`target`（整片总语速，含停顿，默认 6.0 字/秒；`"auto"` = 各场发音语速中位数；也可简写成 `"voice": {"rate": 6.0}`）、`scene_tol`（每场，默认 0.03）、`sentence_tol`（每句对本场，默认 0.10）、`pause_long`（超过它才缩短，默认 0.18）、`pause_sentence` / `pause_comma`（缩短到多少，默认 0.16 / 0.12）、`word_margin`（切点离字和停顿边缘，默认 0.04）、`xfade`（交叉淡化，默认 0.015）、`room_db`（底噪，默认 -60）、`lead`（片头底噪，默认 0.10）、`voice_gap`（换场时字到字，默认 0.40）、`speed_min` / `speed_max`（默认 0.85 / 1.35）、`reseed`（默认 3）、`max_atempo`（默认 0.10）、`min_match`（Whisper 匹配度下限，默认 0.90）、`relisten`（成片听写低于下限时换种子重合成的次数，默认 4，用完仍不达标就报错停止）、`enabled`。0.7.0 的 `voice.rate.target` 仍会读作 `target` |
 | `voice.edge` | `name`（音色，`edge-tts --list-voices`）、`rate` |
 | `timing` | 片头留白、场景间隔、片尾停留（秒） |
 | `theme` | 覆盖设计规范里的颜色变量（`design-system.md`） |

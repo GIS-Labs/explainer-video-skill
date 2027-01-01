@@ -1,5 +1,6 @@
 """Style packs (风格包): colours + background, fonts, chrome and component styling, transitions and motion,
-background music, default voice and rate, bundled per look. See references/styles.md.
+background music, bundled per look. The voice (preset, rate) is not part of a pack: it comes from script.json's
+top-level "voice" only (default bright-female, 6.0 字/秒). See references/styles.md.
 
     assets/styles/styles.json        one entry per pack (tech, fresh, whiteboard, bold)
     templates/styles/<name>.css      the pack's CSS, in sections: index (background + components),
@@ -15,7 +16,7 @@ script.json:
               "title_in": "blur", "transition_list": ["float", "bloom"]}
   accent / layout / transitions / track   1-based pick inside the pack; left out = rotated per video
                                           (from a hash of the title), so two videos in one pack differ
-  top-level "theme", "voice", "music" still override the pack's values key by key.
+  top-level "theme" and "music" still override the pack's values key by key.
 A script.json without "style" keeps the original look (tech).
 
     python styles.py                     list the packs
@@ -130,10 +131,11 @@ def resolve(data: dict) -> dict:
         "drift": o.get("drift", p.get("drift", [0, 0])),
         "reveal": o.get("reveal", p.get("reveal", "pop")),
         "title_in": o.get("title_in", p.get("title_in", "blur")),
+        "sketch": bool(o.get("sketch", p.get("sketch", False))),     # hand-drawn outlines + pen (whiteboard)
+        "paper": bool(o.get("paper", p.get("paper", False))),        # stacked paper cards, tape, sticker (fresh)
         "transitions": o.get("transition_list") or opts["transitions"][picks["transitions"]],
         "layout": picks["layout"],
         "music": music,
-        "voice": dict(p.get("voice") or {}),
     }
 
 
@@ -143,13 +145,7 @@ def apply(data: dict) -> dict:
     out = dict(data)
     out["_style"] = st
     out["theme"] = st["theme"]
-    v = dict(data.get("voice") or {})
-    for k, val in st["voice"].items():
-        # an explicit pace target outranks the pack's rate
-        if k == "rate" and ("rate" in v or "target" in (v.get("pace") or {})):
-            continue
-        v.setdefault(k, val)
-    out["voice"] = v
+    # the voice is not part of a pack: every pack uses the top-level voice (default bright-female, 6.0 字/秒)
     m = data.get("music")
     if m is not False:
         out["music"] = {**st["music"], **(m or {})}
@@ -270,7 +266,7 @@ def main() -> None:
             print(f"  {k:<11} {len(h)}  {' '.join(dict.fromkeys(h))}")
         return
     for k, v in packs().items():
-        print(f"{k:<11} {v['label']}  适合：{v['fits']}  音色 {v['voice'].get('preset')} {v['voice'].get('rate')} 字/秒  音乐 {', '.join(v['music']['tracks'])}")
+        print(f"{k:<11} {v['label']}  适合：{v['fits']}  音乐 {', '.join(v['music']['tracks'])}")
 
 
 if __name__ == "__main__":

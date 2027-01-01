@@ -9,7 +9,7 @@
 - **配音**：两个本地引擎可选（需要 NVIDIA 显卡）：[CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B）和 B 站的 [IndexTTS-2.5](https://github.com/index-tts/index-tts)；每个场景整段合成，自带 7 个音色预设（来自 AISHELL-3，Apache-2.0）和轻度去齿音；没有显卡时退回 [edge-tts](https://github.com/rany2/edge-tts)。
 - **字幕**：CosyVoice 不给逐字时间，用 Whisper 识别 + 原文对齐补上；识别结果和原文对不上的句子会自动重合成。
 - **中文字体**：Noto Sans SC 按用到的字做子集打包进工程，渲染不依赖系统字体。
-- 4 套风格包（科技深色 / 清新浅色 / 手绘白板 / 快节奏大字），每套打包配色背景、字体、版式、转场动效、背景音乐、默认音色和语速；按主题自动推荐，`script.json` 的 `style` 可指定，风格内的强调色、版式、转场、音乐按视频轮换。详见 `skills/explainer-video/references/styles.md`。
+- 4 套风格包（科技深色 / 清新浅色的纸卡贴纸 / 手绘白板的边讲边画 / 快节奏大字的一幕一句话），每套打包配色背景、字体、版式、转场动效、背景音乐（旁白 4 套统一）；按主题自动推荐，`script.json` 的 `style` 可指定，风格内的强调色、版式、转场、音乐按视频轮换。详见 `skills/explainer-video/references/styles.md`。
 - 按风格包配一首 CC0 背景音乐（说话时自动压低约 12 dB，整片 -14 LUFS），同时输出只有人声的版本；不自动发布，最后由你手动上传。
 
 样片：`examples/git-branch`（“Git 分支是怎么工作的”，约 71 秒）。

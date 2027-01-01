@@ -1,6 +1,8 @@
 # 风格包（style packs）
 
-一个风格包把一条视频的“长相和声音”打包在一起：配色和背景、字体、版式和组件样式、转场和动效、背景音乐、默认音色和语速。场景文件不用改，换 `style` 就换整套外观。
+一个风格包把一条视频的长相打包在一起：配色和背景、字体、版式和组件样式、转场和动效、背景音乐。场景文件基本不用改，换 `style` 就换整套外观。
+
+**旁白不属于风格包**：4 套都用同一套旁白（顶层 `voice`，默认元气女声 `bright-female`、总语速 6.0 字/秒），风格包不覆盖音色和语速。
 
 - 数据：`assets/styles/styles.json`（每套一项）
 - 样式：`templates/styles/<名称>.css`（分节：`index` 背景和组件、`chrome` 章节标签/标题/进度条、`captions` 字幕、`cover` 封面）
@@ -9,12 +11,12 @@
 
 ## 第一批 4 套
 
-| 名称 | 中文名 | 适合 | 背景 | 标题字体 / 正文 / 字幕 | 动效 | 音乐 | 默认音色、语速 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `tech` | 科技深色 | 技术原理、开发工具、软件测评 | 深蓝渐变 + 两团光晕 + 缓慢平移的网格 | 思源黑体 Black / 思源黑体 / 思源黑体 | 弹出；转场 zoom、push、left、rise、iris | Keeping Cool、Windows Down（lo-fi） | bright-female 元气女声，6.0 字/秒 |
-| `fresh` | 清新浅色 | 软件推荐、效率技巧、教程 | 奶油底 + 柔和色光 + 点阵 | 霞鹜文楷 / 思源黑体 / 思源黑体 | 柔和上浮；转场 float、bloom、slide | So Broke（原声吉他）、Apple Cider | soft-female 温柔女声，6.0 字/秒 |
-| `whiteboard` | 手绘白板 | 概念科普、知识讲解 | 白板（可选方格纸、白板边框） | 站酷快乐体 / 霞鹜文楷 / 霞鹜文楷 | **边讲边画**：部件像马克笔一样从左往右描出来，标题逐字写出；转场 wipe、page、fade | Foggy Headed、Snow Drift（钢琴） | calm-male 沉稳男声，6.0 字/秒 |
-| `bold` | 快节奏大字 | 清单类（“5 个神器”）、热点 | 近黑底 + 强对比色块 + 网点 | 站酷庆科黄油体 / 思源黑体 / 思源黑体 Black | 快速砸入；转场 slam、whip、drop（离场 0.16 秒硬切） | The Rush、Signal Pursuit（电子） | bright-female 元气女声，6.6 字/秒 |
+| 名称 | 中文名 | 适合 | 版式 | 标题字体 / 正文 / 字幕 | 动效 | 音乐 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tech` | 科技深色 | 技术原理、开发工具、软件测评 | 深蓝渐变 + 光晕 + 平移网格；标题、主视觉、字幕三段 | 思源黑体 Black / 思源黑体 / 思源黑体 | 弹出；转场 zoom、push、left、rise、iris | Keeping Cool、Windows Down（lo-fi） |
+| `fresh` | 清新浅色 | 软件推荐、效率技巧、教程 | **卡片堆叠 / 贴纸风**：主视觉放在两张叠放、略微倾斜的纸卡上，带胶带和圆形贴纸；卡片、提示条各自歪一点、贴一条胶带 | 霞鹜文楷 / 思源黑体 / 思源黑体 | 部件轻轻落下（`drop`）；转场 fall（纸卡落下）、flip（翻页）、slide | So Broke（原声吉他）、Apple Cider |
+| `whiteboard` | 手绘白板 | 概念科普、知识讲解 | **真手绘**：所有描边是抖动、不闭合、粗细两道的手绘线（框、圆圈、连线、标签），标题强调词手绘圈注/下划线/荧光笔，章节标签和字幕是手绘框 | 站酷快乐体 / 霞鹜文楷 / 霞鹜文楷 | **边讲边画**：部件出现时由笔画逐段描出，一支马克笔跟着笔尖走，画完内容再出现；标题逐字写出；转场 wipe、page、fade | Foggy Headed、Snow Drift（钢琴） |
+| `bold` | 快节奏大字 | 清单类（“5 个神器”）、热点 | **一幕一句话**：不画场景标题，主视觉是 `K.punch` 大字（140–200px、3 行左右铺满半屏），一句话讲完硬切下一句；最多一个关键词标签；顶部黄条、底部红条 | 站酷庆科黄油体 / 思源黑体 / 思源黑体 Black | 硬切（cut）、slam、whip | The Rush、Signal Pursuit（电子） |
 
 颜色含义在 4 套里一致：`--primary` 主体对象，`--accent` 强调和新出现的对象，`--good` / `--bad` / `--warn` 对、错、提醒。
 
@@ -48,18 +50,23 @@
 | `theme` | 颜色变量，如 `{"primary": "#e0452b"}`；也可以用顶层 `theme`（优先级最高） |
 | `fonts` | `{"title": "zcool-kuaile", "body": "noto-sans-sc", "caption": "lxgw-wenkai"}`，取值见 `assets/fonts/fonts.json` |
 | `type` | `h1` / `hero`（标题字号）、`title_weight`、`caption` / `caption_weight`（字幕字号、字重）、`radius` |
-| `reveal` | 部件出现方式：`pop` / `float` / `slam` / `draw` |
+| `reveal` | 部件出现方式：`pop` / `float` / `drop` / `slam` / `draw` |
+| `sketch` | `true` = 手绘描边 + 马克笔（白板） |
+| `paper` | `true` = 叠放纸卡、胶带、贴纸（清新） |
 | `title_in` | 标题入场：`blur` / `float` / `write` / `slam` |
 | `transition_list` | 自定义转场序列，如 `["wipe", "fade"]` |
 | `background` / `drift` | 背景类型（由样式表决定）/ 背景层整片平移的距离 `[x, y]` |
 
-音色、语速、音乐用顶层字段覆盖，规则和以前一样：`"voice": {"preset": "warm-female", "rate": 5.6}`、`"music": {"track": "keeping-cool", "gain": -7}` 或 `"music": {"enabled": false}`。顶层 `voice.pace.target` 也会盖过风格包的语速。
+音乐用顶层字段覆盖：`"music": {"track": "keeping-cool", "gain": -7}` 或 `"music": {"enabled": false}`。音色和语速只认顶层 `voice`（风格包不设），4 套默认一样。
 
 ## 场景文件怎么写才能跟着风格包走
 
 - 转场写 `K.enter(tl, stage)` 和 `K.exit(tl, stage, null, DUR)`，不写具体种类，由风格包按场景轮换。写了具体种类（如 `"zoom"`）就固定用它。
 - 颜色写 `"var(--primary)"` / `"var(--accent)"`，不要写死十六进制：`gitGraph` 的 `colors`、`flow` 节点和连线的 `color`、`packet` 的 `color` 都认这种写法；要在 JS 里拿到具体颜色用 `K.tone("primary", 0.5)`。
-- 部件出现用 `K.T.pop` / `rise` / `slide` 或组件自带的方法，风格包会自动换成对应的动效（白板描出来、大字砸进来、清新浮上来）；某个部件不想跟随，传 `{ plain: true }`。
+- 部件出现用 `K.T.pop` / `rise` / `slide` 或组件自带的方法，风格包会自动换成对应的动效（白板由笔描出来、清新的卡片落下来、大字砸进来）；某个部件不想跟随，传 `{ plain: true }`。
+- 白板：组件会自动加手绘描边（`K.sketch`），连线自动变成手绘线；自己画的元素想要手绘框，调 `K.sketch(el, { color, shape: "circle" })`，出现时用 `K.T.drawIn`。
+- 清新：舞台上的叠放纸卡、胶带、贴纸在 `K.enter` 时自动加上；组件自动歪一点、贴胶带。
+- 快节奏大字：每一场的主视觉写成 `K.punch(stage, { shots: [{ at, text: "新建分支\n*一秒*\n都不用", tag }] }).play(tl)`，每条 3 行左右、每行 3–5 个字，`at` 用旁白的 cue 时间，一句讲完立刻切下一句；这一套不画 `title`（封面仍用）。
 - 浅色风格里，截图窗口、终端仍然是深色面板（和产品深色主题截图一致），不用改。
 
 ## 素材版权
@@ -89,7 +96,7 @@
 
 ## 新增一套风格包
 
-1. 在 `styles.json` 加一项：`label`、`fits`、`keywords`（推荐用）、`theme`（下表的变量都要给）、`fonts`、`type`、`background`、`drift`、`reveal`、`title_in`、`music.tracks`（1–2 首，先加进 `music.json`）、`voice`、`variants`（`accent` / `layout` / `transitions` 各 2–3 种）。
+1. 在 `styles.json` 加一项：`label`、`fits`、`keywords`（推荐用）、`theme`（下表的变量都要给）、`fonts`、`type`、`background`、`drift`、`reveal`、`title_in`、`sketch` / `paper`（可选）、`music.tracks`（1–2 首，先加进 `music.json`）、`variants`（`accent` / `layout` / `transitions` 各 2–3 种）。
 2. 写 `templates/styles/<名称>.css`：`index` 节定义 `#ground`（底色和色块）、`#grid`（装饰层，会整片平移）、`#vignette`（遮罩或边框）和组件覆盖；`chrome` / `captions` / `cover` 节按需。版式变体用 `.lay-0` / `.lay-1` / `.lay-2` 开头的选择器，build 时只保留选中的那一种（HyperFrames 会把子合成的样式限定在合成内部，所以不能靠根节点上的 class）。
 3. 新字体先放进 Release `fonts-v1`，在 `fonts.json` 登记许可证、来源和 SHA-256；只收能免费商用的。
 4. 用同一个样片主题出一条，过 check、版面审核和音频自检。

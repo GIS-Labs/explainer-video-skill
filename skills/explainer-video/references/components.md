@@ -203,6 +203,12 @@ M.text(tl, 0.95, "*快满了*"); // 换掉右侧文字
 - 手绘白板：`wipe`（像擦白板一样揭开/擦掉）、`page`、`fade`
 - 快节奏大字：`slam`、`whip`、`drop`（入场 0.24–0.3 秒，离场 0.16 秒硬切）
 
+## 风格包专用
+
+- `K.punch(stage, { shots: [{ at, text, tag }], y, w, size })` → `.play(tl)`：快节奏大字的一句话镜头。`text` 用 `\n` 分行（每行 3–5 个字，3 行左右铺满半屏，字号自动 140–200px），`*词*` 垫主色块；`tag` 是一个小关键词标签（可省）；每条在 `at` 砸进来，下一条出现时被硬切掉。
+- `K.sketch(el, { color, shape: "rect" | "circle", sw })`：给元素加手绘描边（白板风格包里组件会自动加）；`K.T.drawIn(tl, el, t)` 让笔把它描出来。
+- `K.paper(el)`：把元素变成略歪、贴胶带的纸卡（清新风格包里组件会自动加）。
+
 ## 颜色 `K.tone` / `K.col`
 
 场景里不要写死十六进制颜色，写 `"var(--primary)"` / `"var(--accent)"`：`gitGraph` 的 `colors`、`flow` 的节点和连线 `color`、`packet` 的 `color`、`ref` 的 `color` 都会解析成当前风格包的颜色。JS 里要具体值用 `K.tone("primary")`、`K.tone("accent", 0.5)`（带透明度），`K.col("var(--good)")`。

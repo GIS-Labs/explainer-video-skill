@@ -1,11 +1,13 @@
-/* style pack: whiteboard (手绘白板): white board, marker-ink outlines with hand-drawn corners, handwritten titles;
-   parts are drawn in while the voice names them (EV_STYLE.reveal = "draw").
-   Layout variants: .lay-0 plain board + wavy underline · .lay-1 graph paper + circled emphasis · .lay-2 board frame + highlighter */
+/* style pack: whiteboard (手绘白板): a real whiteboard look. Every outline is drawn by EVKit (EV_STYLE.sketch):
+   seeded wobbly strokes that overshoot or stop short, two passes of different weight, drawn in by a marker pen
+   while the voice names the part. Chip, captions and title marks use hand-drawn SVG frames.
+   Layout variants: .lay-0 board + hand-drawn underline · .lay-1 graph paper + hand-drawn circle · .lay-2 board frame + highlighter */
 /* @section index */
-:root { --r-lg: 18px; --r-md: 14px; --r-sm: 10px; --hand: 255px 16px 225px 16px / 16px 225px 16px 255px; --hand2: 16px 225px 16px 255px / 255px 16px 225px 16px; }
+:root { --r-lg: 6px; --r-md: 6px; --r-sm: 6px; }
 #ground { position: absolute; inset: 0; z-index: 0;
-  background: radial-gradient(520px 200px at 22% 24%, rgba(35,38,46,0.035), transparent 70%),
-              radial-gradient(600px 240px at 78% 70%, rgba(35,38,46,0.03), transparent 70%),
+  background: radial-gradient(560px 180px at 24% 22%, rgba(35,38,46,0.045), transparent 70%),
+              radial-gradient(640px 220px at 76% 68%, rgba(35,38,46,0.04), transparent 70%),
+              linear-gradient(172deg, transparent 0 38%, rgba(35,38,46,0.025) 38% 41%, transparent 41% 63%, rgba(35,38,46,0.02) 63% 65%, transparent 65%),
               linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
 #grid { position: absolute; left: -144px; top: -144px; width: 1368px; height: 2208px; z-index: 1; background: none; }
 .lay-1 #grid { background-image: linear-gradient(color-mix(in srgb, var(--primary) 9%, transparent) 2px, transparent 2px),
@@ -13,17 +15,16 @@
 #vignette { position: absolute; inset: 0; z-index: 2; background: none; }
 .lay-2 #vignette { inset: 22px; border-radius: 22px; border: 12px solid #cfd2d8; box-shadow: inset 0 0 0 3px #b9bdc5, 0 0 0 3px #e3e5e9; }
 
-/* components: marker outlines, no shadows, hand-drawn corners */
-.ev-card, .ev-step, .ev-cmp, .ev-note, .ev-callout { background: #ffffff; border: 4px solid var(--ink); border-radius: var(--hand); box-shadow: none; backdrop-filter: none; }
-.ev-step:nth-child(even), .ev-callout { border-radius: var(--hand2); }
-.ev-node { background: #ffffff; border-width: 4px; border-radius: var(--hand); box-shadow: none; }
-.ev-callout { color: var(--ink); border-color: var(--accent); }
-.ev-callout.good { background: #ffffff; border-color: var(--good); }
-.ev-callout.blue { background: #ffffff; border-color: var(--primary); }
-.ev-commit { background: #ffffff; border-width: 6px; box-shadow: none; color: var(--ink); }
-.ev-ref { border-radius: 14px 40px 16px 36px / 36px 14px 40px 16px; box-shadow: none; }
-.ev-head { box-shadow: none; }
-.ev-code { background: #ffffff; color: var(--ink); border: 4px solid var(--ink); border-radius: var(--hand2); box-shadow: none; }
+/* components: white boxes, no CSS borders or shadows (the strokes come from EVKit) */
+.ev-card, .ev-step, .ev-cmp, .ev-note, .ev-callout, .ev-code, .ev-node { background: #ffffff; box-shadow: none; backdrop-filter: none; border-radius: 6px; }
+.ev-callout { color: var(--ink); }
+.ev-callout.good, .ev-callout.blue { background: #ffffff; }
+.ev-commit { background: #ffffff; box-shadow: none; color: var(--ink); }
+.ev-ref { box-shadow: none; border-radius: 6px; font-family: var(--font-title); font-weight: 400; }
+.ev-ref .stem { opacity: 0.9; width: 3px; }
+.ev-head { box-shadow: none; border-radius: 6px; font-family: var(--font-title); font-weight: 400; }
+.ev-head::after { display: none; }
+.ev-code { color: var(--ink); }
 .ev-code .bar { border-bottom: 3px dashed var(--dim); }
 .ev-code .p { color: var(--good); } .ev-code .k { color: var(--primary); } .ev-code .s { color: var(--accent); } .ev-code .c { color: var(--muted); }
 .ev-stat .v { color: var(--accent); font-family: var(--font-title); font-weight: 400; }
@@ -32,15 +33,20 @@
 .ev-cmp .row { background: transparent; border-bottom: 3px dashed var(--dim); border-radius: 0; }
 
 /* @section chrome */
-.ev-chip { background: transparent; color: var(--ink); border: 3px solid var(--ink); border-radius: 30px 8px 28px 10px / 10px 28px 8px 30px; }
-.lay-0 .ttl .ev-em { text-decoration: underline wavy var(--accent); text-decoration-thickness: 5px; text-underline-offset: 16px; }
-.lay-1 .ttl .ev-em { border: 5px solid var(--accent); border-radius: 50% 44% 52% 40% / 56% 48% 60% 46%; padding: 0 0.16em; }
-.lay-2 .ttl .ev-em { color: var(--ink); background: linear-gradient(transparent 52%, rgba(255,214,0,0.6) 52%, rgba(255,214,0,0.6) 90%, transparent 90%); }
-.seg { background: transparent; border: 2px solid var(--dim); height: 10px; }
+.ev-chip { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%2323262e' stroke-linecap='round'%3E%3Cpath stroke-width='3.8' d='M-6 9 C90 -2 250 14 406 2 M397 -6 C405 35 392 66 400 106 M407 94 C290 104 110 88 -5 99 M6 108 C-3 72 10 30 1 -7' vector-effect='non-scaling-stroke'/%3E%3Cpath stroke-width='1.7' opacity='0.75' d='M4 3 C150 10 270 -1 394 9 M391 4 C396 44 388 74 394 97 M12 94 C5 60 13 35 8 10' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; color: var(--ink); border: 0; border-radius: 0; }
+.ttl .ev-em { position: relative; display: inline-block; }
+.lay-0 .ttl .ev-em::after { content: ""; position: absolute; left: -4%; right: -4%; bottom: -0.16em; height: 0.24em; background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 30' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='6' d='M3 14 C40 6 80 22 120 12 C150 5 175 16 197 9'/%3E%3Cpath stroke-width='3' d='M12 24 C60 17 120 27 190 18'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 30' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='6' d='M3 14 C40 6 80 22 120 12 C150 5 175 16 197 9'/%3E%3Cpath stroke-width='3' d='M12 24 C60 17 120 27 190 18'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.lay-1 .ttl .ev-em::after { content: ""; position: absolute; left: -16%; right: -16%; top: -20%; bottom: -16%; background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M30 80 C6 64 8 26 52 14 C96 2 170 6 190 36 C206 62 170 90 110 93 C60 96 18 86 14 60 C11 40 40 18 82 12' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M30 80 C6 64 8 26 52 14 C96 2 170 6 190 36 C206 62 170 90 110 93 C60 96 18 86 14 60 C11 40 40 18 82 12' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.lay-2 .ttl .ev-em { color: var(--ink); }
+.lay-2 .ttl .ev-em::before { content: ""; position: absolute; left: -3%; right: -3%; top: 38%; bottom: 2%; z-index: -1; background: rgba(255,214,0,0.62);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath d='M2 20 C60 12 140 24 198 14 L196 50 C130 56 70 46 4 52 Z' fill='black'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath d='M2 20 C60 12 140 24 198 14 L196 50 C130 56 70 46 4 52 Z' fill='black'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.seg { background: transparent; border: 2px solid var(--dim); height: 10px; border-radius: 6px; }
 .seg .fill { background: var(--ink); }
 
 /* @section captions */
-.cap span { border: 3px solid var(--ink); border-radius: 22px 8px 24px 10px / 10px 24px 8px 22px; }
+.cap span { background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%2323262e' stroke-linecap='round'%3E%3Cpath stroke-width='3.8' d='M-6 9 C90 -2 250 14 406 2 M397 -6 C405 35 392 66 400 106 M407 94 C290 104 110 88 -5 99 M6 108 C-3 72 10 30 1 -7' vector-effect='non-scaling-stroke'/%3E%3Cpath stroke-width='1.7' opacity='0.75' d='M4 3 C150 10 270 -1 394 9 M391 4 C396 44 388 74 394 97 M12 94 C5 60 13 35 8 10' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: none; }
 
 /* @section cover */
 #title { color: var(--title-ink); }
