@@ -1,0 +1,170 @@
+"""Background music: royalty-free tracks, ducked under the voice, whole film normalised to -14 LUFS.
+
+Tracks are listed in assets/music/music.json (title, artist, license, source page, SHA-256, download URL).
+Only tracks that may be used commercially without attribution are listed (CC0). The audio files are not in
+the git repo: they are downloaded on first use from the GitHub release `music-v1` into
+$EV_CACHE/music (default ~/.cache/explainer-video/music) and checked against their SHA-256.
+
+    python music.py [track ...]      fetch / check tracks (all when none given)
+
+script.json:
+    "music": {"enabled": true, "track": "keeping-cool", "gain": -20, "duck": 5, "lufs": -14,
+              "fade_in": 1.0, "fade_out": 2.5, "offset": 0}
+  track   a name from music.json, or a path to your own file (you are responsible for its licence)
+  gain    music level in dB relative to the voice while nobody speaks (pauses, scene changes)
+  duck    extra dB the music goes down while the voice speaks (sidechain-style, 80 ms attack / 350 ms release)
+  lufs    integrated loudness of the finished film (both the music and the voice-only version)
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import voices  # noqa: E402  (sha256 + verified download)
+
+MUSIC = HERE.parent / "assets" / "music"
+CACHE = Path(os.environ.get("EV_CACHE", Path.home() / ".cache" / "explainer-video")) / "music"
+SR = 48000
+DEFAULT = {"enabled": True, "track": "keeping-cool", "gain": -20.0, "duck": 5.0, "lufs": -14.0,
+           "fade_in": 1.0, "fade_out": 2.5, "offset": 0.0}
+
+
+class MusicError(RuntimeError):
+    pass
+
+
+def tracks() -> dict:
+    f = MUSIC / "music.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def cfg_of(data: dict) -> dict:
+    m = data.get("music")
+    if m is False:
+        return {**DEFAULT, "enabled": False}
+    return {**DEFAULT, **(m or {})}
+
+
+def ensure(name: str, quiet: bool = False) -> Path:
+    """A verified local copy of track `name` (or the path itself when `name` is a file)."""
+    if Path(name).is_file():
+        return Path(name)
+    allt = tracks()
+    if name not in allt:
+        raise MusicError(f"unknown music track '{name}': {', '.join(allt) or 'assets/music/music.json missing'}")
+    t = allt[name]
+    for p in (MUSIC / t["file"], CACHE / t["file"]):
+        if p.is_file() and voices.sha256(p) == t["sha256"]:
+            return p
+    CACHE.mkdir(parents=True, exist_ok=True)
+    dst, errors = CACHE / t["file"], []
+    for u in [x for x in (t.get("url"), t.get("mirror")) if x]:
+        if not quiet:
+            print(f"  downloading music '{name}' <- {u}", file=sys.stderr, flush=True)
+        try:
+            voices._download(u, dst, t["sha256"])
+            return dst
+        except Exception as e:  # noqa: BLE001 - try the next URL
+            errors.append(f"{u}: {e}")
+    raise MusicError(f"music '{name}' could not be downloaded:\n" + "".join(f"    {e}\n" for e in errors)
+                     + f"  fix: download it from {t.get('source_url')} and put it at {CACHE / t['file']} (SHA-256 {t['sha256']}),\n"
+                     + '       or set "music": {"enabled": false} in script.json')
+
+
+def _load(path, ff: str, start: float = 0.0, dur: float | None = None) -> np.ndarray:
+    cmd = [ff, "-v", "error", "-ss", f"{start:.3f}"] + (["-t", f"{dur:.3f}"] if dur else []) + \
+          ["-i", str(path), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"]
+    raw = subprocess.run(cmd, check=True, capture_output=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).copy()
+
+
+def _save(path, a: np.ndarray, ff: str) -> None:
+    subprocess.run([ff, "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-i", "-", "-c:a", "pcm_s16le", str(path)],
+                   input=np.clip(a, -1, 1).astype(np.float32).tobytes(), check=True)
+
+
+def _frames_db(mono: np.ndarray, frame: float = 0.01) -> np.ndarray:
+    n = int(SR * frame)
+    k = len(mono) // n
+    return 20 * np.log10(np.sqrt((mono[: k * n].reshape(k, n) ** 2).mean(axis=1)) + 1e-9)
+
+
+def _active_db(mono: np.ndarray) -> float:
+    """Level of the voice while it speaks (frames above -45 dB)."""
+    db = _frames_db(mono)
+    act = db[db > -45]
+    return float(10 * np.log10(np.mean(10 ** (act / 10)))) if len(act) else -30.0
+
+
+def _duck_curve(mono: np.ndarray, duck_db: float) -> np.ndarray:
+    """Per-sample gain (dB): -duck_db while the voice speaks, 0 otherwise; 80 ms attack, 350 ms release."""
+    frame = 0.01
+    db = _frames_db(mono, frame)
+    on = (db > -40).astype(np.float64)
+    env = np.zeros_like(on)
+    a_att, a_rel = 1 - np.exp(-frame / 0.08), 1 - np.exp(-frame / 0.35)
+    v = 0.0
+    for i, x in enumerate(on):
+        v += (x - v) * (a_att if x > v else a_rel)
+        env[i] = v
+    g = np.repeat(-duck_db * env, int(SR * frame))
+    return np.concatenate([g, np.full(max(0, len(mono) - len(g)), g[-1] if len(g) else 0.0)])[: len(mono)]
+
+
+def loudnorm(src, dst, ff: str, lufs: float) -> dict:
+    """Two-pass EBU R128 normalisation to `lufs` (true peak -1.5 dBTP, linear gain)."""
+    f1 = f"loudnorm=I={lufs}:TP=-1.5:LRA=11:print_format=json"
+    r = subprocess.run([ff, "-hide_banner", "-i", str(src), "-af", f1, "-f", "null", "-"], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    m = json.loads(re.findall(r"\{[^{}]*\"input_i\"[^{}]*\}", r.stderr)[-1])
+    f2 = (f"loudnorm=I={lufs}:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+          f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    subprocess.run([ff, "-y", "-v", "error", "-i", str(src), "-af", f2, "-ar", str(SR), str(dst)], check=True)
+    return m
+
+
+def measure_lufs(path, ff: str) -> float:
+    r = subprocess.run([ff, "-hide_banner", "-i", str(path), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)[-1])
+
+
+def mix(voice_wav: Path, out_wav: Path, cfg: dict, ff: str) -> dict:
+    """voice (the rendered film's audio) + ducked music -> out_wav (not yet loudness-normalised)."""
+    v = _load(voice_wav, ff)
+    dur = len(v) / SR
+    track = ensure(cfg["track"])
+    m = _load(track, ff, float(cfg["offset"]))
+    if len(m) < len(v):  # loop the track when the film is longer
+        m = np.concatenate([m] * (len(v) // max(len(m), 1) + 1))
+    m = m[: len(v)]
+    vmono, mmono = v.mean(axis=1), m.mean(axis=1)
+    base = _active_db(vmono) + float(cfg["gain"]) - float(10 * np.log10(np.mean(mmono ** 2) + 1e-12))
+    g_db = base + _duck_curve(vmono, float(cfg["duck"]))
+    g = 10 ** (g_db / 20)
+    fi, fo = int(float(cfg["fade_in"]) * SR), int(float(cfg["fade_out"]) * SR)
+    env = np.ones(len(v))
+    if fi:
+        env[:fi] = np.linspace(0, 1, fi) ** 2
+    if fo:
+        env[-fo:] = np.linspace(1, 0, fo) ** 2
+    out = v + m * (g * env)[:, None]
+    _save(out_wav, out, ff)
+    return {"track": str(track.name), "duration": round(dur, 2), "music_vs_voice_db": round(float(cfg["gain"]), 1),
+            "ducked_vs_voice_db": round(float(cfg["gain"]) - float(cfg["duck"]), 1)}
+
+
+if __name__ == "__main__":
+    for n in sys.argv[1:] or list(tracks()):
+        try:
+            print(f"ok {n}: {ensure(n)}")
+        except MusicError as e:
+            print(f"FAIL {e}")

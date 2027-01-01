@@ -16,7 +16,9 @@
 }
 
 /* ---------- stage: the main-visual box every scene draws into (x 80..880, y 460..1290) */
-.ev-stage { position: absolute; left: 80px; top: 460px; width: 800px; height: 830px; font-family: var(--font); color: var(--ink); }
+/* centred on the frame's middle line x = 540; below y 780 keep elements within x 200..880 (stage-local 60..740),
+   mirroring the platforms' right-hand button column; above y 780 they may use x 65..1015 (stage-local -75..875) */
+.ev-stage { position: absolute; left: 140px; top: 460px; width: 800px; height: 830px; font-family: var(--font); color: var(--ink); }
 .ev-stage.hero { top: 640px; height: 650px; }
 
 /* ---------- card */

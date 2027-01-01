@@ -5,8 +5,8 @@ edits:
 
 - clean-up: runs of digital silence inside the model output (where it joins its own sentence pieces)
   are filled with room tone taken from the model's own quiet passages (about -60 dB);
-- pauses: natural pauses are kept; only pauses longer than 300 ms are shortened (sentence 250 ms,
-  comma / other 150 ms). Cuts stay at least 40 ms away from every word (Whisper word times) and from
+- pauses: natural pauses are kept; only pauses longer than 180 ms are shortened (sentence 160 ms,
+  comma / other 120 ms; a brisk, even delivery). Cuts stay at least 40 ms away from every word (Whisper word times) and from
   the edges of the pause, and every join is a 15 ms equal-power crossfade;
 - clip edges: fixed room-tone lead and tail; the tail covers the scene change, so there is no digital
   silence between two scenes either and the gap from last word to next first word is the same;
@@ -29,11 +29,12 @@ FRAME = 0.01                                   # 10 ms frames for pause detectio
 SENT_P = set("。！？!?；;")                      # sentence-level pause
 COMMA_P = set("，,、：:")                        # comma-level pause
 PACE_DEFAULT = {
-    "target": 4.8,             # film rate in 字/秒 incl. pauses (picked by ear), or "auto" (median articulation)
+    "target": 4.9,             # film rate in 字/秒 incl. pauses (picked by ear), or "auto" (median articulation)
     "scene_tol": 0.03,         # each scene's articulation rate vs the film's
     "sentence_tol": 0.10,      # each sentence vs its scene
-    "pause_long": 0.30,        # only pauses longer than this are shortened ...
-    "pause_sentence": 0.25, "pause_comma": 0.15,   # ... to this (sentence end / comma or other)
+    "anchor": None,            # a scene id: its articulation rate becomes the film's (that scene keeps its take)
+    "pause_long": 0.18,        # only pauses longer than this are shortened ...
+    "pause_sentence": 0.16, "pause_comma": 0.12,   # ... to this (sentence end / comma or other)
     "word_margin": 0.04,       # a cut stays this far from a word and from the pause edges
     "xfade": 0.015,            # equal-power crossfade at every join
     "room_db": -60.0,          # room tone level used to fill digital silence and pad the edges
@@ -102,7 +103,7 @@ def digital_runs(a: np.ndarray, min_len: float = 0.005) -> list[tuple[int, int]]
     return [(int(s), int(e)) for s, e in zip(starts, ends) if e - s >= m]
 
 
-def glitches(a: np.ndarray, frame: float = 0.005) -> dict:
+def glitches(a: np.ndarray, frame: float = 0.005, strict: bool = True) -> dict:
     """Abrupt onsets / endings (< -55 dB <-> > -30 dB within 10 ms) and digital silence between words (> 20 ms).
     Frames are scanned at five 1 ms offsets, so the result does not depend on where the frame grid falls, and
     the test is "a rise/fall of more than 25 dB within 10 ms between below -50 dB and above -35 dB", which holds for any mix
@@ -115,10 +116,16 @@ def glitches(a: np.ndarray, frame: float = 0.005) -> dict:
             t = round(o / SR + (i + 1) * frame, 3)
             hi, lo = max(db[i + 1], db[i + 2]), min(db[i + 1], db[i + 2])
             # gain-tolerant form of "< -55 dB -> > -30 dB within 10 ms" (and the reverse)
-            if db[i] < -50 and hi > -35 and hi - db[i] > 25:
-                on.add(t)
-            if lo < -50 and db[i] > -35 and db[i] - lo > 25:
-                off.add(t)
+            if strict:  # per clip: holds for any later mix gain within about ±5 dB
+                if db[i] < -50 and hi > -35 and hi - db[i] > 25:
+                    on.add(t)
+                if lo < -50 and db[i] > -35 and db[i] - lo > 25:
+                    off.add(t)
+            else:       # the finished film: exactly "< -55 dB -> > -30 dB within 10 ms" and the reverse
+                if db[i] < -55 and hi > -30:
+                    on.add(t)
+                if db[i] > -30 and lo < -55:
+                    off.add(t)
     merge = lambda ts: [t for k, t in enumerate(sorted(ts)) if k == 0 or t - sorted(ts)[k - 1] > 0.006]  # noqa: E731
     on, off = merge(on), merge(off)
     db = frames_db(a, frame)

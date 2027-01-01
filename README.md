@@ -5,11 +5,11 @@
 流程：主题 → 口语化脚本 → 分镜 → 图解动画 → 中文配音和字幕 → 1080x1920 MP4 → 每场关键帧自检 → 封面图 → 小红书、抖音的标题、简介和话题标签。
 
 - **画面**：[HyperFrames](https://github.com/heygen-com/hyperframes)（HeyGen 开源，HTML/CSS/GSAP 渲染成视频）+ 自带的可复用组件库 EVKit：提交图、流程图、对比、步骤、代码块、大数字、提示卡片；做产品介绍时还有截图窗口、镜头推近、放大镜、标注气泡、前后对比和容量条。每个场景都有会动的主视觉和转场。
-- **版式**：一套写死的设计规范（字号层级、栅格、配色、圆角阴影），背景、章节标签、标题、字幕、进度条自动生成；安全区按抖音、小红书普通作品的实际遮挡高度设置，并有自动版面审核（文字不出安全区、主视觉宽度 ≥ 70%、竖直空带 ≤ 15%）。
+- **版式**：一套写死的设计规范（字号层级、栅格、配色、圆角阴影），背景、章节标签、标题、字幕、进度条自动生成；安全区按抖音、小红书普通作品的实际遮挡高度设置，并有自动版面审核（文字不出安全区、主视觉以画面中线居中、宽度 ≥ 680px、竖直空带 ≤ 15%）。
 - **配音**：两个本地引擎可选（需要 NVIDIA 显卡）：[CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B）和 B 站的 [IndexTTS-2.5](https://github.com/index-tts/index-tts)；每个场景整段合成，自带 7 个音色预设（来自 AISHELL-3，Apache-2.0）和轻度去齿音；没有显卡时退回 [edge-tts](https://github.com/rany2/edge-tts)。
 - **字幕**：CosyVoice 不给逐字时间，用 Whisper 识别 + 原文对齐补上；识别结果和原文对不上的句子会自动重合成。
 - **中文字体**：Noto Sans SC 按用到的字做子集打包进工程，渲染不依赖系统字体。
-- 不自动发布、不加背景音乐，最后由你手动上传。
+- 默认配一首 CC0 的轻快背景音乐（说话时自动压低，整片 -14 LUFS），同时输出只有人声的版本；不自动发布，最后由你手动上传。
 
 样片：`examples/git-branch`（“Git 分支是怎么工作的”，约 71 秒）。
 
@@ -148,7 +148,7 @@ $EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3
 | `ev.py init <dir> --title T` | 新建工程（script.json、封面模板、目录） |
 | `ev.py voice <dir> [--force]` | 配音 + 时间轴：场景时长、cue 时间、字幕分组 |
 | `ev.py build <dir>` | 生成背景、章节标签、标题、进度条、字幕、场景草稿、字体子集 |
-| `ev.py render <dir> [--quality draft\|looks\|delivery]` | build + check + 渲染 + 校验 → out/video.mp4 |
+| `ev.py render <dir> [--quality draft\|looks\|delivery]` | build + check + 渲染 + 校验 → out/video.mp4（带背景音乐）、out/video-voice-only.mp4 |
 | `ev.py layout <dir>` | 版面审核：安全区、主视觉宽度、竖直空带 |
 | `ev.py voices [--engine E] [--out DIR]` | 每个音色预设各出一段试听 MP3（cosyvoice 或 indextts） |
 | `ev.py pace <dir> --scene ID [--targets 4.6,4.8,5.0]` | 把一场配音按几个整片语速各出一段试听（统一停顿 + speed 参数 + 必要时换种子/atempo），并打印每段用了哪些手段 |
@@ -175,11 +175,21 @@ skills/explainer-video/
 examples/git-branch/             样片工程（配音和 MP4 不入库，跑 voice/render 重新生成）
 ```
 
+## 背景音乐
+
+默认曲目和许可（`skills/explainer-video/assets/music/music.json`）：
+
+| 曲目 | 作者 | 许可 | 来源 |
+| --- | --- | --- | --- |
+| Keeping Cool（`keeping-cool`） | Holizna | CC0 1.0（公共领域，可商用，不要求署名） | [OpenGameArt: Lo-Fi and Chill (Collection)](https://opengameart.org/content/lo-fi-and-chill-collection)，未修改 |
+
+- 音频不在仓库里，首次使用时从 [Release music-v1](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/music-v1) 下载，校验 SHA-256。
+- 只收明确可商用、不要求署名的曲目；来源不明的曲子不收。`script.json` 的 `music.track` 可以换成自己的文件（版权自负），`"music": {"enabled": false}` 关闭。
+
 ## 暂不包含
 
-- 背景音乐
 - 自动发布
 
 ## 许可
 
-MIT。音色参考录音来自 AISHELL-3（Apache-2.0）；Noto Sans SC 为 SIL Open Font License；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。
+MIT。音色参考录音来自 AISHELL-3（Apache-2.0）；背景音乐 Keeping Cool（Holizna）为 CC0 1.0；Noto Sans SC 为 SIL Open Font License；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。

@@ -418,8 +418,9 @@
     const cols = o.cols || [[r[0], r[0] + r[2]]];
     const gap = cols.length > 1 ? (o.gap || 30) : 0;
     const srcW = cols.reduce((a, c) => a + c[1] - c[0], 0);
-    const W = o.w || 930, s = (W - gap * (cols.length - 1)) / srcW, H = rh * s;
-    const iw = o.iw || 1920, ih = o.ih || 1200, X = o.x || 0, Y = o.y || 0;
+    const W0 = o.w || 950;
+    const W = W0, s = (W - gap * (cols.length - 1)) / srcW, H = rh * s;
+    const iw = o.iw || 1920, ih = o.ih || 1200, X = o.x != null ? o.x : (800 - W0) / 2, Y = o.y || 0;  // default: centred on x 540
     const box = probe(css(h("div", "ev-shot", el), { left: px(X), top: px(Y), width: px(W), height: px(H), transformOrigin: "0 0" }));
     const starts = [];
     let cx = 0;
@@ -472,7 +473,7 @@
     const BAR = o.bar === false ? 0 : 52;
     const k = W / iw, IH = ih * k;                 // screenshot px -> stage px at rest
     const VH = Math.round(o.vh || IH);              // viewport height (default: the whole screenshot)
-    const X = o.x || 0, Y = o.y || 0;
+    const X = o.x != null ? o.x : (800 - W) / 2, Y = o.y || 0;   // default: centred on x 540
     const box = probe(css(h("div", "ev-win", el), { left: px(X), top: px(Y), width: px(W), height: px(BAR + VH) }));
     if (BAR) {
       const ctl = o.os === "mac" ? "" : '<span class="ctl"><s class="min"></s><s class="max"></s><s class="cls"></s></span>';
@@ -519,7 +520,7 @@
       // window leaves. Use it ~1 s into a product scene: the window says "this is an app", the close-up is
       // what the viewer reads. Options as EVKit.shot (x, y, w, cols, gap, label, sample); keep: true keeps the window.
       closeup(tl, r, t, o2 = {}) {
-        const sh = shot(el, Object.assign({ src: o.src, iw, ih, r, sample: o.sample, font: o.font, x: -15, w: 930 }, o2));
+        const sh = shot(el, Object.assign({ src: o.src, iw, ih, r, sample: o.sample, font: o.font, w: 950 }, o2));
         const cols = o2.cols || [[r[0], r[0] + r[2]]];
         sh.show(tl, t, api.rect([cols[0][0], r[1], cols[cols.length - 1][1] - cols[0][0], r[3]]));
         if (!o2.keep) { T.out(tl, box, t + 0.15, { d: 0.35 }); tl.set(box, { visibility: "hidden" }, t + 0.5); }

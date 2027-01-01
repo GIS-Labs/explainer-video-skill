@@ -254,7 +254,8 @@ def pace_cfg(data: dict) -> dict:
     return {**pacing.PACE_DEFAULT, "enabled": True, **old, **(v.get("pace") or {})}
 
 
-def _pace_one(sid: str, text: str, vdir: Path, pp: dict, tempo: float, ff: str, raw: Path | None = None, meta: dict | None = None):
+def _pace_one(sid: str, text: str, vdir: Path, pp: dict, tempo: float, ff: str, raw: Path | None = None, meta: dict | None = None,
+              fit: bool = True):
     """raw clip -> atempo -> uniform pauses; returns (audio, words, measures). Words follow every step."""
     meta = meta or json.loads((vdir / f"{sid}.words.json").read_text(encoding="utf-8"))
     a = pacing.atempo(pacing.load(raw or vdir / f"{sid}.raw.wav", ff), tempo, ff)
@@ -264,7 +265,7 @@ def _pace_one(sid: str, text: str, vdir: Path, pp: dict, tempo: float, ff: str, 
     words2 = [{**w, "start": round(pacing.remap(w["start"], tmap), 3), "end": round(pacing.remap(w["end"], tmap), 3)} for w in words]
     ct2, _ = char_times(text, words2)
     mm = pacing.measure(b, text, ct2, speech_units, pp)
-    for _ in range(2):  # a sentence still off its scene: atempo on that sentence only (at most max_atempo)
+    for _ in range(2 if fit else 0):  # a sentence still off its scene: atempo on that sentence only (at most max_atempo)
         fit = pacing.fit_sentence(b, text, ct2, mm, pp, ff)
         if not fit:
             break
@@ -290,18 +291,22 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
         m.setdefault("speed", float(cfg.get("speed", 1.0)))
         m.setdefault("seed", int(cfg["seed"]))
         m["tempo"] = 1.0
-    res = {s: _pace_one(s, texts[s], vdir, pp, 1.0, ff, meta=metas[s]) for s in texts}
+    anchor = pp.get("anchor") if pp.get("anchor") in texts else None   # the anchor keeps its take as it is
+    res = {s: _pace_one(s, texts[s], vdir, pp, 1.0, ff, meta=metas[s], fit=s != anchor) for s in texts}
     # film articulation target
     u = sum(r[2]["units"] for r in res.values())
     P = sum(r[2]["pause"] for r in res.values())
-    if str(pp["target"]) == "auto":
+    if pp.get("anchor") in res:  # "this scene sounds right": its articulation rate is the film's
+        A = res[pp["anchor"]][2]["artic"]
+    elif str(pp["target"]) == "auto":
         arts = sorted(r[2]["artic"] for r in res.values())
         A = (arts[(len(arts) - 1) // 2] + arts[len(arts) // 2]) / 2
     else:
         T = float(pp["target"])
         A = u / max(u / T - P, 0.1)
     log(f"  pace: target articulation {A:.2f} 字/秒 (pauses {pp['pause_sentence'] * 1000:.0f}/{pp['pause_comma'] * 1000:.0f} ms"
-        + (f", film rate {pp['target']} 字/秒 incl. pauses" if str(pp["target"]) != "auto" else ", auto") + ")")
+        + (f", anchored to {pp['anchor']}" if pp.get("anchor") in res else
+           f", film rate {pp['target']} 字/秒 incl. pauses" if str(pp["target"]) != "auto" else ", auto") + ")")
     dev = lambda s: res[s][2]["artic"] / A - 1  # noqa: E731
     # a take with an audible glitch left after clean-up never passes (it is re-synthesised with another seed)
     score = lambda m: max(abs(m["artic"] / A - 1) / tol, m["sentence_dev"] / stol) + (10 * m["glitches"])  # noqa: E731
@@ -330,15 +335,15 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
     # 1. the engine's own speed parameter, refined twice
     for rnd in range(2 if can_speed else 0):
         bad = {s: {"speed": round(min(pp["speed_max"], max(pp["speed_min"], metas[s]["speed"] * A / res[s][2]["artic"])), 3),
-                   "seed": metas[s]["seed"]} for s in texts if abs(dev(s)) > tol}
+                   "seed": metas[s]["seed"]} for s in texts if abs(dev(s)) > tol and s != anchor}
         trial(bad, "speed")
     # 2. other seeds (also for a sentence that is off within its scene)
     for k in range(1, int(pp["reseed"]) + 1):
-        bad = {s: {"speed": metas[s]["speed"], "seed": int(cfg["seed"]) + 101 * k} for s in texts if score(res[s][2]) > 1}
+        bad = {s: {"speed": metas[s]["speed"], "seed": int(cfg["seed"]) + 101 * k} for s in texts if score(res[s][2]) > 1 and s != anchor}
         trial(bad, "seed")
     # 3. atempo for what is still off (whole clip before the pauses are set, so pauses stay uniform)
     for s in texts:
-        if abs(dev(s)) > tol:
+        if abs(dev(s)) > tol and s != anchor:
             t = min(1 + pp["max_atempo"], max(1 - pp["max_atempo"], A / res[s][2]["artic"]))
             res[s] = _pace_one(s, texts[s], vdir, pp, t, ff, meta=metas[s])
             metas[s]["tempo"] = round(t, 4)
@@ -916,10 +921,12 @@ THEME_DEFAULT = {"bg": "#0b1020", "bg2": "#121a33", "ink": "#eef2ff", "muted": "
 # Safe area for Douyin + Xiaohongshu organic posts on 1080x1920 (references/design-system.md):
 # top 240, bottom edge y 1520 (bottom 400 is caption/author/buttons), left 65,
 # right edge x 1015 above y 780 and x 880 below it (the action-button column).
-SAFE = {"top": 240, "bottom": 1520, "left": 65, "right_top": 1015, "right_low": 880, "rail_y": 780}
-COL_X, COL_W = 80, 800           # stage / captions / progress column (fits under the button rail)
+SAFE = {"top": 240, "bottom": 1520, "left": 65, "right_top": 1015, "left_low": 200, "right_low": 880, "rail_y": 780}
+CENTRE_X, CENTRE_TOL = 540, 12
+MIN_VISUAL_W = 680   # every scene's main visual is centred on the frame's middle line
+COL_X, COL_W = 200, 680          # captions / progress column below y 780: x 200..880, centred, clear of the button rail
 TITLE_X, TITLE_W = 80, 920       # chip + title band (above the rail, centred on the frame)
-CAP_X, CAP_W, CAP_Y = 80, 800, 1318
+CAP_X, CAP_W, CAP_Y = 200, 680, 1318
 PROG_Y = 1478
 
 
@@ -1214,6 +1221,49 @@ def cmd_render(args) -> None:
     print(f"✓ {out}  {v['width']}x{v['height']}  {dur:.2f}s (expected {timing['duration']}s)  audio={'yes' if has_audio else 'NO'}")
     if (v["width"], v["height"]) != (W, H) or not has_audio or abs(dur - timing["duration"]) > 0.5:
         die("render does not match the project (size, audio or duration)")
+    finish_audio(project, out, data_of(project))
+
+
+def data_of(project: Path) -> dict:
+    return load_script(project)
+
+
+def finish_audio(project: Path, out: Path, data: dict) -> None:
+    """Rendered film (voice only) -> loudness-normalised <name>-voice-only.mp4 and, with music on, the
+    music mix in <name>.mp4. The voice track is checked for glitches (pacing.glitches) either way."""
+    import music
+    ff, _ = find_ffmpeg()
+    mc = music.cfg_of(data)
+    tmp = project / ".hyperframes" / "audio"
+    tmp.mkdir(parents=True, exist_ok=True)
+    voice = tmp / "voice.wav"
+    subprocess.run([ff, "-y", "-v", "error", "-i", str(out), "-vn", "-ac", "2", "-ar", str(music.SR), str(voice)], check=True)
+    vo_wav = tmp / "voice-norm.wav"
+    music.loudnorm(voice, vo_wav, ff, float(mc["lufs"]))
+    g = pacing.glitches(pacing.load(vo_wav, ff), strict=False)   # the finished voice track, at its final level
+    print(f"  voice track: {g['count']} abrupt onsets/endings or digital silences" + (f"  {g}" if g["count"] else ""))
+
+    def mux(wav: Path, dst: Path) -> None:
+        part = dst.with_name(dst.stem + ".part.mp4")
+        subprocess.run([ff, "-y", "-v", "error", "-i", str(out), "-i", str(wav), "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+                        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(part)], check=True)
+        os.replace(part, dst)
+
+    vo = out.with_name(out.stem + "-voice-only.mp4")
+    mux(vo_wav, vo)
+    print(f"✓ {vo}  voice only, {music.measure_lufs(vo, ff):.1f} LUFS")
+    if not mc.get("enabled", True):
+        mux(vo_wav, out)
+        print(f"✓ {out}  no music (music.enabled is false), {music.measure_lufs(out, ff):.1f} LUFS")
+        return
+    mixed, mixed_n = tmp / "mix.wav", tmp / "mix-norm.wav"
+    info = music.mix(voice, mixed, mc, ff)
+    music.loudnorm(mixed, mixed_n, ff, float(mc["lufs"]))
+    mux(mixed_n, out)
+    t = music.tracks().get(mc["track"], {})
+    print(f"✓ {out}  music '{t.get('title', mc['track'])}' by {t.get('artist', '?')} ({t.get('license', 'own file')}), "
+          f"{info['music_vs_voice_db']} dB under the voice in pauses, {info['ducked_vs_voice_db']} dB while speaking, "
+          f"{music.measure_lufs(out, ff):.1f} LUFS")
 
 
 def cmd_keyframes(args) -> None:
@@ -1346,15 +1396,21 @@ def run_layout_audit(project: Path) -> tuple[list[str], list[str]]:
                                   f"a landscape screenshot is not the main visual, show a close-up (EVKit.shot / window.closeup) "
                                   f"or mark a decorative one read: false ({sel})")
             if e["kind"] == "text":
-                right = SAFE["right_low"] if b[3] > SAFE["rail_y"] else SAFE["right_top"]
-                if b[1] < SAFE["top"] - 2 or b[3] > SAFE["bottom"] + 2 or b[0] < SAFE["left"] - 2 or b[2] > right + 2:
+                low = b[3] > SAFE["rail_y"]
+                right, left = (SAFE["right_low"], SAFE["left_low"]) if low else (SAFE["right_top"], SAFE["left"])
+                if b[1] < SAFE["top"] - 2 or b[3] > SAFE["bottom"] + 2 or b[0] < left - 2 or b[2] > right + 2:
                     errors.append(f"{sid}@{t}s text outside safe area: \"{(e.get('label') or '')[:20]}\" "
                                   f"[{b[0]:.0f},{b[1]:.0f},{b[2]:.0f},{b[3]:.0f}] ({sel})")
         stage = [b for b, e, sel in boxes if "-stage" in sel]
         if stage:
             sx0, sx1 = min(b[0] for b in stage), max(b[2] for b in stage)
-            if (sx1 - sx0) < 0.7 * Wf:
-                warns.append(f"{sid}@{t}s main visual is {100 * (sx1 - sx0) / Wf:.0f}% of the frame width (< 70%)")
+            c = (sx0 + sx1) / 2
+            print(f"  centre {sid:<12} x {sx0:.0f}..{sx1:.0f}  centre {c:.0f} ({c - CENTRE_X:+.0f})")
+            if abs(c - CENTRE_X) > CENTRE_TOL:
+                errors.append(f"{sid}@{t}s main visual is centred at x {c:.0f}, not {CENTRE_X} (±{CENTRE_TOL}): "
+                              f"centre it on the frame, keeping y >= 780 inside x {SAFE['left_low']}..{SAFE['right_low']}")
+            if (sx1 - sx0) < MIN_VISUAL_W - 6:  # 680 px: the full symmetric width below the button rail
+                warns.append(f"{sid}@{t}s main visual is {sx1 - sx0:.0f}px wide (< {MIN_VISUAL_W}px, 63% of the frame)")
         else:
             warns.append(f"{sid}@{t}s no main visual on the stage")
         ys = sorted((max(b[1], SAFE["top"]), min(b[3], SAFE["bottom"])) for b, _, _ in boxes if b[3] > SAFE["top"] and b[1] < SAFE["bottom"])

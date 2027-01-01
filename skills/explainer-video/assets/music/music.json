@@ -1,0 +1,15 @@
+{
+  "keeping-cool": {
+    "title": "Keeping Cool",
+    "artist": "Holizna",
+    "style": "轻快 lo-fi，无人声，约 85 BPM",
+    "file": "keeping-cool.mp3",
+    "duration_s": 153.1,
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "OpenGameArt, \"Lo-Fi and Chill (Collection)\" by Holizna (lo-fi_and_chill_lofi_collection.zip, 02 HoliznaCC0 - Keeping Cool.mp3), unmodified",
+    "source_url": "https://opengameart.org/content/lo-fi-and-chill-collection",
+    "sha256": "229c07722dad8ecbdd82a683c5fe7f691cf07fe3d109df9d870d9b09b4a6784b",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/music-v1/keeping-cool.mp3"
+  }
+}
