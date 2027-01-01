@@ -16,7 +16,7 @@
 | `tech` | 科技深色 | 技术原理、开发工具、软件测评 | 深蓝渐变 + 光晕 + 平移网格；标题、主视觉、字幕三段 | 思源黑体 Black / 思源黑体 / 思源黑体 | 弹出；转场 zoom、push、left、rise、iris | Keeping Cool、Windows Down（lo-fi） |
 | `fresh` | 清新浅色 | 软件推荐、效率技巧、教程 | **卡片堆叠 / 贴纸风**：主视觉放在两张叠放、略微倾斜的纸卡上，带胶带和圆形贴纸；卡片、提示条各自歪一点、贴一条胶带 | 霞鹜文楷 / 思源黑体 / 思源黑体 | 部件轻轻落下（`drop`）；转场 fall（纸卡落下）、flip（翻页）、slide | So Broke（原声吉他）、Apple Cider |
 | `whiteboard` | 手绘白板 | 概念科普、知识讲解 | **真手绘**：所有描边是抖动、不闭合、粗细两道的手绘线（框、圆圈、连线、标签），标题强调词手绘圈注/下划线/荧光笔，章节标签和字幕是手绘框 | 站酷快乐体 / 霞鹜文楷 / 霞鹜文楷 | **边讲边画**：部件出现时由笔画逐段描出，一支马克笔跟着笔尖走，画完内容再出现；标题逐字写出；转场 wipe、page、fade | Foggy Headed、Snow Drift（钢琴） |
-| `bold` | 快节奏大字 | 清单类（“5 个神器”）、热点 | **一幕一句话**：不画场景标题，主视觉是 `K.punch` 大字（140–200px、3 行左右铺满半屏），一句话讲完硬切下一句；最多一个关键词标签；顶部黄条、底部红条 | 站酷庆科黄油体 / 思源黑体 / 思源黑体 Black | 硬切（cut）、slam、whip | The Rush、Signal Pursuit（电子） |
+| `bold` | 快节奏大字 | 清单类（“5 个神器”）、热点 | **一幕一句话**：不画场景标题，主视觉是 `K.punch` 大字（140–200px、3 行左右铺满半屏），一句话讲完硬切下一句；最多一个关键词标签；顶部黄条、底部红条 | 得意黑 / 思源黑体 / 思源黑体 Black | 硬切（cut）、slam、whip | The Rush、Signal Pursuit（电子） |
 
 颜色含义在 4 套里一致：`--primary` 主体对象，`--accent` 强调和新出现的对象，`--good` / `--bad` / `--warn` 对、错、提醒。
 
@@ -85,7 +85,7 @@
 | 思源黑体（Noto Sans SC，可变字重） | SIL OFL 1.1 | https://github.com/google/fonts/tree/main/ofl/notosanssc |
 | 霞鹜文楷 Medium（LXGW WenKai） | SIL OFL 1.1（附加许可允许子集化后用于网页/视频内嵌） | https://github.com/lxgw/LxgwWenKai |
 | 站酷快乐体（ZCOOL KuaiLe） | SIL OFL 1.1 | https://github.com/google/fonts/tree/main/ofl/zcoolkuaile |
-| 站酷庆科黄油体（ZCOOL QingKe HuangYou） | SIL OFL 1.1 | https://github.com/google/fonts/tree/main/ofl/zcoolqingkehuangyou |
+| 得意黑（Smiley Sans Oblique） | SIL OFL 1.1 | https://github.com/atelier-anchor/smiley-sans |
 
 - 每条视频只内嵌用到的字（fontTools 子集，WOFF2），不分发完整字体。
 - `python scripts/styles.py --fonts` 预先下载并校验所有字体；`ev.py doctor` 显示本地已有几套。

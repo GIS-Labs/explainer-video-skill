@@ -40,16 +40,15 @@
     "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/fonts-v1/ZCOOLKuaiLe-Regular.ttf",
     "mirror": "https://github.com/google/fonts/raw/main/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf"
   },
-  "zcool-huangyou": {
-    "label": "站酷庆科黄油体（ZCOOL QingKe HuangYou）",
-    "file": "ZCOOLQingKeHuangYou-Regular.ttf",
+  "smiley-sans": {
+    "label": "得意黑（Smiley Sans Oblique）",
+    "file": "SmileySans-Oblique.ttf",
     "license": "OFL-1.1",
     "license_url": "https://openfontlicense.org/open-font-license-official-text/",
-    "license_file": "OFL-ZCOOLQingKeHuangYou.txt",
-    "source": "google/fonts ofl/zcoolqingkehuangyou/ZCOOLQingKeHuangYou-Regular.ttf, unmodified",
-    "source_url": "https://github.com/google/fonts/tree/main/ofl/zcoolqingkehuangyou",
-    "sha256": "54f0c0df4308cd74cd0f2fd3494ae054dbc4a1fd6fa7d71f4807eb4cdd8b4136",
-    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/fonts-v1/ZCOOLQingKeHuangYou-Regular.ttf",
-    "mirror": "https://github.com/google/fonts/raw/main/ofl/zcoolqingkehuangyou/ZCOOLQingKeHuangYou-Regular.ttf"
+    "license_file": "OFL-SmileySans.txt",
+    "source": "atelier-anchor/smiley-sans release v2.0.1, SmileySans-Oblique.ttf, unmodified",
+    "source_url": "https://github.com/atelier-anchor/smiley-sans",
+    "sha256": "b447d7e781f08bc95c4c9f23ba71ed2b8ebb639aa7184485c71c4ca5afcd25c4",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/fonts-v1/SmileySans-Oblique.ttf"
   }
 }

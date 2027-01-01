@@ -194,7 +194,7 @@ examples/git-branch/             样片工程（配音和 MP4 不入库，跑 vo
 | Signal Pursuit（`signal-pursuit`） | vitalezzz | 快节奏大字 | [OpenGameArt: Signal Pursuit](https://opengameart.org/content/signal-pursuit) |
 
 - 音频不在仓库里，首次使用时从 Release [music-v1](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/music-v1) / [music-v2](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/music-v2) 下载，校验 SHA-256。
-- 风格包字体（思源黑体、霞鹜文楷、站酷快乐体、站酷庆科黄油体，均为 SIL OFL 1.1）同样首次使用时从 Release [fonts-v1](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/fonts-v1) 下载校验，每条视频只内嵌用到的字。
+- 风格包字体（思源黑体、霞鹜文楷、站酷快乐体、得意黑，均为 SIL OFL 1.1）同样首次使用时从 Release [fonts-v1](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/fonts-v1) 下载校验，每条视频只内嵌用到的字。
 - 只收明确可商用、不要求署名的曲目；来源不明的曲子不收。`script.json` 的 `music.track` 可以换成自己的文件（版权自负），`"music": {"enabled": false}` 关闭。
 
 ## 暂不包含
@@ -203,4 +203,4 @@ examples/git-branch/             样片工程（配音和 MP4 不入库，跑 vo
 
 ## 许可
 
-MIT。音色参考录音来自 AISHELL-3（Apache-2.0）；背景音乐均为 CC0 1.0（见上表）；Noto Sans SC、LXGW WenKai、ZCOOL KuaiLe、ZCOOL QingKe HuangYou 为 SIL Open Font License 1.1；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。
+MIT。音色参考录音来自 AISHELL-3（Apache-2.0）；背景音乐均为 CC0 1.0（见上表）；Noto Sans SC、LXGW WenKai、ZCOOL KuaiLe、Smiley Sans 为 SIL Open Font License 1.1；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。
