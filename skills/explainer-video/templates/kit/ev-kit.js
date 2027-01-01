@@ -31,6 +31,25 @@
     return s;
   }
   const hidden = (e) => { e.style.opacity = 0; return e; };
+  // style pack config, written by `ev.py build` into index.html as window.EV_STYLE (name, reveal, per-scene transitions)
+  const S = () => window.EV_STYLE || {};
+  // theme colour as a concrete value: tone("primary") / tone("accent", 0.5); "var(--x)" strings resolve the same way,
+  // so SVG attributes and tweened box-shadows get a real colour from whichever style pack is active
+  function cssVar(name) {
+    const v = getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+    return v || ({ primary: "#4f8cff", accent: "#ff7a45", good: "#3ddc97", bad: "#ff5d6c", warn: "#ffc94d", ink: "#eef2ff", muted: "#8e97b8" })[name] || "#888";
+  }
+  function tone(name, alpha) {
+    const c = cssVar(name);
+    if (alpha == null || alpha >= 1) return c;
+    const m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (m) { const n = parseInt(m[1], 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + alpha + ")"; }
+    return c;
+  }
+  function col(c) { // "var(--primary)" -> its value; anything else unchanged
+    const m = /^var\(--([\w-]+)\)$/.exec(String(c || "").trim());
+    return m ? cssVar(m[1]) : c;
+  }
   // transparent full-size SVG inside a container: HyperFrames' element list only has text and media,
   // so this lets `ev.py layout` measure the real outline of cards, code blocks, callouts and nodes
   function probe(e) {
@@ -68,11 +87,27 @@
   }
 
   // ------------------------------------------------------------------ primitive tweens
+  // how parts appear, per style pack (EV_STYLE.reveal): pop (default), float (soft rise), slam (fast, big scale),
+  // draw (whiteboard: the part is drawn in left to right like a marker stroke). o.plain keeps the default.
+  function drawIn(tl, e, t, o = {}) {
+    const d = o.d || Math.min(0.9, Math.max(0.45, (e.offsetWidth || 400) / 1100));
+    tl.set(e, { opacity: 1 }, t);
+    tl.fromTo(e, { clipPath: "inset(-4% 100% -4% -4%)" }, { clipPath: "inset(-4% -4% -4% -4%)", duration: d, ease: "power1.inOut" }, t);
+    return tl.set(e, { clipPath: "none" }, t + d);
+  }
+  function appear(tl, e, t, o, base) {
+    const r = S().reveal;
+    if (r === "draw" && !o.plain) return drawIn(tl, e, t, o);
+    if (r === "slam" && !o.plain) return tl.fromTo(e, { opacity: 0, scale: 1.35 }, { opacity: 1, scale: 1, duration: 0.24, ease: "back.out(1.6)" }, t);
+    if (r === "float" && !o.plain) return tl.fromTo(e, { opacity: 0, y: 36, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, t);
+    return base();
+  }
   const T = {
-    pop(tl, e, t, o = {}) { return tl.fromTo(e, { opacity: 0, scale: o.from || 0.6 }, { opacity: 1, scale: 1, duration: o.d || 0.5, ease: "expo.out" }, t); },
+    pop(tl, e, t, o = {}) { return appear(tl, e, t, o, () => tl.fromTo(e, { opacity: 0, scale: o.from || 0.6 }, { opacity: 1, scale: 1, duration: o.d || 0.5, ease: "expo.out" }, t)); },
     fade(tl, e, t, o = {}) { return tl.fromTo(e, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: o.d || 0.25, ease: "power4.out" }, t); },
-    rise(tl, e, t, o = {}) { return tl.fromTo(e, { opacity: 0, y: o.y || 40 }, { opacity: 1, y: 0, duration: o.d || 0.55, ease: "expo.out" }, t); },
-    slide(tl, e, t, o = {}) { return tl.fromTo(e, { opacity: 0, x: o.x || -80 }, { opacity: 1, x: 0, duration: o.d || 0.55, ease: "expo.out" }, t); },
+    rise(tl, e, t, o = {}) { return appear(tl, e, t, o, () => tl.fromTo(e, { opacity: 0, y: o.y || 40 }, { opacity: 1, y: 0, duration: o.d || 0.55, ease: "expo.out" }, t)); },
+    slide(tl, e, t, o = {}) { return appear(tl, e, t, o, () => tl.fromTo(e, { opacity: 0, x: o.x || -80 }, { opacity: 1, x: 0, duration: o.d || 0.55, ease: "expo.out" }, t)); },
+    drawIn,
     out(tl, e, t, o = {}) { return tl.to(e, { opacity: 0, filter: "blur(8px)", duration: o.d || 0.2, ease: "power2.in" }, t); },
     dim(tl, e, t, v = 0.3) { return tl.to(e, { opacity: v, duration: 0.3, ease: "power2.out" }, t); },
     draw(tl, path, t, o = {}) {
@@ -82,25 +117,54 @@
       return tl.to(path, { strokeDashoffset: 0, duration: o.d || 0.5, ease: o.ease || "power2.inOut", autoRound: false }, t);
     },
     ring(tl, e, t, color) { // one highlight ring, no loop
-      const c = color || "rgba(255,201,77,0.55)";
+      const c = col(color) || tone("warn", 0.55);
       tl.fromTo(e, { boxShadow: "0 0 0 0px " + c }, { boxShadow: "0 0 0 14px " + c, duration: 0.3, ease: "power2.out" }, t);
       return tl.to(e, { boxShadow: "0 0 0 6px " + c, duration: 0.4, ease: "power2.inOut" }, t + 0.3);
     },
   };
 
   // ------------------------------------------------------------------ scene transitions
-  // enter/exit the whole stage (or any element). Use in every scene: EVKit.enter(tl, stage, "zoom");
-  // EVKit.exit(tl, stage, "push", sceneDuration). kinds: zoom | push | left | iris | rise
-  function enter(tl, e, kind = "zoom", t = 0) {
+  // enter/exit the whole stage (or any element). Use in every scene: EVKit.enter(tl, stage);
+  // EVKit.exit(tl, stage, null, sceneDuration). No kind (or "auto") = the style pack's rotation for this scene.
+  // kinds: zoom | push | left | iris | rise (tech) · float | bloom | slide (fresh) · wipe | page | fade (whiteboard)
+  //        slam | whip | drop (bold)
+  function autoKind(e) {
+    const st = S();
+    const host = e.closest ? e.closest("[data-composition-id]") : null;
+    const id = (host && host.getAttribute("data-composition-id")) || String(e.id || "").replace(/-stage$/, "");
+    return (st.scenes || {})[id] || (st.transitions || ["zoom"])[0];
+  }
+  function enter(tl, e, kind, t = 0) {
+    if (!kind || kind === "auto") kind = autoKind(e);
     const d = 0.55;
+    if (kind === "float") return tl.fromTo(e, { opacity: 0, y: 70, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, t);
+    if (kind === "bloom") return tl.fromTo(e, { opacity: 0, scale: 1.06, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.65, ease: "power2.out" }, t);
+    if (kind === "slide") return tl.fromTo(e, { opacity: 0, x: 140 }, { opacity: 1, x: 0, duration: 0.65, ease: "power3.out" }, t);
+    if (kind === "wipe") return tl.fromTo(e, { clipPath: "inset(-10% 110% -10% -10%)" }, { clipPath: "inset(-10% -10% -10% -10%)", duration: 0.6, ease: "power1.inOut" }, t);
+    if (kind === "page") return tl.fromTo(e, { opacity: 0, y: -50, rotation: -1.5 }, { opacity: 1, y: 0, rotation: 0, duration: 0.55, ease: "power2.out" }, t);
+    if (kind === "fade") return tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power1.out" }, t);
+    if (kind === "slam") return tl.fromTo(e, { opacity: 0, scale: 1.3, filter: "blur(6px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.24, ease: "power4.out" }, t);
+    if (kind === "whip") return tl.fromTo(e, { opacity: 0, x: 620, filter: "blur(16px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.26, ease: "power4.out" }, t);
+    if (kind === "drop") return tl.fromTo(e, { opacity: 0, y: -260 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.5)" }, t);
     if (kind === "push") return tl.fromTo(e, { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: d, ease: "expo.out" }, t);
     if (kind === "left") return tl.fromTo(e, { opacity: 0, x: 220, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: d, ease: "expo.out" }, t);
     if (kind === "iris") return tl.fromTo(e, { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.6, ease: "power3.inOut" }, t);
     if (kind === "rise") return tl.fromTo(e, { opacity: 0, y: 60, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: d, ease: "expo.out" }, t);
     return tl.fromTo(e, { opacity: 0, scale: 0.86, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: d, ease: "expo.out" }, t);
   }
-  function exit(tl, e, kind = "zoom", end) {
+  function exit(tl, e, kind, end) {
+    if (!kind || kind === "auto") kind = autoKind(e);
+    if (["slam", "whip", "drop"].includes(kind)) { // bold: short, hard cuts
+      const q = 0.16, tq = end - q - 0.02;
+      if (kind === "whip") return tl.to(e, { opacity: 0, x: -620, filter: "blur(16px)", duration: q, ease: "power3.in" }, tq);
+      if (kind === "drop") return tl.to(e, { opacity: 0, y: 260, duration: q, ease: "power3.in" }, tq);
+      return tl.to(e, { opacity: 0, scale: 0.86, duration: q, ease: "power3.in" }, tq);
+    }
     const d = 0.3, t = end - d - 0.02;
+    if (kind === "float" || kind === "page") return tl.to(e, { opacity: 0, y: -40, duration: d, ease: "power2.in" }, t);
+    if (kind === "bloom" || kind === "fade") return tl.to(e, { opacity: 0, duration: d, ease: "power2.in" }, t);
+    if (kind === "slide") return tl.to(e, { opacity: 0, x: -140, duration: d, ease: "power2.in" }, t);
+    if (kind === "wipe") return tl.to(e, { clipPath: "inset(-10% -10% -10% 110%)", duration: 0.34, ease: "power1.in" }, end - 0.36);
     if (kind === "push") return tl.to(e, { opacity: 0, y: -140, duration: d, ease: "power3.in" }, t);
     if (kind === "left") return tl.to(e, { opacity: 0, x: -220, filter: "blur(10px)", duration: d, ease: "power3.in" }, t);
     if (kind === "none") return null;
@@ -146,7 +210,7 @@
     const H = o.h || 132, G = o.gap || 26;
     const items = o.items.map((it, i) => {
       const e = probe(css(h("div", "ev-step", el), { top: px(i * (H + G)), width: px(o.w || 800), height: px(H) }));
-      h("div", "n", e, it.icon ? icon(it.icon, "#0b1020") : String(i + 1));
+      h("div", "n", e, it.icon ? icon(it.icon, "var(--on-fill)") : String(i + 1));
       const tx = h("div", "", e);
       h("div", "t", tx, em(it.title));
       if (it.desc) h("div", "d", tx, em(it.desc));
@@ -155,7 +219,7 @@
     return {
       items,
       reveal(tl, i, t) { return T.slide(tl, items[i], t, { x: -60 }); },
-      focus(tl, i, t) { items.forEach((e, j) => tl.to(e, { opacity: j === i ? 1 : 0.35, duration: 0.3 }, t)); T.ring(tl, items[i], t, "rgba(79,140,255,0.5)"); },
+      focus(tl, i, t) { items.forEach((e, j) => tl.to(e, { opacity: j === i ? 1 : 0.35, duration: 0.3 }, t)); T.ring(tl, items[i], t, tone("primary", 0.5)); },
     };
   }
 
@@ -181,7 +245,7 @@
         s.v.innerHTML = good ? "✓" : "✗";
         s.v.style.background = good ? "var(--good)" : "var(--bad)";
         T.pop(tl, s.v, t, { from: 1.8 });
-        tl.to(s.c, { borderColor: good ? "rgba(61,220,151,0.8)" : "rgba(255,93,108,0.7)", duration: 0.3 }, t);
+        tl.to(s.c, { borderColor: good ? tone("good", 0.8) : tone("bad", 0.7), duration: 0.3 }, t);
         if (!good) tl.to(s.c, { opacity: 0.55, duration: 0.3 }, t + 0.3);
       },
     };
@@ -196,8 +260,9 @@
     const N = {};
     o.nodes.forEach((n) => {
       const w = n.w || 240, hh = n.h || 110;
-      const e = css(h("div", "ev-node", el, (n.icon ? icon(n.icon, n.color) : "") + "<span>" + em(n.label) + "</span>"),
-        { left: px(n.x - w / 2), top: px(n.y - hh / 2), width: px(w), height: px(hh), borderColor: n.color || "" });
+      const nc = col(n.color);
+      const e = css(h("div", "ev-node", el, (n.icon ? icon(n.icon, nc) : "") + "<span>" + em(n.label) + "</span>"),
+        { left: px(n.x - w / 2), top: px(n.y - hh / 2), width: px(w), height: px(hh), borderColor: nc || "" });
       N[n.id] = { ...n, w, h: hh, e: hidden(probe(e)) };
     });
     const nv = Object.values(N);
@@ -209,11 +274,11 @@
       return [a.x + dx / s, a.y + dy / s];
     };
     const edges = (o.edges || []).map((ed, i) => {
-      const a = N[ed.from], b = N[ed.to], col = ed.color || "#8e97b8";
+      const a = N[ed.from], b = N[ed.to], ec = col(ed.color) || tone("muted");
       const m = svgEl("marker", { id: "evarrow" + i + Math.round(a.x) + Math.round(b.y), viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs);
-      svgEl("path", { d: "M0 0 L10 5 L0 10 z", fill: col }, m);
+      svgEl("path", { d: "M0 0 L10 5 L0 10 z", fill: ec }, m);
       const [x1, y1] = edgePt(a, b), [x2, y2] = edgePt(b, a);
-      const p = svgEl("path", { d: `M${x1} ${y1} L${x2} ${y2}`, stroke: col, "stroke-width": 5, fill: "none", "stroke-linecap": "round", "marker-end": `url(#${m.id})` }, svg);
+      const p = svgEl("path", { d: `M${x1} ${y1} L${x2} ${y2}`, stroke: ec, "stroke-width": 5, fill: "none", "stroke-linecap": "round", "marker-end": `url(#${m.id})` }, svg);
       p.style.opacity = 0;
       let lab = null;
       if (ed.label) {
@@ -233,12 +298,12 @@
       packet(tl, i, t, o2 = {}) {
         const ed = edges[i];
         const dot = hidden(h("div", "ev-packet", el));
-        if (o2.color) dot.style.background = o2.color;
+        if (o2.color) dot.style.background = col(o2.color);
         tl.set(dot, { opacity: 1, left: ed.x1, top: ed.y1 }, t);
         tl.to(dot, { left: ed.x2, top: ed.y2, duration: o2.d || 0.8, ease: "power1.inOut" }, t);
         tl.to(dot, { opacity: 0, duration: 0.12 }, t + (o2.d || 0.8));
       },
-      focus(tl, id, t) { T.ring(tl, N[id].e, t, "rgba(255,122,69,0.5)"); },
+      focus(tl, id, t) { T.ring(tl, N[id].e, t, tone("accent", 0.5)); },
     };
   }
 
@@ -249,7 +314,8 @@
   function gitGraph(el, o) {
     const C = Object.assign({ x0: 70, y0: 650, colW: 220, laneH: 220, r: 70 }, o);
     const svg = overlay(el);
-    const colors = Object.assign({}, C.colors || {});
+    const colors = {};
+    Object.entries(C.colors || {}).forEach(([k, v]) => { colors[k] = col(v); });
     const pos = {}, nodes = {}, edges = {};
     C.commits.forEach((c) => {
       const lane = C.lanes ? (C.lanes[c.lane] || 0) : 0;
@@ -263,14 +329,18 @@
         const p = pos[c.parent];
         const mx = (p.x + x) / 2;
         const dPath = p.y === y ? `M${p.x} ${p.y} L${x} ${y}` : `M${p.x} ${p.y} C${mx} ${p.y} ${mx} ${y} ${x} ${y}`;
-        const e = svgEl("path", { d: dPath, stroke: colors[c.lane] || "#4f8cff", "stroke-width": 8, fill: "none", "stroke-linecap": "round" }, svg);
+        const e = svgEl("path", { d: dPath, stroke: colors[c.lane] || tone("primary"), "stroke-width": 8, fill: "none", "stroke-linecap": "round" }, svg);
         e.style.opacity = 0;
         edges[c.id] = e;
       }
     });
     // size the edge overlay to the graph itself (not the whole stage) so layout checks measure the graph
+    // (its box starts at the leftmost commit, so the centre check sees where the graph really is)
     const xs = Object.values(pos).map((q) => q.x), ys = Object.values(pos).map((q) => q.y);
-    css(svg, { width: px(Math.max(...xs) + C.r), height: px(Math.max(...ys) + C.r) });
+    const gx = Math.min(...xs) - C.r, gw = Math.max(...xs) + C.r - gx, gh = Math.max(...ys) + C.r;
+    svg.setAttribute("viewBox", gx + " 0 " + gw + " " + gh);
+    svg.setAttribute("width", gw); svg.setAttribute("height", gh);
+    css(svg, { left: px(gx), width: px(gw), height: px(gh) });
     // refs
     const refs = {}, stack = {}; // stack[commitId] = [refName...]
     let head = null, headOn = null;
@@ -304,8 +374,8 @@
       // show instantly at time 0 (state carried over from a previous scene)
       show(ids) { ids.forEach((id) => { nodes[id].style.opacity = 1; if (edges[id]) { edges[id].style.opacity = 1; } }); },
       ref(name, commit, o2 = {}) { // declare a branch label (hidden unless o2.visible)
-        const color = o2.color || colors[name] || "#eef2ff";
-        const e = css(h("div", "ev-ref", el, name), { background: color, color: "#0b1020" });
+        const color = col(o2.color) || colors[name] || tone("ink");
+        const e = css(h("div", "ev-ref", el, name), { background: color, color: "var(--on-fill)" });
         const stem = h("div", "stem", e);
         stem.style.color = color;
         const w = Math.max(150, 40 + name.length * 25) + 20;
@@ -344,7 +414,7 @@
       showHead(tl, t) { return tl.fromTo(head.e, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, t); },
       checkout(tl, name, t) { headOn = name; moveHead(tl, t); },
       highlight(tl, id, t, color) { T.ring(tl, nodes[id], t, color); },
-      highlightRef(tl, name, t) { T.ring(tl, refs[name].e, t, "rgba(255,201,77,0.6)"); },
+      highlightRef(tl, name, t) { T.ring(tl, refs[name].e, t, tone("warn", 0.6)); },
     };
     return api;
   }
@@ -624,7 +694,7 @@
     const vals = h("div", "vals", head);
     let cur = h("b", "", vals, em(o.text || ""));
     const track = h("div", "track", e);
-    const TONE = { bad: "#ff5d6c", warn: "#ffc94d", good: "#3ddc97", "": "#4f8cff" };
+    const TONE = { bad: tone("bad"), warn: tone("warn"), good: tone("good"), "": tone("primary") };
     const f = css(h("div", "fill", track), { width: (100 * (o.value || 0) / (o.max || 100)) + "%", background: TONE[o.tone || ""] });
     hidden(e);
     return {
@@ -645,6 +715,6 @@
     };
   }
 
-  window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, code, steps, compare, flow, gitGraph, stat, callout, card,
+  window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, tone, col, style: S, code, steps, compare, flow, gitGraph, stat, callout, card,
     window: appWindow, shot, note, beforeAfter, meter, sampleTag };
 })();

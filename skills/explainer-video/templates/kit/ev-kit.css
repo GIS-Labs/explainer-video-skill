@@ -7,12 +7,15 @@
   --bg: #0b1020; --bg2: #121a33; --panel: rgba(255,255,255,0.055); --line: rgba(255,255,255,0.12);
   --ink: #eef2ff; --muted: #8e97b8; --dim: #4a5374;
   --primary: #4f8cff; --accent: #ff7a45; --good: #3ddc97; --bad: #ff5d6c; --warn: #ffc94d;
+  /* surfaces and text on fills (a style pack sets all of these, see templates/styles/) */
+  --panel-solid: #1b2236; --row-bg: rgba(255,255,255,0.04); --code-bg: #070b16; --code-dot: #3a4363; --node-bg: #0e1530;
+  --on-fill: #0b1020; --on-warn: #0b1020;
   /* type scale (px) */
   --fs-hero: 116px; --fs-h1: 84px; --fs-h2: 56px; --fs-body: 40px; --fs-note: 32px; --fs-mono: 36px;
   /* shape */
   --r-lg: 28px; --r-md: 18px; --r-sm: 12px;
   --shadow: 0 24px 60px rgba(0,0,0,0.45), 0 2px 0 rgba(255,255,255,0.04) inset;
-  --font: "EV Sans", sans-serif; --mono: "JetBrains Mono", "EV Sans", monospace;
+  --font: "EV Sans", sans-serif; --font-title: "EV Title", "EV Sans", sans-serif; --mono: "JetBrains Mono", "EV Sans", monospace;
 }
 
 /* ---------- stage: the main-visual box every scene draws into (x 80..880, y 460..1290) */
@@ -28,26 +31,27 @@
 .ev-card p { font-size: var(--fs-body); line-height: 1.4; margin: 0; color: var(--ink); }
 .ev-card .sub { font-size: var(--fs-note); color: var(--muted); }
 .ev-chip { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 26px; border-radius: 28px;
-  font-size: var(--fs-note); font-weight: 700; background: rgba(79,140,255,0.16); color: var(--primary); border: 2px solid rgba(79,140,255,0.35); }
+  font-size: var(--fs-note); font-weight: 700; background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary);
+  border: 2px solid color-mix(in srgb, var(--primary) 35%, transparent); }
 .ev-em { color: var(--accent); font-style: normal; }
 .ev-icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; }
 .ev-icon svg { width: 100%; height: 100%; display: block; }
 
 /* ---------- code block */
-.ev-code { position: absolute; background: #070b16; border: 2px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow);
+.ev-code { position: absolute; background: var(--code-bg); border: 2px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow);
   font-family: var(--mono); font-size: var(--fs-mono); line-height: 1.5; color: var(--ink); padding: 0 0 18px; overflow: hidden; }
 .ev-code .bar { height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-bottom: 2px solid var(--line); margin-bottom: 14px; }
-.ev-code .bar i { width: 14px; height: 14px; border-radius: 50%; background: #3a4363; display: block; }
+.ev-code .bar i { width: 14px; height: 14px; border-radius: 50%; background: var(--code-dot); display: block; }
 .ev-code .bar b { margin-left: 10px; font-size: 26px; font-weight: 500; color: var(--muted); }
 .ev-code .ln { padding: 0 26px; white-space: pre; position: relative; }
-.ev-code .ln.hl::before { content: ""; position: absolute; inset: 0 0 0 0; background: rgba(255,201,77,0.12); border-left: 6px solid var(--warn); }
+.ev-code .ln.hl::before { content: ""; position: absolute; inset: 0 0 0 0; background: color-mix(in srgb, var(--warn) 12%, transparent); border-left: 6px solid var(--warn); }
 .ev-code .p { color: var(--good); } .ev-code .k { color: var(--primary); } .ev-code .s { color: var(--warn); } .ev-code .c { color: var(--muted); }
 .ev-code .ch { opacity: 0; }
 
 /* ---------- steps */
 .ev-step { position: absolute; left: 0; display: flex; align-items: center; gap: 24px; height: 112px; padding: 0 28px;
   background: var(--panel); border: 2px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); }
-.ev-step .n { flex: none; width: 76px; height: 76px; border-radius: 50%; background: var(--primary); color: #0b1020;
+.ev-step .n { flex: none; width: 76px; height: 76px; border-radius: 50%; background: var(--primary); color: var(--on-fill);
   font-size: 40px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
 .ev-step .t { font-size: 46px; font-weight: 800; }
 .ev-step .d { font-size: var(--fs-note); color: var(--muted); margin-top: 4px; }
@@ -55,9 +59,9 @@
 /* ---------- compare */
 .ev-cmp { position: absolute; top: 0; height: 100%; display: flex; flex-direction: column; gap: 18px; }
 .ev-cmp .head { display: flex; align-items: center; gap: 12px; font-size: 40px; font-weight: 800; padding-right: 72px; white-space: nowrap; }
-.ev-cmp .row { font-size: 34px; white-space: nowrap; line-height: 1.35; padding: 12px 18px; border-radius: 12px; background: rgba(255,255,255,0.04); }
+.ev-cmp .row { font-size: 34px; white-space: nowrap; line-height: 1.35; padding: 12px 18px; border-radius: 12px; background: var(--row-bg); }
 .ev-cmp .verdict { position: absolute; right: 20px; top: 24px; width: 68px; height: 68px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 900; color: #0b1020; }
+  display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 900; color: var(--on-fill); }
 
 /* ---------- flow */
 .ev-node { position: absolute; display: flex; align-items: center; justify-content: center; gap: 14px; text-align: center;
@@ -65,15 +69,15 @@
   font-size: 40px; font-weight: 800; color: var(--ink); }
 .ev-node .ev-icon { font-size: 50px; color: var(--primary); }
 .ev-packet { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--accent);
-  box-shadow: 0 0 0 8px rgba(255,122,69,0.25); }
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent); }
 
 /* ---------- git graph */
-.ev-commit { position: absolute; border-radius: 50%; background: #0e1530; border: 7px solid var(--primary);
+.ev-commit { position: absolute; border-radius: 50%; background: var(--node-bg); border: 7px solid var(--primary);
   display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 800; color: var(--ink); box-shadow: var(--shadow); }
 .ev-ref { position: absolute; height: 80px; padding: 0 30px; border-radius: 40px; display: flex; align-items: center; justify-content: center;
-  font-family: var(--mono); font-size: 42px; font-weight: 800; color: #0b1020; white-space: nowrap; box-shadow: var(--shadow); }
+  font-family: var(--mono); font-size: 42px; font-weight: 800; color: var(--on-fill); white-space: nowrap; box-shadow: var(--shadow); }
 .ev-ref .stem { position: absolute; left: 50%; top: 80px; width: 4px; margin-left: -2px; background: currentColor; opacity: 0.6; }
-.ev-head { position: absolute; height: 68px; padding: 0 20px 0 18px; border-radius: 14px; background: var(--warn); color: #0b1020;
+.ev-head { position: absolute; height: 68px; padding: 0 20px 0 18px; border-radius: 14px; background: var(--warn); color: var(--on-warn);
   display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 37px; font-weight: 900; box-shadow: var(--shadow); }
 .ev-head::after { content: ""; position: absolute; right: -18px; top: 19px; border: 15px solid transparent; border-left: 17px solid var(--warn); border-right: 0; }
 
@@ -85,10 +89,10 @@
 
 /* ---------- callout */
 .ev-callout { position: absolute; display: flex; align-items: center; gap: 16px; padding: 22px 30px; border-radius: var(--r-md);
-  background: rgba(255,122,69,0.14); border: 2px solid rgba(255,122,69,0.5); font-size: 40px; font-weight: 800; color: var(--ink); box-shadow: var(--shadow); }
+  background: color-mix(in srgb, var(--accent) 14%, transparent); border: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); font-size: 40px; font-weight: 800; color: var(--ink); box-shadow: var(--shadow); }
 .ev-callout .ev-icon { font-size: 46px; color: var(--accent); }
-.ev-callout.good { background: rgba(61,220,151,0.13); border-color: rgba(61,220,151,0.5); } .ev-callout.good .ev-icon { color: var(--good); }
-.ev-callout.blue { background: rgba(79,140,255,0.14); border-color: rgba(79,140,255,0.5); } .ev-callout.blue .ev-icon { color: var(--primary); }
+.ev-callout.good { background: color-mix(in srgb, var(--good) 13%, transparent); border-color: color-mix(in srgb, var(--good) 50%, transparent); } .ev-callout.good .ev-icon { color: var(--good); }
+.ev-callout.blue { background: color-mix(in srgb, var(--primary) 14%, transparent); border-color: color-mix(in srgb, var(--primary) 50%, transparent); } .ev-callout.blue .ev-icon { color: var(--primary); }
 
 /* ================================================================== product intro (产品介绍) */
 /* ---------- desktop window + screenshot */
@@ -137,10 +141,10 @@
 
 /* ---------- annotation bubble + leader line */
 .ev-note { position: absolute; display: flex; align-items: center; gap: 14px; padding: 18px 26px; border-radius: var(--r-md);
-  background: #1b2236; border: 2px solid rgba(255,201,77,0.65); box-shadow: var(--shadow); font-size: 38px; font-weight: 800; color: var(--ink); line-height: 1.25; }
+  background: var(--panel-solid); border: 2px solid color-mix(in srgb, var(--warn) 65%, transparent); box-shadow: var(--shadow); font-size: 38px; font-weight: 800; color: var(--ink); line-height: 1.25; }
 .ev-note .ev-icon { flex: none; font-size: 44px; color: var(--warn); }
-.ev-note.good { border-color: rgba(61,220,151,0.7); } .ev-note.good .ev-icon { color: var(--good); }
-.ev-note.blue { border-color: rgba(79,140,255,0.7); } .ev-note.blue .ev-icon { color: var(--primary); }
+.ev-note.good { border-color: color-mix(in srgb, var(--good) 70%, transparent); } .ev-note.good .ev-icon { color: var(--good); }
+.ev-note.blue { border-color: color-mix(in srgb, var(--primary) 70%, transparent); } .ev-note.blue .ev-icon { color: var(--primary); }
 .ev-note-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--warn);
   box-shadow: 0 0 0 8px rgba(255,201,77,0.28); }
 
@@ -152,7 +156,7 @@
 .ev-ba .pane .body { position: absolute; inset: 0; padding: 96px 40px 36px; }
 .ev-ba .pane .lab { position: absolute; left: 28px; top: 24px; padding: 6px 22px; border-radius: 26px; font-size: 32px; font-weight: 900;
   background: #2a3352; color: var(--ink); }
-.ev-ba .pane.after .lab { background: var(--good); color: #0b1020; }
+.ev-ba .pane.after .lab { background: var(--good); color: var(--on-fill); }
 .ev-ba .div { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--warn); box-shadow: 0 0 24px rgba(255,201,77,0.8); }
 
 /* ---------- usage meter */
@@ -161,5 +165,5 @@
 .ev-meter .head span { font-size: 40px; font-weight: 800; }
 .ev-meter .head .vals { position: relative; display: grid; justify-items: end; }
 .ev-meter .head .vals b { grid-area: 1 / 1; font-size: 40px; font-weight: 900; color: var(--ink); white-space: nowrap; }
-.ev-meter .track { height: 44px; border-radius: 22px; background: rgba(255,255,255,0.1); border: 2px solid var(--line); overflow: hidden; }
+.ev-meter .track { height: 44px; border-radius: 22px; background: var(--row-bg); border: 2px solid var(--line); overflow: hidden; }
 .ev-meter .fill { height: 100%; border-radius: 22px; }

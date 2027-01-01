@@ -52,6 +52,7 @@
 {
   "title": "Git 分支是怎么工作的",
   "one_idea": "分支就是指针，提交才是历史",
+  "style": "tech",
   "voice": {
     "engine": "auto",
     "preset": "calm-male",
@@ -85,8 +86,9 @@
 | `scenes[].narration` | 旁白原文 = 字幕原文 |
 | `scenes[].cues` | 旁白里的原词；`voice` 算出它在场景里第几秒被念到 |
 | `scenes[].visual` | 这一场画面怎么演（分镜说明，写进场景草稿注释） |
+| `style` | 风格包：`tech` / `fresh` / `whiteboard` / `bold`（或中文名），`"auto"` 按主题推荐；对象形式 `{"name", "accent", "layout", "transitions", "track", "theme", "fonts", "type", "reveal", "title_in", "transition_list"}` 固定风格内的组合或覆盖单项，见 `styles.md`。没有这个字段 = `tech` |
 | `voice.engine` | `auto`（按默认引擎、另一个本地引擎、edge-tts 的顺序找已安装的）/ `cosyvoice` / `indextts` / `edge` |
-| `voice.preset` | 音色预设（两个本地引擎通用），见 `assets/voices/voices.json` |
+| `voice.preset` | 音色预设（两个本地引擎通用），见 `assets/voices/voices.json`；不写时用风格包的默认音色 |
 | `voice.indextts` | `emo_vector`（8 维情绪：开心、愤怒、悲伤、害怕、厌恶、忧郁、惊讶、平静，默认只给开心 0.15；`[]` 关闭）、`prompt_wav`（自带参考音）、`whisper_model` |
 | `voice.cosyvoice` | `instruct`（风格指令，宜轻，如“请用自然、亲切的语气讲解。”，空字符串为不加）、`speed`（模型自带语速参数，默认 1.0，不建议改）、`prompt_wav` + `prompt_text`（自带参考音和原文）、`whisper_model` |
 | `voice.post` | 配音后处理：`enabled`（默认 true）、`deess`（去齿音强度，默认 0.25，只在有齿音时起作用）、`high_cut_db`（9 kHz 以上衰减，默认 -1.5 dB，不会超过 -1.5） |

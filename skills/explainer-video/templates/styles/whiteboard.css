@@ -1,0 +1,47 @@
+/* style pack: whiteboard (手绘白板): white board, marker-ink outlines with hand-drawn corners, handwritten titles;
+   parts are drawn in while the voice names them (EV_STYLE.reveal = "draw").
+   Layout variants: .lay-0 plain board + wavy underline · .lay-1 graph paper + circled emphasis · .lay-2 board frame + highlighter */
+/* @section index */
+:root { --r-lg: 18px; --r-md: 14px; --r-sm: 10px; --hand: 255px 16px 225px 16px / 16px 225px 16px 255px; --hand2: 16px 225px 16px 255px / 255px 16px 225px 16px; }
+#ground { position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(520px 200px at 22% 24%, rgba(35,38,46,0.035), transparent 70%),
+              radial-gradient(600px 240px at 78% 70%, rgba(35,38,46,0.03), transparent 70%),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+#grid { position: absolute; left: -144px; top: -144px; width: 1368px; height: 2208px; z-index: 1; background: none; }
+.lay-1 #grid { background-image: linear-gradient(color-mix(in srgb, var(--primary) 9%, transparent) 2px, transparent 2px),
+  linear-gradient(90deg, color-mix(in srgb, var(--primary) 9%, transparent) 2px, transparent 2px); background-size: 60px 60px; }
+#vignette { position: absolute; inset: 0; z-index: 2; background: none; }
+.lay-2 #vignette { inset: 22px; border-radius: 22px; border: 12px solid #cfd2d8; box-shadow: inset 0 0 0 3px #b9bdc5, 0 0 0 3px #e3e5e9; }
+
+/* components: marker outlines, no shadows, hand-drawn corners */
+.ev-card, .ev-step, .ev-cmp, .ev-note, .ev-callout { background: #ffffff; border: 4px solid var(--ink); border-radius: var(--hand); box-shadow: none; backdrop-filter: none; }
+.ev-step:nth-child(even), .ev-callout { border-radius: var(--hand2); }
+.ev-node { background: #ffffff; border-width: 4px; border-radius: var(--hand); box-shadow: none; }
+.ev-callout { color: var(--ink); border-color: var(--accent); }
+.ev-callout.good { background: #ffffff; border-color: var(--good); }
+.ev-callout.blue { background: #ffffff; border-color: var(--primary); }
+.ev-commit { background: #ffffff; border-width: 6px; box-shadow: none; color: var(--ink); }
+.ev-ref { border-radius: 14px 40px 16px 36px / 36px 14px 40px 16px; box-shadow: none; }
+.ev-head { box-shadow: none; }
+.ev-code { background: #ffffff; color: var(--ink); border: 4px solid var(--ink); border-radius: var(--hand2); box-shadow: none; }
+.ev-code .bar { border-bottom: 3px dashed var(--dim); }
+.ev-code .p { color: var(--good); } .ev-code .k { color: var(--primary); } .ev-code .s { color: var(--accent); } .ev-code .c { color: var(--muted); }
+.ev-stat .v { color: var(--accent); font-family: var(--font-title); font-weight: 400; }
+.ev-stat .u { font-family: var(--font-title); font-weight: 400; }
+.ev-packet { box-shadow: none; }
+.ev-cmp .row { background: transparent; border-bottom: 3px dashed var(--dim); border-radius: 0; }
+
+/* @section chrome */
+.ev-chip { background: transparent; color: var(--ink); border: 3px solid var(--ink); border-radius: 30px 8px 28px 10px / 10px 28px 8px 30px; }
+.lay-0 .ttl .ev-em { text-decoration: underline wavy var(--accent); text-decoration-thickness: 5px; text-underline-offset: 16px; }
+.lay-1 .ttl .ev-em { border: 5px solid var(--accent); border-radius: 50% 44% 52% 40% / 56% 48% 60% 46%; padding: 0 0.16em; }
+.lay-2 .ttl .ev-em { color: var(--ink); background: linear-gradient(transparent 52%, rgba(255,214,0,0.6) 52%, rgba(255,214,0,0.6) 90%, transparent 90%); }
+.seg { background: transparent; border: 2px solid var(--dim); height: 10px; }
+.seg .fill { background: var(--ink); }
+
+/* @section captions */
+.cap span { border: 3px solid var(--ink); border-radius: 22px 8px 24px 10px / 10px 24px 8px 22px; }
+
+/* @section cover */
+#title { color: var(--title-ink); }
+#title em { text-decoration: underline wavy var(--accent); text-decoration-thickness: 6px; text-underline-offset: 18px; }

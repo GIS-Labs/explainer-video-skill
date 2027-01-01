@@ -9,7 +9,8 @@
 - **配音**：两个本地引擎可选（需要 NVIDIA 显卡）：[CosyVoice](https://github.com/FunAudioLLM/CosyVoice)（Fun-CosyVoice3-0.5B）和 B 站的 [IndexTTS-2.5](https://github.com/index-tts/index-tts)；每个场景整段合成，自带 7 个音色预设（来自 AISHELL-3，Apache-2.0）和轻度去齿音；没有显卡时退回 [edge-tts](https://github.com/rany2/edge-tts)。
 - **字幕**：CosyVoice 不给逐字时间，用 Whisper 识别 + 原文对齐补上；识别结果和原文对不上的句子会自动重合成。
 - **中文字体**：Noto Sans SC 按用到的字做子集打包进工程，渲染不依赖系统字体。
-- 默认配一首 CC0 的轻快背景音乐（说话时自动压低，整片 -14 LUFS），同时输出只有人声的版本；不自动发布，最后由你手动上传。
+- 4 套风格包（科技深色 / 清新浅色 / 手绘白板 / 快节奏大字），每套打包配色背景、字体、版式、转场动效、背景音乐、默认音色和语速；按主题自动推荐，`script.json` 的 `style` 可指定，风格内的强调色、版式、转场、音乐按视频轮换。详见 `skills/explainer-video/references/styles.md`。
+- 按风格包配一首 CC0 背景音乐（说话时自动压低约 12 dB，整片 -14 LUFS），同时输出只有人声的版本；不自动发布，最后由你手动上传。
 
 样片：`examples/git-branch`（“Git 分支是怎么工作的”，约 71 秒）。
 
@@ -145,7 +146,8 @@ $EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3
 | 命令 | 作用 |
 | --- | --- |
 | `ev.py doctor` | 检查 Node、FFmpeg、edge-tts、fonttools、CosyVoice、jieba、音色参考录音（缺了自动下载）、中文字体 |
-| `ev.py init <dir> --title T` | 新建工程（script.json、封面模板、目录） |
+| `ev.py init <dir> --title T [--style S]` | 新建工程（script.json、封面模板、目录），按标题推荐风格包 |
+| `ev.py styles [主题]` | 列出风格包；给一个主题时推荐一套 |
 | `ev.py voice <dir> [--force]` | 配音 + 时间轴：场景时长、cue 时间、字幕分组 |
 | `ev.py build <dir>` | 生成背景、章节标签、标题、进度条、字幕、场景草稿、字体子集 |
 | `ev.py render <dir> [--quality draft\|looks\|delivery]` | build + check + 渲染 + 校验 → out/video.mp4（带背景音乐）、out/video-voice-only.mp4 |
@@ -170,6 +172,9 @@ skills/explainer-video/
   scripts/tts_common.py          两个引擎共用：Whisper 质检和逐字时间
   scripts/voices.py              音色参考录音：校验，缺了自动下载
   scripts/setup_indextts.py      一键安装本地 IndexTTS-2.5
+  scripts/styles.py              风格包：加载、按主题推荐、风格内轮换、字体下载校验
+  assets/styles/styles.json      风格包定义；templates/styles/<名称>.css 是各自的样式
+  assets/fonts/fonts.json        风格包字体清单（许可证、来源、SHA-256）
   templates/kit/                 EVKit 组件库（ev-kit.js）和设计规范样式（ev-kit.css）
   templates/                     场景草稿、封面模板
 examples/git-branch/             样片工程（配音和 MP4 不入库，跑 voice/render 重新生成）
@@ -177,13 +182,19 @@ examples/git-branch/             样片工程（配音和 MP4 不入库，跑 vo
 
 ## 背景音乐
 
-默认曲目和许可（`skills/explainer-video/assets/music/music.json`）：
+曲目和许可（`skills/explainer-video/assets/music/music.json`），全部 CC0 1.0（公共领域，可商用，不要求署名），文件未修改：
 
-| 曲目 | 作者 | 许可 | 来源 |
+| 曲目 | 作者 | 风格包 | 来源 |
 | --- | --- | --- | --- |
-| Keeping Cool（`keeping-cool`） | Holizna | CC0 1.0（公共领域，可商用，不要求署名） | [OpenGameArt: Lo-Fi and Chill (Collection)](https://opengameart.org/content/lo-fi-and-chill-collection)，未修改 |
+| Keeping Cool（`keeping-cool`）、Windows Down（`windows-down`） | Holizna | 科技深色 | [OpenGameArt: Lo-Fi and Chill (Collection)](https://opengameart.org/content/lo-fi-and-chill-collection) |
+| So Broke（`so-broke`） | Holizna | 清新浅色 | 同上 |
+| Apple Cider（`apple-cider`） | Zane Little Music | 清新浅色 | [OpenGameArt: Apple Cider](https://opengameart.org/content/apple-cider) |
+| Foggy Headed（`foggy-headed`）、Snow Drift（`snow-drift`） | Holizna | 手绘白板 | [OpenGameArt: Lo-Fi and Chill (Collection)](https://opengameart.org/content/lo-fi-and-chill-collection) |
+| The Rush（`the-rush`） | tebruno99 | 快节奏大字 | [OpenGameArt: The Rush](https://opengameart.org/content/the-rush) |
+| Signal Pursuit（`signal-pursuit`） | vitalezzz | 快节奏大字 | [OpenGameArt: Signal Pursuit](https://opengameart.org/content/signal-pursuit) |
 
-- 音频不在仓库里，首次使用时从 [Release music-v1](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/music-v1) 下载，校验 SHA-256。
+- 音频不在仓库里，首次使用时从 Release [music-v1](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/music-v1) / [music-v2](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/music-v2) 下载，校验 SHA-256。
+- 风格包字体（思源黑体、霞鹜文楷、站酷快乐体、站酷庆科黄油体，均为 SIL OFL 1.1）同样首次使用时从 Release [fonts-v1](https://github.com/GIS-Labs/explainer-video-skill/releases/tag/fonts-v1) 下载校验，每条视频只内嵌用到的字。
 - 只收明确可商用、不要求署名的曲目；来源不明的曲子不收。`script.json` 的 `music.track` 可以换成自己的文件（版权自负），`"music": {"enabled": false}` 关闭。
 
 ## 暂不包含
@@ -192,4 +203,4 @@ examples/git-branch/             样片工程（配音和 MP4 不入库，跑 vo
 
 ## 许可
 
-MIT。音色参考录音来自 AISHELL-3（Apache-2.0）；背景音乐 Keeping Cool（Holizna）为 CC0 1.0；Noto Sans SC 为 SIL Open Font License；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。
+MIT。音色参考录音来自 AISHELL-3（Apache-2.0）；背景音乐均为 CC0 1.0（见上表）；Noto Sans SC、LXGW WenKai、ZCOOL KuaiLe、ZCOOL QingKe HuangYou 为 SIL Open Font License 1.1；HyperFrames 为 Apache-2.0；CosyVoice 为 Apache-2.0（单独安装，不随本仓库分发）。

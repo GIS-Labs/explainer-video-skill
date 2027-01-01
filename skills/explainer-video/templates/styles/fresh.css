@@ -1,0 +1,54 @@
+/* style pack: fresh (清新浅色): cream paper, soft pastel light, white rounded cards with soft shadows.
+   Layout variants: .lay-0 two soft glows + dots · .lay-1 top colour band + highlighter title · .lay-2 rounded frame + pill emphasis */
+/* @section index */
+:root { --r-lg: 36px; --r-md: 24px; --r-sm: 16px; }
+#ground { position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(760px 640px at 12% 16%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 66%),
+              radial-gradient(760px 760px at 92% 82%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+.lay-1 #ground {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 20%, var(--bg)) 0px, var(--bg) 620px),
+              radial-gradient(800px 700px at 50% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 66%),
+              var(--bg); }
+.lay-2 #ground {
+  background: radial-gradient(900px 700px at 85% 10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 64%),
+              radial-gradient(800px 800px at 10% 92%, color-mix(in srgb, var(--primary) 18%, transparent), transparent 62%),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+#grid { position: absolute; left: -144px; top: -144px; width: 1368px; height: 2208px; z-index: 1;
+  background-image: radial-gradient(rgba(120,90,60,0.16) 2.6px, transparent 3.2px); background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 60% at 50% 45%, #000 30%, transparent 82%);
+  mask-image: radial-gradient(ellipse 72% 60% at 50% 45%, #000 30%, transparent 82%); }
+.lay-1 #grid { opacity: 0.6; }
+#vignette { position: absolute; inset: 0; z-index: 2; background: none; }
+.lay-2 #vignette { inset: 40px; border-radius: 56px; border: 4px solid color-mix(in srgb, var(--primary) 28%, transparent); }
+
+/* components: white rounded cards, soft warm shadow, tinted fills */
+.ev-card, .ev-step, .ev-cmp, .ev-note { background: var(--panel-solid); border: 0; box-shadow: var(--shadow); backdrop-filter: none; }
+.ev-node { background: var(--panel-solid); border-width: 4px; box-shadow: var(--shadow); }
+.ev-callout { background: color-mix(in srgb, var(--accent) 12%, #ffffff); border: 0; box-shadow: var(--shadow); color: var(--ink); }
+.ev-callout.good { background: color-mix(in srgb, var(--good) 13%, #ffffff); }
+.ev-callout.blue { background: color-mix(in srgb, var(--primary) 13%, #ffffff); }
+.ev-commit { background: #ffffff; border-width: 8px; box-shadow: var(--shadow); color: var(--ink); }
+.ev-ref { box-shadow: 0 10px 24px rgba(140,100,60,0.18); }
+.ev-head { box-shadow: 0 10px 24px rgba(140,100,60,0.18); }
+.ev-code { border: 0; box-shadow: var(--shadow); color: #f7efe6; }
+.ev-code .bar { border-bottom-color: rgba(255,255,255,0.08); }
+.ev-code .bar b { color: #b8aca2; }
+.ev-code .c { color: #b8aca2; }
+.ev-stat .v { color: var(--accent); }
+.ev-cmp .row { background: var(--row-bg); }
+
+/* @section chrome */
+.ev-chip { background: color-mix(in srgb, var(--primary) 14%, #ffffff); color: color-mix(in srgb, var(--primary) 80%, #000000); border: 0;
+  box-shadow: 0 6px 16px rgba(140,100,60,0.12); }
+.ttl { letter-spacing: 0.01em; }
+.lay-1 .ttl .ev-em { color: var(--ink); background: linear-gradient(transparent 58%, color-mix(in srgb, var(--accent) 38%, transparent) 58%, color-mix(in srgb, var(--accent) 38%, transparent) 92%, transparent 92%); }
+.lay-2 .ttl .ev-em { color: #ffffff; background: var(--accent); border-radius: 0.5em; padding: 0 0.22em; }
+.seg { border-radius: 5px; }
+.seg .fill { background: var(--primary); border-radius: 5px; }
+
+/* @section captions */
+.cap span { border-radius: 30px; border-width: 0; }
+
+/* @section cover */
+#title { color: var(--title-ink); }

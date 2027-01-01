@@ -1,0 +1,52 @@
+/* style pack: bold (快节奏大字): near-black ground, hard colour blocks, huge display titles, flat offset shadows,
+   fast hard cuts. Layout variants: .lay-0 diagonal corner slabs · .lay-1 big top bar · .lay-2 side bars + halftone */
+/* @section index */
+:root { --r-lg: 10px; --r-md: 8px; --r-sm: 6px; }
+#ground { position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(135deg, var(--primary) 0 15%, transparent 15%),
+              linear-gradient(135deg, transparent 0 88%, var(--accent) 88%),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+.lay-1 #ground {
+  background: linear-gradient(180deg, var(--primary) 0 228px, var(--accent) 228px 244px, transparent 244px),
+              linear-gradient(0deg, color-mix(in srgb, var(--accent) 80%, #000) 0 120px, transparent 120px),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+.lay-2 #ground {
+  background: linear-gradient(90deg, var(--primary) 0 44px, transparent 44px calc(100% - 44px), var(--accent) calc(100% - 44px)),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+#grid { position: absolute; left: -180px; top: 0; width: 1440px; height: 1920px; z-index: 1;
+  background-image: radial-gradient(rgba(255,255,255,0.07) 3px, transparent 3.6px); background-size: 30px 30px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 75%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 75%, transparent 100%); }
+#vignette { position: absolute; inset: 0; z-index: 2; background: none; }
+
+/* components: flat dark slabs, white outlines, hard offset shadows in the primary colour */
+.ev-card, .ev-step, .ev-cmp, .ev-note { background: var(--panel-solid); border: 4px solid var(--ink); box-shadow: 10px 10px 0 var(--primary); backdrop-filter: none; }
+.ev-node { background: var(--panel-solid); border-width: 5px; box-shadow: 8px 8px 0 rgba(0,0,0,0.6); }
+.ev-callout { background: var(--primary); color: var(--on-fill); border: 4px solid var(--on-fill); box-shadow: 10px 10px 0 var(--accent); font-weight: 900; }
+.ev-callout .ev-icon, .ev-callout.good .ev-icon, .ev-callout.blue .ev-icon { color: var(--on-fill); }
+.ev-callout.good { background: var(--good); border-color: var(--on-fill); }
+.ev-callout .ev-em { color: var(--on-fill); text-decoration: underline 7px var(--accent); text-underline-offset: 8px; }
+.ev-callout.blue { background: var(--ink); border-color: var(--on-fill); }
+.ev-commit { background: #000000; border-width: 9px; box-shadow: 8px 8px 0 rgba(0,0,0,0.6); font-weight: 900; }
+.ev-ref { border-radius: 6px; box-shadow: 6px 6px 0 #000000; font-weight: 900; }
+.ev-head { border-radius: 6px; box-shadow: 6px 6px 0 #000000; }
+.ev-code { border: 4px solid var(--ink); border-radius: 8px; box-shadow: 10px 10px 0 var(--accent); }
+.ev-stat .v { color: var(--primary); font-weight: 900; font-size: 230px; text-shadow: 10px 10px 0 rgba(0,0,0,0.6); }
+.ev-stat .u { font-family: var(--font-title); font-weight: 400; font-size: 84px; }
+.ev-step .n { border-radius: 8px; }
+
+/* @section chrome */
+.ev-chip { background: var(--primary); color: var(--on-fill); border: 0; border-radius: 6px; font-weight: 900; transform: rotate(-2deg);
+  box-shadow: 6px 6px 0 rgba(0,0,0,0.6); }
+.lay-1 .ev-chip { background: var(--accent); }
+.ttl { letter-spacing: 0.02em; }
+.ttl .ev-em { color: var(--on-fill); background: var(--primary); padding: 0 0.12em; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.seg { border-radius: 0; height: 12px; }
+.seg .fill { background: var(--primary); }
+
+/* @section captions */
+.cap span { border: 4px solid var(--cap-line); border-radius: 6px; }
+
+/* @section cover */
+#title { color: var(--title-ink); }
+#title em { color: var(--on-fill); background: var(--primary); padding: 0 0.1em; text-shadow: none; }

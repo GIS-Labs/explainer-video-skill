@@ -5,12 +5,12 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 # 讲解视频（小红书 / 抖音竖屏）
 
-固定流程：主题 → 口语化脚本 → 分镜 → 图解动画 → 配音和字幕 → 渲染 → 关键帧自检 → 封面 → 文案。
+固定流程：主题 → 选风格包 → 口语化脚本 → 分镜 → 图解动画 → 配音和字幕 → 渲染 → 关键帧自检 → 封面 → 文案。
 
 - 创作部分（脚本、分镜、每个场景的主视觉、封面、文案）由你来写。
 - 机械部分（配音、对时间轴、字幕、背景、章节标签、标题、进度条、中文字体、拼装、渲染、校验、截关键帧）交给 `scripts/ev.py`，不要手写。
 - 底座是 HyperFrames（HTML 渲染成视频）。版本固定在 `ev.py` 的 `HF_VERSION`，一律用 `ev.py hf <dir> -- <命令>` 调用。
-- 不自动发布。默认配一首免版税的轻快背景音乐（可关），同时输出一版只有人声的视频。最后把 MP4、封面、文案交给用户手动上传。
+- 不自动发布。按风格包配一首免版税的背景音乐（可关），同时输出一版只有人声的视频。最后把 MP4、封面、文案交给用户手动上传。
 
 下文 `EV` 指 `python <本 skill 目录>/scripts/ev.py`。
 
@@ -27,22 +27,39 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 - **口语化**：像跟朋友聊天。短句（一句不超过 15 字），多用“你”“其实”“那……呢？”，用句号和问号制造停顿；不用书面语和长定语。
 - 第一句就是钩子，最后一句用一句话收住那个点。
 
-`EV init <dir> --title "<主题>"` 建工程，写 `<dir>/script.json`：每个场景有 `chapter`（章节标签）、`title`（屏幕标题，`*词*` 强调）、`narration`（旁白 = 字幕）、`cues`（旁白里要配画面的原词）、`visual`（画面怎么演），开场场景加 `"hero": true`。
+`EV init <dir> --title "<主题>"` 建工程（按标题推荐风格包写进 `style`，任务指定了就加 `--style <名称>`），写 `<dir>/script.json`：每个场景有 `chapter`（章节标签）、`title`（屏幕标题，`*词*` 强调）、`narration`（旁白 = 字幕）、`cues`（旁白里要配画面的原词）、`visual`（画面怎么演），开场场景加 `"hero": true`。
 
 写完先把脚本和每场画面一句话给用户过目；用户说“不用停”“直接出片”才跳过。
+
+## 风格包（必读 `references/styles.md`）
+
+每个风格包把配色和背景、字体、版式和组件样式、转场动效、背景音乐、默认音色和语速打包在一起。`script.json` 的 `style` 选一套：
+
+| `style` | 中文名 | 适合 | 默认音色、语速、音乐 |
+| --- | --- | --- | --- |
+| `tech` | 科技深色 | 技术原理、开发工具、软件测评 | bright-female，6.0 字/秒，lo-fi |
+| `fresh` | 清新浅色 | 软件推荐、效率技巧、教程 | soft-female，6.0 字/秒，原声吉他 |
+| `whiteboard` | 手绘白板 | 概念科普、知识讲解（边讲边画） | calm-male，6.0 字/秒，钢琴 |
+| `bold` | 快节奏大字 | 清单类（“5 个神器”）、热点 | bright-female，6.6 字/秒，电子 |
+
+- 任务写了 `style: <名称>` 就用它；没写就用 `EV init` / `EV styles "<主题>"` 的推荐，并在给用户过目脚本时说一句用的哪套、为什么。
+- 同一套里强调色、版式、转场、音乐各有几种，按视频自动轮换；`EV build` 打印这次的组合，要固定就写 `"style": {"name": "fresh", "accent": 2, "layout": 1, "transitions": 3, "track": 2}`。
+- 每项都能单独覆盖：`style.theme` / `fonts` / `type` / `reveal` / `title_in` / `transition_list`，音色语速音乐照旧用顶层 `voice` / `music`。
+- 场景文件写 `K.enter(tl, stage)` / `K.exit(tl, stage, null, DUR)`（转场由风格包轮换）、颜色写 `"var(--primary)"` / `"var(--accent)"`，换风格包时不用改场景。
+- 没有 `style` 的老工程保持原样（tech）。
 
 ## 2. 配音和时间轴
 
 `EV voice <dir>`：
 
-- 默认：CosyVoice3 + 音色 `bright-female`（元气女声，盲听选定）。
+- 默认：CosyVoice3 + 风格包的默认音色（tech / bold 是 `bright-female` 元气女声，盲听选定；fresh 是 `soft-female`；whiteboard 是 `calm-male`）；`voice.preset` 可覆盖。
 - 本地引擎（CosyVoice / IndexTTS-2.5）：每个场景的旁白**整段**送进模型，由模型自己断句和停顿；不逐句拼接。所有场景用同一段参考音和同一个随机种子（`voice.seed`，默认 1986）。
 - **语速一致（自动，`scripts/pacing.py`）**：每场单独合成，语速会忽快忽慢。语速分两项管：
   - 停顿：自然停顿保留原样，只把超过 180ms 的停顿缩短（句末到 160ms，逗号和其他到 120ms，听感轻快）。切点离每个字（Whisper 逐字时间）和停顿边缘都至少 40ms，绝不切进字里；每个接口做 15ms 等功率交叉淡化。
   - 不留数字静音：模型输出里的纯数字静音和接近无声的地方垫上约 -60dB 的底噪；每段配音首尾也是底噪，尾巴盖住换场间隔，所以换场时上一场最后一个字到下一场第一个字统一 400ms，中间也没有数字静音。
   - 突兀起音/收尾检查：从 < -55dB 在 10ms 内升到 > -30dB（或反过来）、语音之间出现纯数字静音，都算不通过。先用 60ms 的渐入渐出修，修不掉就换种子重合成。检查按 5 个相位扫描、按增益容差判断，所以片段过了，放进成片、编码后也能过。
   - 发音语速：去掉停顿后的字/秒（英文单词按音节估算）。整片一个目标；每场偏差不超过 ±3%，每场内每句和本场平均值偏差不超过 ±10%（Whisper 逐字时间按句测；少于 6 个字的句子不单独算）。
-  - 目标：默认 **6.0 字/秒**（整片总语速，含停顿；用户试听后选定），换算成发音语速目标。改成别的值写 `"voice": {"rate": 5.0}`（或 `voice.pace.target`）；`"auto"` 取各场发音语速中位数；用户说“某一场的速度刚好”时写 `"voice": {"pace": {"anchor": "<场景 id>"}}`，那一场原样保留，其余各场向它看齐。
+  - 目标：默认 **6.0 字/秒**（整片总语速，含停顿；用户试听后选定；bold 风格包 6.6），换算成发音语速目标。改成别的值写 `"voice": {"rate": 5.0}`（或 `voice.pace.target`）；`"auto"` 取各场发音语速中位数；用户说“某一场的速度刚好”时写 `"voice": {"pace": {"anchor": "<场景 id>"}}`，那一场原样保留，其余各场向它看齐。
   - 达标手段按顺序：先压长停顿 → 再用 CosyVoice 自带的 `speed` 参数（每场可不同，范围 0.85–1.35，算两轮）→ 换随机种子重合成（默认 3 个）→ 最后才用 atempo 微调，不超过 ±10%（语速很快时 speed 和 atempo 分摊，避免字音变形）（整场偏了就整场调，只有一句偏了就只调那一句）。不达标会自动重做，终端打印每场一张表（发音语速、偏差、句间最大偏差、总语速、突兀/静音个数、用了哪些手段），交付时贴给用户。
   - 改语速前先出试听：`EV pace <dir> --scene <最长的一场> --targets 4.6,4.8,5.0`，输出到 `out/pace-auditions/`，用户挑定后写进 `voice.pace.target` 再重出整片。实测 bright-female 本身的发音语速约 5.0 字/秒，光压停顿提速很少，主要靠 `speed` 参数。
 - 合成后用 Whisper 听一遍：匹配度低于 0.9 就整段重合成；逐字时间由 Whisper + 原文对齐得到。压停顿、变速之后再听一遍成片配音（“成片听写”一栏），低于 0.9 标红，交付时如实说明哪几句可能吞字或含糊。
@@ -54,7 +71,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 ## 3. 画面（必读 `references/design-system.md` 和 `references/components.md`）
 
-`EV build <dir>` 生成：分层背景（渐变 + 光晕 + 缓慢平移的网格）、每场的章节标签和标题、字幕、底部分段进度条，并给没有画面的场景生成草稿 `compositions/<id>.html`（顶部注释里有时长和 cue 时间）。
+`EV build <dir>` 按风格包生成：分层背景（科技深色是渐变 + 光晕 + 缓慢平移的网格，其余见 `styles.md`）、每场的章节标签和标题、字幕、底部分段进度条，并给没有画面的场景生成草稿 `compositions/<id>.html`（顶部注释里有时长和 cue 时间）。
 
 你只写每个场景的**主视觉**，画在舞台盒子里（800x830，hero 800x650），竖直方向居中偏下：
 
@@ -62,7 +79,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 - 用 EVKit 组件：`gitGraph`（提交图、分支长出来、指针移动）、`flow`（流程/架构图，数据包沿箭头跑）、`compare`（对比打勾打叉）、`steps`（编号步骤）、`code`（终端打字）、`stat`（大数字）、`callout`/`card`（提示、结论卡片）。
 - 产品介绍另有一套：`window`（桌面窗口外框 + 截图，局部特写 `closeup`、镜头推近 `zoom`、框选 `mark`、放大镜 `loupe`）、`shot`（局部特写）、`note`（功能标注气泡）、`beforeAfter`（前后对比，分割线扫过）、`meter`（容量条）。做法见下面「产品介绍」。
 - 每个部件在旁白念到它的 cue 时刻出现；每 2–4 秒画面要有新变化。
-- 每个场景用 `K.enter` / `K.exit` 转场，相邻场景换着用（zoom、push、left、rise、iris）。
+- 每个场景用 `K.enter(tl, stage)` / `K.exit(tl, stage, null, DUR)` 转场，不写种类时由风格包轮换（相邻场景不同）。
 - 相邻场景共用的图用相同参数重建，用 `show` / `visible: true` 直接显示上一场留下的状态，让观众觉得是同一张图在变化。
 
 写完一批场景：`EV build <dir>`，`EV hf <dir> -- check --json --safe-zone off` 修掉所有 error 和 warning；`EV layout <dir>` 检查安全区、居中和填充（文字不出安全区、主视觉水平中心在 x 540 ± 12、主视觉宽度 ≥ 680px、竖直空带 ≤ 15%）；`EV hf <dir> -- snapshot --at <各场景 cue 后的时刻>` 看图。
@@ -90,7 +107,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 - `EV render <dir>`：build（含字体子集）→ check + 版面审核（有 error 就停）→ delivery 画质渲染到 `out/video.mp4` → 核对分辨率、时长、音轨。
 - 背景音乐（默认开）：渲染完先得到只有人声的版本，再把音乐混进去。音乐在停顿和转场时比人声低约 6–8dB，说话时约低 12dB（按人声包络自动压，80ms 起、120ms 回，短停顿里也能抬起来）；音乐本身削掉 100Hz 以下、3.5kHz 附近提 2.5dB，手机喇叭上也听得到，人声不动。混音后打印实测的相对音量，首尾淡入淡出；两版都统一到 -14 LUFS。输出 `out/video.mp4`（带音乐）和 `out/video-voice-only.mp4`（只有人声，方便在平台上选音乐）。人声轨照样做突兀起音/收尾和数字静音检查。
-- 音乐配置：`"music": {"enabled": true, "track": "keeping-cool", "gain": -6, "duck": 6, "lufs": -14}`。曲目清单在 `assets/music/music.json`，只收明确可商用、不要求署名的曲子（CC0），首次使用时从 GitHub Release `music-v1` 下载并校验 SHA-256。`track` 也可以填自己的文件路径（版权自负）；不要音乐写 `"music": {"enabled": false}`。交付时写明曲目名、作者、来源链接和许可证。
+- 音乐配置：曲目默认由风格包挑（每套 1–2 首），可覆盖：`"music": {"enabled": true, "track": "keeping-cool", "gain": -6, "duck": 6, "lufs": -14}`。曲目清单在 `assets/music/music.json`，只收明确可商用、不要求署名的曲子（CC0），首次使用时从 GitHub Release `music-v1` / `music-v2` 下载并校验 SHA-256。`track` 也可以填自己的文件路径（版权自负）；不要音乐写 `"music": {"enabled": false}`。交付时写明曲目名、作者、来源链接和许可证。
 - `EV keyframes <dir>`：每个场景截一张关键帧到 `out/keyframes/`，拼成 `out/keyframes.jpg`。**逐张对照 `design-system.md` 末尾的自检清单**，不合格就改了重渲。
 
 ## 5. 封面
@@ -108,6 +125,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 ## 参考
 
 - `references/script.md`：口语化脚本写法、script.json 字段
+- `references/styles.md`：风格包（4 套的样子、怎么选、风格内轮换、覆盖参数、素材版权、新增一套）
 - `references/design-system.md`：版面、字号、颜色、形状、转场、自检清单
 - `references/components.md`：EVKit 组件 API
 - `references/hyperframes-rules.md`：合成规则、工程结构

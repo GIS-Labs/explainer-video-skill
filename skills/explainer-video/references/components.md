@@ -18,8 +18,8 @@
     const stage = document.querySelector("#pointer-stage");
     const DUR = 10.95;                       // 场景时长（草稿里已填好）
     // …组件和动画…
-    K.enter(tl, stage, "left", 0);           // 入场转场
-    K.exit(tl, stage, "zoom", DUR);          // 离场转场（最后一场可以不写）
+    K.enter(tl, stage);                      // 入场转场：不写种类 = 风格包按场景轮换
+    K.exit(tl, stage, null, DUR);            // 离场转场（最后一场可以不写）
     window.__timelines["pointer"] = tl;
   </script>
 </template>
@@ -190,11 +190,22 @@ M.text(tl, 0.95, "*快满了*"); // 换掉右侧文字
 
 ## 基础动画 `K.T`
 
-`pop`（弹出）、`fade`（模糊淡入）、`rise`（上浮）、`slide`（横移入）、`out`（模糊淡出）、`dim`（变暗）、`draw`（SVG 路径描线）、`ring`（一次性高亮环）。签名都是 `(tl, 元素, 时刻, 选项)`。
+`pop`（弹出）、`fade`（模糊淡入）、`rise`（上浮）、`slide`（横移入）、`out`（模糊淡出）、`dim`（变暗）、`draw`（SVG 路径描线）、`drawIn`（从左往右描出整个元素）、`ring`（一次性高亮环）。签名都是 `(tl, 元素, 时刻, 选项)`。
+
+`pop` / `rise` / `slide`（以及用它们的组件方法）跟着风格包的 `reveal` 变：白板 `draw` 描出来、清新 `float` 柔和浮上来、大字 `slam` 砸进来；选项里传 `plain: true` 保持原样。
 
 ## 转场 `K.enter` / `K.exit`
 
-`zoom`、`push`、`left`、`rise`、`iris`。相邻场景换着用，3–5 种轮换。
+不写种类（或写 `"auto"`）时按风格包给这一场分配的转场，相邻场景不同：`K.enter(tl, stage)`、`K.exit(tl, stage, null, DUR)`。也可以指定：
+
+- 科技深色：`zoom`、`push`、`left`、`rise`、`iris`
+- 清新浅色：`float`、`bloom`、`slide`
+- 手绘白板：`wipe`（像擦白板一样揭开/擦掉）、`page`、`fade`
+- 快节奏大字：`slam`、`whip`、`drop`（入场 0.24–0.3 秒，离场 0.16 秒硬切）
+
+## 颜色 `K.tone` / `K.col`
+
+场景里不要写死十六进制颜色，写 `"var(--primary)"` / `"var(--accent)"`：`gitGraph` 的 `colors`、`flow` 的节点和连线 `color`、`packet` 的 `color`、`ref` 的 `color` 都会解析成当前风格包的颜色。JS 里要具体值用 `K.tone("primary")`、`K.tone("accent", 0.5)`（带透明度），`K.col("var(--good)")`。
 
 ## 图标
 

@@ -5,7 +5,8 @@ The creative parts (script, storyboard, scene HTML, platform copy) are written
 by the agent. This script does the deterministic plumbing around HyperFrames:
 
   ev.py doctor                 check Node / FFmpeg / edge-tts / fonttools / Chinese font
-  ev.py init <dir> --title T   scaffold a 1080x1920 project
+  ev.py init <dir> --title T   scaffold a 1080x1920 project (style pack recommended from the title, or --style)
+  ev.py styles [topic]         list the style packs / recommend one for a topic
   ev.py voice <dir>            edge-tts voice per scene + word timings -> timing.json
   ev.py build <dir>            index.html, captions, scene stubs, Chinese font subset
   ev.py cover <dir>            render cover.html -> out/cover-9x16.png + out/cover-3x4.png
@@ -38,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pacing  # noqa: E402
 import voices as voicelib  # noqa: E402
+import styles as stylelib  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
@@ -142,7 +144,10 @@ def load_script(project: Path) -> dict:
             die(f"scene id '{sid}' must be lowercase letters, digits and dashes, starting with a letter")
     if len(set(ids)) != len(ids):
         die("scene ids must be unique")
-    return data
+    try:
+        return stylelib.apply(data)   # style pack defaults under the explicit values, data["_style"]
+    except stylelib.StyleError as e:
+        die(str(e))
 
 
 def cosyvoice_paths() -> dict:
@@ -428,6 +433,24 @@ def cmd_pace(args) -> None:
         (out / f"{sc['id']}-{t}.json").write_text(json.dumps({k: v for k, v in r.items()}, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"  -> {mp3.name}  {probe_duration(mp3):.2f}s")
 
+# --------------------------------------------------------------------------- styles
+
+def cmd_styles(args) -> None:
+    allp = stylelib.packs()
+    for k, v in allp.items():
+        print(f"{k:<11} {v['label']}  适合：{v['fits']}")
+        print(f"            音色 {v['voice'].get('preset')} · {v['voice'].get('rate')} 字/秒 · 音乐 {' / '.join(v['music']['tracks'])}"
+              f" · 字体 标题 {v['fonts']['title']} / 正文 {v['fonts']['body']} / 字幕 {v['fonts']['caption']}"
+              f" · 变化 强调色 {len(v['variants']['accent'])} × 版式 {len(v['variants']['layout'])} × 转场 {len(v['variants']['transitions'])}")
+    if args.topic:
+        text = " ".join(args.topic)
+        name, hits = stylelib.recommend(text)
+        print(f"\n“{text}” → 推荐 {name}（{allp[name]['label']}）")
+        for k, h in hits.items():
+            if h:
+                print(f"  {k:<11} 命中 {len(h)}：{' '.join(dict.fromkeys(h))}")
+
+
 # --------------------------------------------------------------------------- doctor
 
 def cmd_doctor(_args) -> None:
@@ -474,6 +497,15 @@ def cmd_doctor(_args) -> None:
         print("    " + str(e).replace(chr(10), chr(10) + "    ").rstrip())
     src = find_cjk_font(download=False)
     row("中文字体", True, str(src) if src else "none local; first build downloads Noto Sans SC (~17 MB)")
+    have = []
+    for fid in stylelib.fonts():
+        try:
+            if stylelib.font_path(fid, download=False):
+                have.append(fid)
+        except stylelib.StyleError:
+            pass
+    row("风格包字体", True, f"{len(have)}/{len(stylelib.fonts())} local" + ("" if len(have) == len(stylelib.fonts())
+        else " (the rest download on first use from the GitHub release fonts-v1, SHA-256 checked)"))
     print(f"  HyperFrames  pinned {HF_VERSION} (npx downloads it on first use; Chrome on first render)")
     sys.exit(0 if ok else 1)
 
@@ -485,7 +517,8 @@ SCRIPT_TEMPLATE = {
     "topic": "",
     "audience": "刚入门的开发者",
     "one_idea": "",
-    "voice": {"engine": "auto", "preset": "bright-female"},
+    "style": "auto",
+    "voice": {"engine": "auto"},
     "theme": {},
     "timing": {"lead_in": 0.35, "gap": 0.35, "tail": 1.6},
     "scenes": [
@@ -505,6 +538,13 @@ def cmd_init(args) -> None:
         data = json.loads(json.dumps(SCRIPT_TEMPLATE))
         data["title"] = args.title or project.name
         data["topic"] = args.title or ""
+        try:
+            data["style"] = stylelib.canonical(args.style) if args.style else stylelib.recommend(data["title"])[0]
+        except stylelib.StyleError as e:
+            die(str(e))
+        pk = stylelib.packs()[data["style"]]
+        print(f"  style {data['style']} ({pk['label']}, 适合{pk['fits']})" + ("" if args.style else "：按标题推荐，改 script.json 的 style 可换")
+              + f"；默认音色 {pk['voice'].get('preset')}，{pk['voice'].get('rate')} 字/秒，音乐 {' / '.join(pk['music']['tracks'])}")
         sp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     cover = project / "cover" / "index.html"   # its own mini project: one root composition per folder
     if not cover.exists():
@@ -892,11 +932,10 @@ def find_cjk_font(download: bool = True) -> Path | None:
             return c
     if not download:
         return None
-    dst = CACHE / "fonts" / "NotoSansSC-VF.ttf"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    print(f"  downloading Noto Sans SC (OFL) -> {dst}", flush=True)
-    urllib.request.urlretrieve(NOTO_URL, dst)
-    return dst
+    try:
+        return stylelib.font_path("noto-sans-sc")   # GitHub release fonts-v1 (SHA-256 checked), Google Fonts as mirror
+    except stylelib.StyleError as e:
+        die(str(e))
 
 
 def collect_text(project: Path) -> str:
@@ -907,37 +946,60 @@ def collect_text(project: Path) -> str:
     return "".join(parts)
 
 
-def build_font(project: Path) -> None:
+FONT_ROLES = {"body": "EV Sans", "title": "EV Title", "caption": "EV Caption"}
+
+
+def font_files(data: dict) -> dict:
+    """role -> (CSS family, font id, file in assets/fonts). The body font keeps the old name zh.woff2."""
+    f = data["_style"]["fonts"]
+    body = f["body"]
+    return {role: (fam, f.get(role) or body, "zh.woff2" if (f.get(role) or body) == body else f"{f.get(role)}.woff2")
+            for role, fam in FONT_ROLES.items()}
+
+
+def font_faces(data: dict, base: str = "assets/fonts/") -> str:
+    """@font-face for the three families; weight range 100..900 so a single-weight face is never faux-bolded."""
+    return "\n".join(f'      @font-face {{ font-family: "{fam}"; src: url("{base}{fn}") format("woff2"); font-weight: 100 900; font-display: block; }}'
+                     for fam, _, fn in font_files(data).values())
+
+
+def build_font(project: Path, data: dict | None = None) -> None:
     try:
         from fontTools import subset
     except ImportError:
         die("pip install fonttools brotli")
-    src = find_cjk_font()
+    data = data or load_script(project)
     chars = set(collect_text(project))
     chars |= set(chr(c) for c in range(0x20, 0x7F))
     chars |= set("，。！？；：、“”‘’（）《》【】—…·%+-×÷→←↑↓✓✗")
-    out = project / "assets" / "fonts" / "zh.woff2"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    stamp = out.with_suffix(".chars")
-    sig = hashlib.sha1(("".join(sorted(chars)) + str(src)).encode()).hexdigest()
-    cover_font = project / "cover" / "assets" / "fonts" / "zh.woff2"
-    if out.exists() and stamp.exists() and stamp.read_text() == sig and             (cover_font.exists() or not (project / "cover").is_dir()):
-        return
-    opts = subset.Options()
-    opts.flavor = "woff2"
-    opts.layout_features = ["*"]
-    opts.name_IDs = ["*"]
-    opts.notdef_outline = True
-    font = subset.load_font(str(src), opts)
-    sub = subset.Subsetter(opts)
-    sub.populate(text="".join(chars))
-    sub.subset(font)
-    subset.save_font(font, str(out), opts)
-    stamp.write_text(sig)
-    if (project / "cover").is_dir():
-        (project / "cover" / "assets" / "fonts").mkdir(parents=True, exist_ok=True)
-        shutil.copy(out, project / "cover" / "assets" / "fonts" / "zh.woff2")
-    print(f"  font subset: {len(chars)} glyphs from {src.name} -> assets/fonts/zh.woff2 ({out.stat().st_size // 1024} KB)")
+    files = {fn: fid for _, fid, fn in font_files(data).values()}
+    for fn, fid in files.items():
+        try:
+            src = find_cjk_font() if fid == "noto-sans-sc" else stylelib.font_path(fid)
+        except stylelib.StyleError as e:
+            die(str(e))
+        out = project / "assets" / "fonts" / fn
+        out.parent.mkdir(parents=True, exist_ok=True)
+        stamp = out.with_suffix(".chars")
+        sig = hashlib.sha1(("".join(sorted(chars)) + str(src)).encode()).hexdigest()
+        cover_font = project / "cover" / "assets" / "fonts" / fn
+        fresh = out.exists() and stamp.exists() and stamp.read_text() == sig
+        if not fresh:
+            opts = subset.Options()
+            opts.flavor = "woff2"
+            opts.layout_features = ["*"]
+            opts.name_IDs = ["*"]
+            opts.notdef_outline = True
+            font = subset.load_font(str(src), opts)
+            sub = subset.Subsetter(opts)
+            sub.populate(text="".join(chars))
+            sub.subset(font)
+            subset.save_font(font, str(out), opts)
+            stamp.write_text(sig)
+            print(f"  font subset: {len(chars)} glyphs from {src.name} ({stylelib.fonts()[fid]['license']}) -> assets/fonts/{fn} ({out.stat().st_size // 1024} KB)")
+        if (project / "cover").is_dir() and (not fresh or not cover_font.exists()):
+            cover_font.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(out, cover_font)
 
 
 # --------------------------------------------------------------------------- build
@@ -980,7 +1042,17 @@ def copy_kit(project: Path) -> None:
         shutil.copy(f, dst / f.name)
 
 
+def style_json(data: dict, ids: list[str]) -> str:
+    st = data["_style"]
+    return json.dumps({"name": st["name"], "reveal": st["reveal"], "layout": st["layout"], "transitions": st["transitions"],
+                       "scenes": stylelib.scene_transitions(st, ids)}, ensure_ascii=False)
+
+
 def render_index(data: dict, timing: dict, shared_css: str = "") -> str:
+    st = data["_style"]
+    css = stylelib.css_sections(st["name"], st["layout"])
+    lay = f"lay-{st['layout']}"
+    dx, dy = (st.get("drift") or [0, 0])[:2]
     hosts, audios = [], []
     for z, s in enumerate(timing["scenes"], start=1):
         hosts.append(f"""      <div id="{s['id']}" data-composition-id="{s['id']}" data-composition-src="compositions/{s['id']}.html"
@@ -999,32 +1071,25 @@ def render_index(data: dict, timing: dict, shared_css: str = "") -> str:
     <title>{title}</title>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <link rel="stylesheet" href="assets/kit/ev-kit.css" />
+    <script>window.EV_STYLE = {style_json(data, [s['id'] for s in timing['scenes']])};</script>
     <script src="assets/kit/ev-kit.js"></script>
     <style>
-      @font-face {{ font-family: "EV Sans"; src: url("assets/fonts/zh.woff2") format("woff2"); font-weight: 100 900; font-display: block; }}
+{font_faces(data)}
       :root {{ {theme_vars(data.get('theme'))} }}
       * {{ margin: 0; padding: 0; box-sizing: border-box; }}
       html, body {{ width: {W}px; height: {H}px; overflow: hidden; background: var(--bg); }}
       #root {{ position: relative; width: 100%; height: 100%; font-family: "EV Sans", sans-serif; color: var(--ink); }}
-      /* layered background: gradient + glows + drifting grid (decoration, never text) */
-      #ground {{ position: absolute; inset: 0; z-index: 0;
-        background: radial-gradient(900px 760px at 12% 14%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 62%),
-                    radial-gradient(820px 820px at 92% 78%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 60%),
-                    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }}
-      #grid {{ position: absolute; left: -144px; top: -144px; width: {W + 288}px; height: {H + 288}px; z-index: 1;
-        background-image: linear-gradient(rgba(255,255,255,0.055) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.055) 2px, transparent 2px);
-        background-size: 72px 72px;
-        -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 42%, #000 35%, transparent 80%);
-        mask-image: radial-gradient(ellipse 70% 55% at 50% 42%, #000 35%, transparent 80%); }}
       /* declared inline so the HyperFrames compiler bundles the mono face (it does not scan linked sheets) */
       .ev-code, .ev-ref, .ev-head, .ev-commit, .ev-mono {{ font-family: "JetBrains Mono", "EV Sans", monospace; }}
-      #vignette {{ position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,0.45) 100%); }}
+      /* ---- style pack '{st['name']}' ({st['label']}), layout {st['layout'] + 1}: background layers #ground / #grid / #vignette
+         (decoration, never text) + component styling. Source: templates/styles/{st['name']}.css ---- */
+{css.get('index', '')}
       /* ---- styles.css (shared by every scene) ---- */
 {shared_css}
     </style>
   </head>
-  <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="{dur}" data-width="{W}" data-height="{H}" data-fps="{FPS}">
+  <body class="{lay}">
+    <div id="root" class="ev-s-{st['name']} {lay}" data-composition-id="main" data-start="0" data-duration="{dur}" data-width="{W}" data-height="{H}" data-fps="{FPS}">
       <div id="ground"></div>
       <div id="grid"></div>
       <div id="vignette"></div>
@@ -1037,8 +1102,8 @@ def render_index(data: dict, timing: dict, shared_css: str = "") -> str:
     </div>
     <script>
       const tl = gsap.timeline({{ paused: true }});
-      // slow camera drift of the grid across the whole film (a constant move, not a loop)
-      tl.fromTo("#grid", {{ x: 0, y: 0 }}, {{ x: -72, y: -144, duration: {dur}, ease: "none" }}, 0);
+      // slow camera drift of the decoration layer across the whole film (a constant move, not a loop)
+      tl.fromTo("#grid", {{ x: 0, y: 0 }}, {{ x: {dx}, y: {dy}, duration: {dur}, ease: "none" }}, 0);
       window.__timelines["main"] = tl;
     </script>
   </body>
@@ -1049,6 +1114,9 @@ def render_index(data: dict, timing: dict, shared_css: str = "") -> str:
 def render_chrome(data: dict, timing: dict) -> str:
     """Per-scene chapter chip + title (top), progress bar (bottom edge of the safe band)."""
     dur = timing["duration"]
+    sty = data["_style"]
+    ty = sty["type"]
+    tin = sty.get("title_in", "blur")
     els, tw = [], []
     chapters = [sc.get("chapter", "") for sc in data["scenes"]]
     for sc, ts in zip(data["scenes"], timing["scenes"]):
@@ -1063,14 +1131,23 @@ def render_chrome(data: dict, timing: dict) -> str:
                 tw.append(f'    tl.fromTo("#ch-{sid}", {{ opacity: 0, y: -16 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }}, {t0 + 0.05:.3f});')
             tw.append(f'    tl.to("#ch-{sid}", {{ opacity: 0, duration: 0.2, ease: "power2.in" }}, {t1 - 0.22:.3f});')
         if title:
-            size = fit_size(title, TITLE_W, 116 if hero else 84, 56)
+            size = fit_size(title, TITLE_W, int(ty.get("hero", 116)) if hero else int(ty.get("h1", 84)), 56)
             cls = "ttl hero" if hero else "ttl"
             els.append(f'    <h1 id="tt-{sid}" class="{cls}" style="font-size:{size}px">{em_html(title)}</h1>')
             if t0 == 0:
                 tw.append(f'    tl.set("#tt-{sid}", {{ opacity: 1 }}, 0);')
+            elif tin == "write":   # whiteboard: the title is written in left to right
+                tw.append(f'    tl.fromTo("#tt-{sid}", {{ opacity: 1, clipPath: "inset(-20% 100% -40% -4%)" }}, {{ clipPath: "inset(-20% -4% -40% -4%)", duration: 0.7, ease: "power1.inOut" }}, {t0 + 0.1:.3f});')
+            elif tin == "float":
+                tw.append(f'    tl.fromTo("#tt-{sid}", {{ opacity: 0, y: 26 }}, {{ opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }}, {t0 + 0.1:.3f});')
+            elif tin == "slam":
+                tw.append(f'    tl.fromTo("#tt-{sid}", {{ opacity: 0, scale: 1.45 }}, {{ opacity: 1, scale: 1, duration: 0.22, ease: "power4.out" }}, {t0 + 0.04:.3f});')
             else:
                 tw.append(f'    tl.fromTo("#tt-{sid}", {{ opacity: 0, filter: "blur(10px)", y: 18 }}, {{ opacity: 1, filter: "blur(0px)", y: 0, duration: 0.4, ease: "expo.out" }}, {t0 + 0.1:.3f});')
-            tw.append(f'    tl.to("#tt-{sid}", {{ opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power2.in" }}, {t1 - 0.24:.3f});')
+            if tin == "slam":
+                tw.append(f'    tl.to("#tt-{sid}", {{ opacity: 0, scale: 0.9, duration: 0.12, ease: "power2.in" }}, {t1 - 0.14:.3f});')
+            else:
+                tw.append(f'    tl.to("#tt-{sid}", {{ opacity: 0, filter: "blur(10px)", duration: 0.22, ease: "power2.in" }}, {t1 - 0.24:.3f});')
     # progress: one segment per scene, filled linearly
     segs, x, gap = [], COL_X, 8
     usable = COL_W - gap * (len(timing["scenes"]) - 1)
@@ -1086,13 +1163,16 @@ def render_chrome(data: dict, timing: dict) -> str:
   <style>
     #root {{ position: absolute; inset: 0; pointer-events: none; font-family: "EV Sans", sans-serif; }}
     .chip-row {{ position: absolute; left: {TITLE_X}px; width: {TITLE_W}px; top: 262px; display: flex; justify-content: center; opacity: 0; }}
-    .ttl {{ position: absolute; left: {TITLE_X}px; width: {TITLE_W}px; top: 334px; text-align: center; font-weight: 900; line-height: 1.15;
-      letter-spacing: -0.01em; color: var(--ink); opacity: 0; text-shadow: 0 6px 30px rgba(0,0,0,0.45); white-space: nowrap; }}
+    .ttl {{ position: absolute; left: {TITLE_X}px; width: {TITLE_W}px; top: 334px; text-align: center; font-family: "EV Title", "EV Sans", sans-serif;
+      font-weight: {ty.get("title_weight", 900)}; line-height: 1.15; letter-spacing: -0.01em; color: var(--title-ink, var(--ink)); opacity: 0;
+      text-shadow: var(--title-shadow, 0 6px 30px rgba(0,0,0,0.45)); white-space: nowrap; }}
     .ttl.hero {{ top: 334px; line-height: 1.12; }}
-    .seg {{ position: absolute; top: {PROG_Y}px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }}
+    .seg {{ position: absolute; top: {PROG_Y}px; height: 8px; border-radius: 4px; background: var(--prog-track, rgba(255,255,255,0.12)); overflow: hidden; }}
     .seg .fill {{ width: 100%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transform-origin: 0 50%; }}
+    /* style pack '{sty["name"]}' (templates/styles/{sty["name"]}.css, section chrome) */
+{stylelib.css_sections(sty["name"], sty["layout"]).get("chrome", "")}
   </style>
-  <div id="root" data-composition-id="chrome" data-width="{W}" data-height="{H}" data-layout-allow-overlap>
+  <div id="root" class="lay-{sty["layout"]}" data-composition-id="chrome" data-width="{W}" data-height="{H}" data-layout-allow-overlap>
 {chr(10).join(els)}
   </div>
   <script>
@@ -1106,15 +1186,19 @@ def render_chrome(data: dict, timing: dict) -> str:
 
 def render_captions(data: dict, timing: dict) -> str:
     style = data.get("captions") or {}
-    size = int(style.get("font_size", 60))
+    st = data["_style"]
+    size = int(style.get("font_size", st["type"].get("caption", 60)))
+    weight = int(style.get("font_weight", st["type"].get("caption_weight", 800)))
     groups, tweens = [], []
     for i, c in enumerate(timing["captions"]):
         gid = f"cap-{i}"
         groups.append(f'    <div id="{gid}" class="cap"><span>{html.escape(c["text"])}</span></div>')
         s, e = c["start"], c["end"]
+        fi = round(min(0.12, max(0.02, (e - s) * 0.4)), 3)   # very short groups: the fades never overlap
+        fo = round(min(0.08, max(0.02, (e - s) * 0.3)), 3)
         tweens.append(
-            f'    tl.fromTo("#{gid}", {{ opacity: 0, y: 12 }}, {{ opacity: 1, y: 0, duration: 0.12, ease: "power3.out" }}, {s});\n'
-            f'    tl.to("#{gid}", {{ opacity: 0, duration: 0.08, ease: "power2.in" }}, {round(e - 0.08, 3)});\n'
+            f'    tl.fromTo("#{gid}", {{ opacity: 0, y: 12 }}, {{ opacity: 1, y: 0, duration: {fi}, ease: "power3.out" }}, {s});\n'
+            f'    tl.to("#{gid}", {{ opacity: 0, duration: {fo}, ease: "power2.in" }}, {round(max(e - fo, s + fi), 3)});\n'
             f'    tl.set("#{gid}", {{ opacity: 0, visibility: "hidden" }}, {e});')
     return f"""<!-- GENERATED by ev.py build from timing.json. Restyle via script.json "captions", not here. -->
 <template>
@@ -1123,10 +1207,12 @@ def render_captions(data: dict, timing: dict) -> str:
     /* caption band: just above the platforms' bottom overlay (safe bottom y {SAFE['bottom']}), x {CAP_X}..{CAP_X + CAP_W} */
     .cap {{ position: absolute; left: {CAP_X}px; width: {CAP_W}px; top: {CAP_Y}px; height: 140px;
       display: flex; align-items: center; justify-content: center; text-align: center; opacity: 0; overflow: visible; }}
-    .cap span {{ font-family: "EV Sans", sans-serif; font-weight: 800; font-size: {size}px; line-height: 1.25;
-      color: {style.get('color', '#ffffff')}; padding: 10px 26px; border-radius: 16px;
-      background: {style.get('box', 'rgba(8,12,26,0.72)')}; border: 2px solid rgba(255,255,255,0.10);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35); }}
+    .cap span {{ font-family: "EV Caption", "EV Sans", sans-serif; font-weight: {weight}; font-size: {size}px; line-height: 1.25;
+      color: {style.get('color', 'var(--cap-ink, #ffffff)')}; padding: 10px 26px; border-radius: 16px;
+      background: {style.get('box', 'var(--cap-bg, rgba(8,12,26,0.72))')}; border: 2px solid var(--cap-line, rgba(255,255,255,0.10));
+      box-shadow: var(--cap-shadow, 0 10px 30px rgba(0,0,0,0.35)); }}
+    /* style pack '{st["name"]}' (templates/styles/{st["name"]}.css, section captions) */
+{stylelib.css_sections(st["name"], st["layout"]).get("captions", "")}
   </style>
   <div id="root" data-composition-id="captions" data-width="{W}" data-height="{H}">
 {chr(10).join(groups)}
@@ -1174,21 +1260,52 @@ def cmd_build(args) -> None:
     css = project / "styles.css"
     shared = css.read_text(encoding="utf-8") if css.exists() else ""
     (project / "index.html").write_text(render_index(data, timing, shared), encoding="utf-8")
-    build_font(project)
+    build_font(project, data)
+    st = data["_style"]
+    print(f"  {stylelib.describe(st)}")
+    print("  transitions: " + ", ".join(f"{k} {v}" for k, v in stylelib.scene_transitions(st, [s['id'] for s in timing['scenes']]).items())
+          + "  (scenes that call EVKit.enter(tl, stage) without a kind)")
+    if not isinstance(data.get("style"), (str, dict)) or not data.get("style"):
+        rec, _ = stylelib.recommend(stylelib.topic_text(data))
+        print(f"  (script.json has no \"style\": kept {st['name']}; for this topic the recommended pack is {rec}: \"style\": \"{rec}\")")
     print(f"✓ index.html ({timing['duration']}s, {len(timing['scenes'])} scenes) + chrome + captions")
 
 
 # --------------------------------------------------------------------------- cover / render
 
+COVER_STYLE = re.compile(r'<style id="ev-style">.*?</style>\s*<script id="ev-style-js">.*?</script>', re.S)
+
+
+def cover_style(data: dict) -> str:
+    """The style pack's block in cover/index.html (fonts, colours, background, components), regenerated by ev.py cover."""
+    st = data["_style"]
+    css = stylelib.css_sections(st["name"], st["layout"])
+    return (f'<style id="ev-style">\n      /* GENERATED by ev.py cover from style pack \'{st["name"]}\' ({st["label"]}); edits here are overwritten.\n'
+            f'         Change the look with script.json style / theme; put your own cover CSS in the next style block. */\n'
+            f'{font_faces(data)}\n      :root {{ {theme_vars(data.get("theme"))} }}\n'
+            f'      #title {{ font-family: "EV Title", "EV Sans", sans-serif; font-weight: {st["type"].get("title_weight", 900)}; }}\n'
+            f'{css.get("index", "")}\n{css.get("cover", "")}\n    </style>\n'
+            f'    <script id="ev-style-js">window.EV_STYLE = {style_json(data, [])}; document.documentElement.classList.add("lay-{st["layout"]}");</script>')
+
+
 def cmd_cover(args) -> None:
     project = Path(args.dir).resolve()
-    build_font(project)
+    data = load_script(project)
+    build_font(project, data)
     out = project / "out"
     out.mkdir(exist_ok=True)
     cdir = project / "cover"
     copy_kit(cdir)
     if not (cdir / "index.html").exists():
         die("cover/index.html missing (ev.py init creates it from templates/cover.html)")
+    ci = cdir / "index.html"
+    src = ci.read_text(encoding="utf-8")
+    block = cover_style(data)
+    if COVER_STYLE.search(src):
+        src = COVER_STYLE.sub(lambda _m: block, src, count=1)
+    else:  # a cover from before style packs: its own <style> comes later and keeps its look
+        src = src.replace("<style>", block + "\n    <style>", 1)
+    ci.write_text(src, encoding="utf-8")
     tmp = cdir / ".hyperframes" / "cover.mp4"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     hf(cdir, ["render", "--quality", "delivery", "--quiet", "-o", str(tmp)])
@@ -1258,6 +1375,7 @@ def finish_audio(project: Path, out: Path, data: dict) -> None:
     """Rendered film (voice only) -> loudness-normalised <name>-voice-only.mp4 and, with music on, the
     music mix in <name>.mp4. The voice track is checked for glitches (pacing.glitches) either way."""
     import music
+    import numpy as np
     ff, _ = find_ffmpeg()
     mc = music.cfg_of(data)
     tmp = project / ".hyperframes" / "audio"
@@ -1267,12 +1385,33 @@ def finish_audio(project: Path, out: Path, data: dict) -> None:
     vo_wav = tmp / "voice-norm.wav"
     music.loudnorm(voice, vo_wav, ff, float(mc["lufs"]))
     g = pacing.glitches(pacing.load(vo_wav, ff), strict=False)   # the finished voice track, at its final level
+    for _ in range(2):
+        # the loudness trim can lift a syllable's tail over the line: repair the spot with a 60 ms fade, as per clip
+        if not (g["onsets"] or g["endings"]):
+            break
+        print(f"  voice track: smoothing {len(g['onsets'])} onset(s) / {len(g['endings'])} ending(s) with 60 ms fades {g['onsets'] + g['endings']}")
+        a = music._load(voice, ff)
+        for t in g["endings"]:
+            i1 = int((t + 0.01) * music.SR); i0 = max(0, i1 - int(0.06 * music.SR))
+            a[i0:i1] *= np.linspace(1.0, 0.03, i1 - i0)[:, None]
+        for t in g["onsets"]:
+            i0 = max(0, int((t - 0.01) * music.SR)); i1 = i0 + int(0.06 * music.SR)
+            a[i0:i1] *= np.linspace(0.03, 1.0, len(a[i0:i1]))[:, None]
+        music._save(voice, a, ff)
+        music.loudnorm(voice, vo_wav, ff, float(mc["lufs"]))
+        g = pacing.glitches(pacing.load(vo_wav, ff), strict=False)
     print(f"  voice track: {g['count']} abrupt onsets/endings or digital silences" + (f"  {g}" if g["count"] else ""))
 
     def mux(wav: Path, dst: Path) -> None:
+        # AAC encoding moves the loudness by a tenth or so: measure the finished file and trim until it reads the target
         part = dst.with_name(dst.stem + ".part.mp4")
-        subprocess.run([ff, "-y", "-v", "error", "-i", str(out), "-i", str(wav), "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-                        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(part)], check=True)
+        for _ in range(3):
+            subprocess.run([ff, "-y", "-v", "error", "-i", str(out), "-i", str(wav), "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+                            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(part)], check=True)
+            got = music.measure_lufs(part, ff)   # ebur128, the meter the delivery check reports
+            if abs(got - float(mc["lufs"])) < 0.05:
+                break
+            music.trim(wav, float(mc["lufs"]) - got, ff)
         os.replace(part, dst)
 
     vo = out.with_name(out.stem + "-voice-only.mp4")
@@ -1427,7 +1566,8 @@ def run_layout_audit(project: Path) -> tuple[list[str], list[str]]:
                 if b[1] < SAFE["top"] - 2 or b[3] > SAFE["bottom"] + 2 or b[0] < left - 2 or b[2] > right + 2:
                     errors.append(f"{sid}@{t}s text outside safe area: \"{(e.get('label') or '')[:20]}\" "
                                   f"[{b[0]:.0f},{b[1]:.0f},{b[2]:.0f},{b[3]:.0f}] ({sel})")
-        stage = [b for b, e, sel in boxes if "-stage" in sel]
+        # main visual: anything inside a scene's stage; EVKit parts are sometimes listed by class (div.ev-callout ...)
+        stage = [b for b, e, sel in boxes if "-stage" in sel or re.match(r"(div|span|svg)\.ev-(?!chip)", sel)]
         if stage:
             sx0, sx1 = min(b[0] for b in stage), max(b[2] for b in stage)
             c = (sx0 + sx1) / 2
@@ -1471,7 +1611,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(prog="ev.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("doctor").set_defaults(fn=cmd_doctor)
-    p = sp.add_parser("init"); p.add_argument("dir"); p.add_argument("--title"); p.set_defaults(fn=cmd_init)
+    p = sp.add_parser("init"); p.add_argument("dir"); p.add_argument("--title")
+    p.add_argument("--style", help="style pack: tech | fresh | whiteboard | bold (default: recommended from the title)"); p.set_defaults(fn=cmd_init)
+    p = sp.add_parser("styles"); p.add_argument("topic", nargs="*"); p.set_defaults(fn=cmd_styles)
     p = sp.add_parser("voice"); p.add_argument("dir"); p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_voice)
     p = sp.add_parser("build"); p.add_argument("dir"); p.set_defaults(fn=cmd_build)
     p = sp.add_parser("cover"); p.add_argument("dir"); p.set_defaults(fn=cmd_cover)

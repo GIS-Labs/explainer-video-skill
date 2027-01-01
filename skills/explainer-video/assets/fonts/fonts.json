@@ -1,0 +1,55 @@
+{
+  "noto-sans-sc": {
+    "label": "思源黑体（Noto Sans SC，可变字重）",
+    "file": "NotoSansSC-VF.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://openfontlicense.org/open-font-license-official-text/",
+    "license_file": "OFL-NotoSansSC.txt",
+    "source": "google/fonts ofl/notosanssc/NotoSansSC[wght].ttf, unmodified",
+    "source_url": "https://github.com/google/fonts/tree/main/ofl/notosanssc",
+    "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/fonts-v1/NotoSansSC-VF.ttf",
+    "mirror": "https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+    "system": [
+      "NotoSansSC-VF.ttf",
+      "NotoSansSC[wght].ttf",
+      "SourceHanSansSC-VF.ttf"
+    ]
+  },
+  "lxgw-wenkai": {
+    "label": "霞鹜文楷 Medium（LXGW WenKai）",
+    "file": "LXGWWenKai-Medium.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://openfontlicense.org/open-font-license-official-text/",
+    "license_file": "OFL-LXGWWenKai.txt",
+    "source": "lxgw/LxgwWenKai release v1.530, LXGWWenKai-Medium.ttf, unmodified (subset to WOFF2 per project, allowed by its OFL additional permission for web delivery)",
+    "source_url": "https://github.com/lxgw/LxgwWenKai",
+    "sha256": "f4b8a34d1f838fe411540cb7c97b1c384ac9738a876c4104500bc42508b2312a",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/fonts-v1/LXGWWenKai-Medium.ttf",
+    "mirror": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Medium.ttf"
+  },
+  "zcool-kuaile": {
+    "label": "站酷快乐体（ZCOOL KuaiLe）",
+    "file": "ZCOOLKuaiLe-Regular.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://openfontlicense.org/open-font-license-official-text/",
+    "license_file": "OFL-ZCOOLKuaiLe.txt",
+    "source": "google/fonts ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf, unmodified",
+    "source_url": "https://github.com/google/fonts/tree/main/ofl/zcoolkuaile",
+    "sha256": "812a6fc1fe54b6d73a419245c32dfeba8aa33104d5be90d1cf6af082007cb71d",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/fonts-v1/ZCOOLKuaiLe-Regular.ttf",
+    "mirror": "https://github.com/google/fonts/raw/main/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf"
+  },
+  "zcool-huangyou": {
+    "label": "站酷庆科黄油体（ZCOOL QingKe HuangYou）",
+    "file": "ZCOOLQingKeHuangYou-Regular.ttf",
+    "license": "OFL-1.1",
+    "license_url": "https://openfontlicense.org/open-font-license-official-text/",
+    "license_file": "OFL-ZCOOLQingKeHuangYou.txt",
+    "source": "google/fonts ofl/zcoolqingkehuangyou/ZCOOLQingKeHuangYou-Regular.ttf, unmodified",
+    "source_url": "https://github.com/google/fonts/tree/main/ofl/zcoolqingkehuangyou",
+    "sha256": "54f0c0df4308cd74cd0f2fd3494ae054dbc4a1fd6fa7d71f4807eb4cdd8b4136",
+    "url": "https://github.com/GIS-Labs/explainer-video-skill/releases/download/fonts-v1/ZCOOLQingKeHuangYou-Regular.ttf",
+    "mirror": "https://github.com/google/fonts/raw/main/ofl/zcoolqingkehuangyou/ZCOOLQingKeHuangYou-Regular.ttf"
+  }
+}

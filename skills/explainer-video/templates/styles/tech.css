@@ -1,0 +1,31 @@
+/* style pack: tech (科技深色). Sections are split by ev.py (scripts/styles.py css_sections).
+   Layout variants: .lay-0 / .lay-1 / .lay-2 on the root (and on the chrome root). Decoration only, never text. */
+/* @section index */
+#ground { position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(900px 760px at 12% 14%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 62%),
+              radial-gradient(820px 820px at 92% 78%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 60%),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+.lay-1 #ground {
+  background: radial-gradient(900px 760px at 88% 14%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 62%),
+              radial-gradient(820px 820px at 8% 80%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 60%),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+.lay-2 #ground {
+  background: radial-gradient(1300px 560px at 50% 0%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 70%),
+              radial-gradient(900px 600px at 50% 104%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 66%),
+              linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); }
+#grid { position: absolute; left: -144px; top: -144px; width: 1368px; height: 2208px; z-index: 1;
+  background-image: linear-gradient(rgba(255,255,255,0.055) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.055) 2px, transparent 2px);
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 42%, #000 35%, transparent 80%);
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 42%, #000 35%, transparent 80%); }
+#vignette { position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,0.45) 100%); }
+
+/* @section chrome */
+.lay-1 .ttl::after { content: ""; display: block; width: 150px; height: 8px; border-radius: 4px; margin: 12px auto 0;
+  background: linear-gradient(90deg, var(--primary), var(--accent)); }
+.lay-2 .ev-chip { background: transparent; border-width: 3px; }
+
+/* @section captions */
+
+/* @section cover */
+/* cover = index section + this one (see templates/cover.html) */
