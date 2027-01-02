@@ -1,0 +1,69 @@
+<!--
+  Scene: walk   slot 11.222s   voice starts at 0.0s (scene-local)
+  Cue times (scene-local seconds, from timing.json): reveal each part when the voice names it.
+       有没有空: 2.52s
+       车次: 4.14s
+       没座了: 6.41s
+       直到订上: 8.59s
+       点一下确认: 10.33s
+  Narration: 还拿订票来走一遍。它先看看你周五有没有空，再去搜去上海的车次，挑一班合适的下单。结果发现没座了？它会自己换一班再试，直到订上，付款前再让你点一下确认。
+  Visual:    同一张 flow：规划下出「查日历」，工具下出「搜车次」；念到“没座了”检查节点标红、回环一次，念到“直到订上”出「已订好 · 待你确认付款」。示例场景。
+
+  The chapter chip, title, captions, progress bar and background are drawn for you (from script.json).
+  This file only draws the MAIN VISUAL inside the stage box (800 x 830 at x 80, y 460; hero: y 640, 650 tall).
+  Use EVKit components (references/components.md): gitGraph, flow, steps, compare, code, stat, callout, card;
+  product intro: window (screenshot + zoom/mark/loupe), note, beforeAfter, meter.
+  Every scene enters and exits with a transition: EVKit.enter(...) at 0, EVKit.exit(...) at the slot end.
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="walk" data-width="1080" data-height="1920">
+    <div id="walk-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#walk-stage");
+    const DUR = 11.222;
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const F = K.flow(stage, {
+      nodes: [ { id: "plan", label: "① 规划", icon: "bulb", x: 400, y: 90, w: 280 },
+               { id: "tool", label: "② 调用工具", icon: "bolt", x: 590, y: 420, w: 300 },
+               { id: "check", label: "③ 检查结果", icon: "eye", x: 210, y: 420, w: 300 } ],
+      edges: [ { from: "plan", to: "tool" }, { from: "tool", to: "check" },
+               { from: "check", to: "plan", label: "④ 不对就重来", color: "var(--accent)" } ] });
+    const lab = F.edges[2].lab;
+    K.css(stage.querySelector("svg"), { width: "800px" });
+    stage.querySelectorAll("marker").forEach((m, i) => { const nid = stage.id + "-arrow" + i;
+      stage.querySelectorAll('[marker-end="url(#' + m.id + ')"]').forEach((pp) => pp.setAttribute("marker-end", "url(#" + nid + ")")); m.id = nid; });
+    K.css(lab, { left: "-30px", top: "225px", width: "270px", textAlign: "right", color: "var(--accent)", fontSize: "32px" });
+
+    ["plan", "tool", "check"].forEach((id) => tl.set(F.nodes[id].e, { opacity: 1 }, 0));
+    F.edges.forEach((ed) => { tl.set(ed.p, { opacity: 1 }, 0); if (ed.lab) tl.set(ed.lab, { opacity: 1 }, 0); });
+    K.sampleTag(stage, "示例场景", { left: "0px", top: "0px" });
+    const t1 = K.callout(stage, { x: 560, y: 40, w: 240, center: true, text: "周五*有空*", tone: "blue" });
+    const t2 = K.callout(stage, { x: 440, y: 500, w: 300, center: true, text: "搜车次、下单", tone: "blue" });
+    K.css(t2, { whiteSpace: "nowrap" });
+    const t3 = K.callout(stage, { x: 60, y: 500, w: 300, center: true, icon: "x", text: "*没座了*" });
+    K.T.pop(tl, t1, 2.4);
+    F.packet(tl, 0, 3.3, { d: 0.6 });
+    K.T.pop(tl, t2, 4.0);
+    F.packet(tl, 1, 5.6, { d: 0.6 });
+    K.T.pop(tl, t3, 6.3);
+    F.focus(tl, "check", 6.3);
+    F.packet(tl, 2, 6.9, { d: 0.6, color: "var(--accent)" });
+    F.packet(tl, 0, 7.5, { d: 0.5 });
+    F.packet(tl, 1, 8.0, { d: 0.5 });
+    K.T.out(tl, t3, 8.4);
+    const done = K.callout(stage, { x: 60, y: 660, w: 680, center: true, icon: "check", text: "已订好 · 付款前*你来确认*", tone: "good" });
+    K.T.pop(tl, done, 8.5);
+    K.T.ring(tl, done, 10.2, K.tone("good", 0.5));
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["walk"] = tl;
+  </script>
+</template>

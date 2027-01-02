@@ -1,0 +1,45 @@
+<!--
+  Scene: examples   slot 9.455s   voice starts at 0.0s (scene-local)
+  Cue times (scene-local seconds, from timing.json): reveal each part when the voice names it.
+       整理下载: 2.32s
+       写成一页: 4.96s
+       出差行程: 7.2s
+  Narration: 日常里这样的事其实很多。比如帮你整理下载文件夹，按类型归好。查一堆资料，写成一页总结。还有，帮你排一趟出差行程，车票酒店都安排上。
+  Visual:    steps 三条：整理文件夹 / 查资料写总结 / 排出差行程，念到哪条出哪条；右上角「示例场景」标签。
+
+  The chapter chip, title, captions, progress bar and background are drawn for you (from script.json).
+  This file only draws the MAIN VISUAL inside the stage box (800 x 830 at x 80, y 460; hero: y 640, 650 tall).
+  Use EVKit components (references/components.md): gitGraph, flow, steps, compare, code, stat, callout, card;
+  product intro: window (screenshot + zoom/mark/loupe), note, beforeAfter, meter.
+  Every scene enters and exits with a transition: EVKit.enter(...) at 0, EVKit.exit(...) at the slot end.
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="examples" data-width="1080" data-height="1920">
+    <div id="examples-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#examples-stage");
+    const DUR = 9.455;
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const tag = K.sampleTag(stage, "示例场景", { right: "60px", top: "40px" });
+    tl.set(tag, { opacity: 0 }, 0);
+    K.T.fade(tl, tag, 0.5);
+    const S = K.steps(box(60, 110, 680, 560), { w: 680, h: 160, gap: 30, items: [
+      { title: "整理下载文件夹", desc: "按类型*归好*", icon: "folder" },
+      { title: "查资料写总结", desc: "一堆资料 → *一页纸*", icon: "file" },
+      { title: "排出差行程", desc: "车票、酒店*都安排上*", icon: "clock" } ] });
+    S.reveal(tl, 0, 2.2);
+    S.reveal(tl, 1, 4.85);
+    S.reveal(tl, 2, 7.1);
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["examples"] = tl;
+  </script>
+</template>

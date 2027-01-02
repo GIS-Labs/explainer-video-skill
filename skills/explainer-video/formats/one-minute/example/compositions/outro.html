@@ -1,0 +1,49 @@
+<!--
+  Scene: outro   slot 12.925s   voice starts at 0.0s (scene-local)
+  Cue times (scene-local seconds, from timing.json): reveal each part when the voice names it.
+       给你答案: 1.76s
+       四步: 4.65s
+       关注智境行者: 7.71s
+  Narration: 一句话记住。聊天机器人给你答案，智能体帮你把事做完。它干活就四步，规划，调用工具，检查，不对就重来。关注智境行者，一分钟讲清一个 AI 概念。
+  Visual:    总结卡：「智能体干活 4 步：规划 → 调用工具 → 检查 → 重来」，念到“四步”出现并一直停到结束（可截图收藏）；念到“关注智境行者”下方出品牌账号卡，留约 2 秒。
+
+  The chapter chip, title, captions, progress bar and background are drawn for you (from script.json).
+  This file only draws the MAIN VISUAL inside the stage box (800 x 830 at x 80, y 460; hero: y 640, 650 tall).
+  Use EVKit components (references/components.md): gitGraph, flow, steps, compare, code, stat, callout, card;
+  product intro: window (screenshot + zoom/mark/loupe), note, beforeAfter, meter.
+  Every scene enters and exits with a transition: EVKit.enter(...) at 0, EVKit.exit(...) at the slot end.
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="outro" data-width="1080" data-height="1920">
+    <div id="outro-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#outro-stage");
+    const DUR = 12.925;
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const top = K.callout(stage, { x: 0, y: 0, w: 800, center: true, icon: "bulb", text: "聊天给你*答案* · 智能体把事*做完*", tone: "blue" });
+    K.T.pop(tl, top, 1.6);
+    const sum = K.card(stage, { x: 60, y: 170, w: 680, title: "智能体干活 *4 步*", icon: "check" });
+    const pill = (s, i) => '<span style="display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:var(--row-bg);font-size:36px;font-weight:800">' +
+      '<b style="color:var(--accent)">' + (i + 1) + '</b>' + s + '</span>';
+    const arrow = '<span style="color:var(--muted);font-size:34px;font-weight:800">→</span>';
+    const L = ["规划", "调用工具", "检查", "不对就重来"];
+    [[0, 1], [2, 3]].forEach(([a, b], r) => {
+      const row = K.h("div", "", sum, (r ? arrow : "") + pill(L[a], a) + arrow + pill(L[b], b));
+      K.css(row, { display: "flex", alignItems: "center", gap: "12px", marginTop: "18px" });
+    });
+    K.T.rise(tl, sum, 4.5);
+    const end = K.card(stage, { x: 60, y: 580, w: 680, title: "智境行者", body: "「一分钟讲清」系列 · 关注看下一期", icon: "bulb" });
+    K.css(end.querySelector("p"), { fontSize: "34px", whiteSpace: "nowrap" });
+    K.T.rise(tl, end, 7.6);
+
+    K.enter(tl, stage);
+    window.__timelines["outro"] = tl;
+  </script>
+</template>

@@ -1,0 +1,47 @@
+<!--
+  Scene: hook   slot 8.387s   voice starts at 0.35s (scene-local)
+  Cue times (scene-local seconds, from timing.json): reveal each part when the voice names it.
+       同样一句话: 2.03s
+       聊天机器人: 4.21s
+       智能体呢: 6.29s
+       订好了: 7.52s
+  Narration: 别再只会和 AI 聊天了。同样一句话，帮我订周五去上海的车票。聊天机器人，回你一大段攻略。智能体呢？直接把票订好了。
+  Visual:    compare 两栏：左「聊天机器人」回一段攻略，右「智能体」已订好；念到“聊天机器人”左栏出现，念到“智能体呢”右栏出现，“订好了”打勾。示例场景。
+
+  The chapter chip, title, captions, progress bar and background are drawn for you (from script.json).
+  This file only draws the MAIN VISUAL inside the stage box (800 x 830 at x 80, y 460; hero: y 640, 650 tall).
+  Use EVKit components (references/components.md): gitGraph, flow, steps, compare, code, stat, callout, card;
+  product intro: window (screenshot + zoom/mark/loupe), note, beforeAfter, meter.
+  Every scene enters and exits with a transition: EVKit.enter(...) at 0, EVKit.exit(...) at the slot end.
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-stage" class="ev-stage hero"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#hook-stage");
+    const DUR = 8.387;
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    // 同一个需求
+    const ask = K.callout(stage, { x: 60, y: 0, w: 680, center: true, icon: "user", text: "帮我订周五去上海的*车票*", tone: "blue" });
+    K.T.pop(tl, ask, 1.6);
+    const C = K.compare(box(60, 130, 680, 440), { w: 680, h: 440,
+      a: { title: "聊天机器人", rows: ["回你一大段攻略", "票还得*自己订*"] },
+      b: { title: "智能体", rows: ["直接*订好了*", "周五 · 去上海"] } });
+    K.sampleTag(C.b.c, "示例场景", { right: "16px", bottom: "16px" });
+    C.reveal(tl, "a", 4.05);
+    C.reveal(tl, "b", 6.15);
+    C.verdict(tl, "a", false, 7.0);
+    C.verdict(tl, "b", true, 7.45);
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

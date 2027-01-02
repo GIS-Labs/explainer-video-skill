@@ -1,0 +1,60 @@
+<!--
+  Scene: loop   slot 11.215s   voice starts at 0.0s (scene-local)
+  Cue times (scene-local seconds, from timing.json): reveal each part when the voice names it.
+       先规划: 2.19s
+       调用工具: 4.58s
+       检查结果: 7.76s
+       不对就回头: 9.79s
+  Narration: 它是怎么做到的？其实就四步。先规划，把大事拆成几个小步骤。再调用工具，比如上网搜索、查你的日历。然后检查结果，看看做对了没有。不对就回头，再来一遍。
+  Visual:    flow 三节点：规划 → 调用工具 → 检查结果，再一条回环箭头「不对就重来」回到规划；每念一步亮一个节点，数据包沿箭头跑。
+
+  The chapter chip, title, captions, progress bar and background are drawn for you (from script.json).
+  This file only draws the MAIN VISUAL inside the stage box (800 x 830 at x 80, y 460; hero: y 640, 650 tall).
+  Use EVKit components (references/components.md): gitGraph, flow, steps, compare, code, stat, callout, card;
+  product intro: window (screenshot + zoom/mark/loupe), note, beforeAfter, meter.
+  Every scene enters and exits with a transition: EVKit.enter(...) at 0, EVKit.exit(...) at the slot end.
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="loop" data-width="1080" data-height="1920">
+    <div id="loop-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#loop-stage");
+    const DUR = 11.215;
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const F = K.flow(stage, {
+      nodes: [ { id: "plan", label: "① 规划", icon: "bulb", x: 400, y: 90, w: 280 },
+               { id: "tool", label: "② 调用工具", icon: "bolt", x: 590, y: 420, w: 300 },
+               { id: "check", label: "③ 检查结果", icon: "eye", x: 210, y: 420, w: 300 } ],
+      edges: [ { from: "plan", to: "tool" }, { from: "tool", to: "check" },
+               { from: "check", to: "plan", label: "④ 不对就重来", color: "var(--accent)" } ] });
+    const lab = F.edges[2].lab;
+    K.css(stage.querySelector("svg"), { width: "800px" });
+    stage.querySelectorAll("marker").forEach((m, i) => { const nid = stage.id + "-arrow" + i;
+      stage.querySelectorAll('[marker-end="url(#' + m.id + ')"]').forEach((pp) => pp.setAttribute("marker-end", "url(#" + nid + ")")); m.id = nid; });
+    K.css(lab, { left: "-30px", top: "225px", width: "270px", textAlign: "right", color: "var(--accent)", fontSize: "32px" });
+
+    F.node(tl, "plan", 2.0);
+    F.edge(tl, 0, 4.0);
+    F.packet(tl, 0, 4.1, { d: 0.6 });
+    F.node(tl, "tool", 4.45);
+    F.edge(tl, 1, 7.1);
+    F.packet(tl, 1, 7.2, { d: 0.6 });
+    F.node(tl, "check", 7.6);
+    F.edge(tl, 2, 9.0);
+    F.packet(tl, 2, 9.75, { d: 0.7, color: "var(--accent)" });
+    F.focus(tl, "plan", 10.45);
+    const tip = K.callout(stage, { x: 60, y: 600, w: 680, center: true, icon: "bolt", text: "就*四步*，转成一个圈", tone: "blue" });
+    K.T.pop(tl, tip, 0.9);
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["loop"] = tl;
+  </script>
+</template>

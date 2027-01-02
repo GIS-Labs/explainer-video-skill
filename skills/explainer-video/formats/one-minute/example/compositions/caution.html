@@ -1,0 +1,50 @@
+<!--
+  Scene: caution   slot 6.87s   voice starts at 0.0s (scene-local)
+  Cue times (scene-local seconds, from timing.json): reveal each part when the voice names it.
+       也就会出错: 1.74s
+       付钱: 2.82s
+       删文件: 3.62s
+       你来确认: 5.99s
+  Narration: 不过要记住，它会动手，也就会出错。付钱、发消息、删文件，这种重要的事，最后一步还是你来确认。
+  Visual:    callout 提醒：它也会出错；三张小卡「付钱」「发消息」「删文件」；念到“你来确认”出确认按钮卡片。
+
+  The chapter chip, title, captions, progress bar and background are drawn for you (from script.json).
+  This file only draws the MAIN VISUAL inside the stage box (800 x 830 at x 80, y 460; hero: y 640, 650 tall).
+  Use EVKit components (references/components.md): gitGraph, flow, steps, compare, code, stat, callout, card;
+  product intro: window (screenshot + zoom/mark/loupe), note, beforeAfter, meter.
+  Every scene enters and exits with a transition: EVKit.enter(...) at 0, EVKit.exit(...) at the slot end.
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="caution" data-width="1080" data-height="1920">
+    <div id="caution-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#caution-stage");
+    const DUR = 6.87;
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const warn = K.callout(stage, { x: 0, y: 40, w: 800, center: true, icon: "x", text: "会动手，也就会*出错*" });
+    K.T.pop(tl, warn, 1.6);
+    const mk = (i, t, ic) => {
+      const c = K.card(stage, { x: 60 + i * 235, y: 220, w: 210, h: 200, title: t, icon: ic });
+      K.css(c.querySelector("h3"), { fontSize: "40px", textAlign: "center", margin: "0" });
+      K.css(c, { display: "flex", alignItems: "center", justifyContent: "center", padding: "0" });
+      return c;
+    };
+    const cs = [mk(0, "付钱", "lock"), mk(1, "发消息", "user"), mk(2, "删文件", "file")];
+    K.T.rise(tl, cs[0], 2.75);
+    K.T.rise(tl, cs[1], 3.15);
+    K.T.rise(tl, cs[2], 3.55);
+    const ok = K.callout(stage, { x: 60, y: 530, w: 680, center: true, icon: "check", text: "最后一步：*你来确认*", tone: "good" });
+    K.T.pop(tl, ok, 4.95);
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["caution"] = tl;
+  </script>
+</template>
