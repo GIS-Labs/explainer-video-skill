@@ -10,6 +10,8 @@ __CUES__
   Use EVKit components (references/components.md): gitGraph, flow, steps, compare, code, stat, callout, card;
   product intro: window (screenshot + zoom/mark/loupe), note, beforeAfter, meter.
   Every scene enters and exits with a transition: EVKit.enter(...) at 0, EVKit.exit(...) at the slot end.
+  The film's first scene is the cover (frame 0 = thumbnail): EVKit.enter there shows the stage at 0 with every
+  cue-revealed part already complete and turns the reveals into short highlights (SKILL.md 首帧即封面).
 -->
 <template>
   <style>

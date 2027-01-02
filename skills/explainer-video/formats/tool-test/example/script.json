@@ -5,6 +5,7 @@
   "one_idea": "装一个 Ollama，两条命令，就能在自己电脑上免费跑大模型，对话不用联网",
   "brand": "zhijing-xingzhe",
   "format": "tool-test",
+  "episode": 1,
   "voice": {
     "engine": "auto"
   },

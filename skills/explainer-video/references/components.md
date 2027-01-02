@@ -196,6 +196,8 @@ M.text(tl, 0.95, "*快满了*"); // 换掉右侧文字
 
 ## 转场 `K.enter` / `K.exit`
 
+开场场景（片子的第一场）例外：第 0 帧是封面，`K.enter` 不做入场动画，舞台第 0 帧就在；场景脚本跑完后自动调用 `K.cover(tl)`，把按 cue 出现的部件放成最终状态、原 cue 时刻改成一次短高亮（中途会消失的部件保持原动画）。选项：`K.enter(tl, stage, kind, 0, { cover: false })` 关掉；`{ pulse: false }` 不加高亮；`{ until: 秒 }` 这个时刻之后的出现照常动画。没用 `K.enter` 的开场场景自己在末尾调 `K.cover(tl)`。
+
 不写种类（或写 `"auto"`）时按风格包给这一场分配的转场，相邻场景不同：`K.enter(tl, stage)`、`K.exit(tl, stage, null, DUR)`。也可以指定：
 
 - 科技深色：`zoom`、`push`、`left`、`rise`、`iris`

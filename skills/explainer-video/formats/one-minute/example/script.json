@@ -5,6 +5,7 @@
   "one_idea": "聊天机器人只会回答，智能体会自己动手把事做完",
   "brand": "zhijing-xingzhe",
   "format": "one-minute",
+  "episode": 1,
   "timing": {
     "lead_in": 0.35,
     "gap": 0.35,

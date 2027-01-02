@@ -82,7 +82,9 @@
 | `scenes[].id` | 小写字母、数字、短横线；也是 `compositions/<id>.html` 的文件名 |
 | `scenes[].chapter` | 顶部章节标签，如「02 · 分支」 |
 | `scenes[].title` | 屏幕标题，一行不超过 10 个字（超长自动缩小）；`*词*` 强调色；`\n` 换行（hero 用） |
-| `scenes[].hero` | 开场场景设 `true`：标题两行大字，舞台下移 |
+| `scenes[].hero` | 开场场景设 `true`：标题两行大字，舞台下移。开场场景的第 0 帧就是封面（标签 + 标题 + 完整主视觉），它的 `title` 写封面大标题 |
+| `episode` | 期数（数字）：开场场景的章节标签自动显示成 `<chapter> · 第 N 期`（chapter 里已有“期”就不加） |
+| `cover_frame` | 默认 `true`：首帧即封面（开场主视觉第 0 帧完整在位、首帧检查、`first-frame-3x4.png`、`EV cover` 取首帧）。`false` 关掉，不建议 |
 | `scenes[].narration` | 旁白原文 = 字幕原文 |
 | `scenes[].cues` | 旁白里的原词；`voice` 算出它在场景里第几秒被念到 |
 | `scenes[].visual` | 这一场画面怎么演（分镜说明，写进场景草稿注释） |

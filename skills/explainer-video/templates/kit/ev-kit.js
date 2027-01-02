@@ -159,7 +159,7 @@
     pen.style.color = stroke || path.getAttribute("stroke") || "#222";
     const st = { p: 0 };
     tl.set(pen, { opacity: 1 }, t);
-    tl.fromTo(st, { p: 0 }, { p: 1, duration: d, ease: "power1.inOut", onUpdate: () => {
+    tl.fromTo(st, { p: 0 }, { p: 1, duration: d, ease: "power1.inOut", data: "pen", onUpdate: () => {
       const L = path.getTotalLength(), pt = path.getPointAtLength(st.p * L), m = path.getScreenCTM(), hr = host.getBoundingClientRect();
       if (!m) return;
       const sc = hr.width / (host.offsetWidth || hr.width || 1);
@@ -260,15 +260,71 @@
   // EVKit.exit(tl, stage, null, sceneDuration). No kind (or "auto") = the style pack's rotation for this scene.
   // kinds: zoom | push | left | iris | rise (tech) · float | bloom | slide (fresh) · wipe | page | fade (whiteboard)
   //        slam | whip | drop (bold)
+  function sceneOf(e) {
+    const host = e.closest ? e.closest("[data-composition-id]") : null;
+    return (host && host.getAttribute("data-composition-id")) || String(e.id || "").replace(/-stage$/, "");
+  }
   function autoKind(e) {
     const st = S();
-    const host = e.closest ? e.closest("[data-composition-id]") : null;
-    const id = (host && host.getAttribute("data-composition-id")) || String(e.id || "").replace(/-stage$/, "");
-    return (st.scenes || {})[id] || (st.transitions || ["zoom"])[0];
+    return (st.scenes || {})[sceneOf(e)] || (st.transitions || ["zoom"])[0];
   }
-  function enter(tl, e, kind, t = 0) {
+
+  // ------------------------------------------------------------------ cover frame: frame 0 is the thumbnail
+  // Xiaohongshu / Douyin use the film's first frame as the cover (the 小红书 feed crops its middle 3:4, y 240..1680).
+  // The scene that opens the film (EV_STYLE.cover, from ev.py build) must show its main visual COMPLETE at frame 0,
+  // never an empty stage. EVKit.enter() on that scene does it by default: the stage is on screen at 0 and, once the
+  // scene script has run, coverFrame() puts every part that the timeline reveals on a cue in its final state from
+  // frame 0 and turns each reveal into a short highlight at the same cue, so the narration still points at it.
+  // Parts that appear and go again (a packet, the pen, a replaced item, a close-up that is hidden later) keep their
+  // animation. Opt out per scene: EVKit.enter(tl, stage, kind, 0, { cover: false }); call EVKit.cover(tl) yourself
+  // in a scene that does not use EVKit.enter. o.until: reveals after this scene time keep animating (default DUR - 0.6);
+  // o.pulse: false = no highlight at the old reveal cues.
+  function coverFrame(tl, o = {}) {
+    if (tl._evCover) return tl;
+    tl._evCover = true;
+    const until = o.until != null ? o.until : tl.duration() - 0.6;
+    const at = (tw) => { let t = tw.startTime(), p = tw.parent; while (p && p !== tl) { t += p.startTime(); p = p.parent; } return t; };
+    const isEl = (x) => x && x.nodeType === 1;
+    const clear = (c) => typeof c === "string" && (/rgba\([^)]*,\s*0\)$/.test(c) || c === "transparent");
+    const hides = new Map(), pre = new Map(), reveals = [];
+    const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+    tl.getChildren(true, true, false).forEach((tw) => {
+      const v = tw.vars || {}, f = v.startAt || {}, t = at(tw), tg = tw.targets();
+      if (v.data === "pen") return;
+      const hide = v.opacity === 0 || v.autoAlpha === 0 || v.visibility === "hidden";
+      if (hide) tg.forEach((x) => push(t <= 0.001 ? pre : hides, x, t <= 0.001 ? tw : t));
+      if (hide || t <= 0.001 || t > until) return;
+      const rev = f.opacity === 0 || f.autoAlpha === 0
+        || (tw.duration() === 0 && (v.opacity === 1 || v.autoAlpha === 1 || v.visibility === "visible"))
+        || v.strokeDashoffset === 0
+        || (typeof f.clipPath === "string" && /100%|circle\(0%/.test(f.clipPath))
+        || f.scaleX === 0 || f.scaleY === 0 || clear(f.backgroundColor) || clear(f.color)
+        || (tg.length > 0 && !isEl(tg[0]) && typeof v.onUpdate === "function");   // counters (EVKit.stat)
+      if (rev) reveals.push({ tw, t, tg });
+    });
+    const done = reveals.filter((r) => !r.tg.some((x) => (hides.get(x) || []).some((h) => h > r.t)));
+    done.forEach((r) => r.tg.forEach((x) => (pre.get(x) || []).forEach((p) => p.kill())));
+    done.sort((a, b) => a.t - b.t).forEach((r) => { r.tw.progress(1); r.tw.kill(); });
+    if (o.pulse !== false) {
+      const seen = [];
+      done.forEach((r) => r.tg.forEach((x) => {
+        if (!isEl(x) || x instanceof SVGElement || (x.offsetWidth || 0) < 120) return;
+        if (seen.some((s) => Math.abs(s.t - r.t) < 0.3 && (s.x.contains(x) || x.contains(s.x)))) return;
+        seen.push({ x, t: r.t });
+        tl.fromTo(x, { filter: "brightness(1)" }, { filter: "brightness(1.45)", duration: 0.18, ease: "power2.out", yoyo: true, repeat: 1, immediateRender: false }, r.t);
+        tl.set(x, { filter: "none" }, r.t + 0.38);
+      }));
+    }
+    return tl;
+  }
+
+  function enter(tl, e, kind, t = 0, o = {}) {
     if (!kind || kind === "auto") kind = autoKind(e);
     if (e.classList && e.classList.contains("ev-stage")) decorate(e);
+    if (S().cover && sceneOf(e) === S().cover && t <= 0.05 && o.cover !== false) {
+      queueMicrotask(() => coverFrame(tl, o));   // after the scene script has added all its tweens
+      return tl.set(e, { opacity: 1 }, t);       // frame 0 is the cover: no entrance from an empty stage
+    }
     if (kind === "fall") return tl.fromTo(e, { opacity: 0, y: -180, rotation: -4 }, { opacity: 1, y: 0, rotation: 0, duration: 0.7, ease: "back.out(1.2)" }, t);
     if (kind === "flip") return tl.fromTo(e, { opacity: 0, rotationX: -70, transformPerspective: 1400, transformOrigin: "50% 0%" }, { opacity: 1, rotationX: 0, duration: 0.7, ease: "power3.out" }, t);
     const d = 0.55;
@@ -898,6 +954,6 @@
     };
   }
 
-  window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, tone, col, style: S, sketch, paper, dress, punch, rng, code, steps, compare, flow, gitGraph, stat, callout, card,
+  window.EVKit = { h, css, em, icon, ICONS, T, enter, exit, cover: coverFrame, tone, col, style: S, sketch, paper, dress, punch, rng, code, steps, compare, flow, gitGraph, stat, callout, card,
     window: appWindow, shot, note, beforeAfter, meter, sampleTag };
 })();

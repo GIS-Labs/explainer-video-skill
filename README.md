@@ -127,7 +127,7 @@ python explainer-video-skill/skills/explainer-video/scripts/setup_cosyvoice.py
 #    “用 explainer-video 做一条讲 HTTPS 握手的讲解视频，发小红书和抖音”
 ```
 
-Claude 会按 SKILL.md 走：先给你看脚本，确认后配音、画面、渲染、截关键帧自检，最后产出 `out/video.mp4`、`out/cover-9x16.png`、`out/cover-3x4.png`、`out/xiaohongshu.md`、`out/douyin.md`、`out/keyframes.jpg`。
+Claude 会按 SKILL.md 走：先给你看脚本，确认后配音、画面、渲染、截关键帧自检，最后产出 `out/video.mp4`、`out/first-frame-3x4.png`（首帧即封面的 3:4 预览）、`out/cover-9x16.png`、`out/cover-3x4.png`、`out/xiaohongshu.md`、`out/douyin.md`、`out/keyframes.jpg`。
 
 ### 手动跑一遍样片（验证环境）
 
@@ -139,7 +139,7 @@ $EV doctor                          # 全部 ✓ 再继续
 $EV voice     examples/git-branch   # 配音、时间轴、字幕
 $EV render    examples/git-branch   # 拼工程、检查、渲染 -> out/video.mp4
 $EV keyframes examples/git-branch   # 每场关键帧 -> out/keyframes.jpg
-$EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3x4.png
+$EV cover     examples/git-branch   # 封面 = 成片第 0 帧 -> out/cover-9x16.png、out/cover-3x4.png
 ```
 
 ## 命令
@@ -157,7 +157,7 @@ $EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3
 | `ev.py voices [--engine E] [--out DIR]` | 每个音色预设各出一段试听 MP3（cosyvoice 或 indextts） |
 | `ev.py pace <dir> --scene ID [--targets 4.6,4.8,5.0]` | 把一场配音按几个整片语速各出一段试听（统一停顿 + speed 参数 + 必要时换种子/atempo），并打印每段用了哪些手段 |
 | `ev.py keyframes <dir>` | 每场关键帧 → out/keyframes/、out/keyframes.jpg |
-| `ev.py cover <dir>` | 封面 → 9:16 和 3:4 两张 PNG |
+| `ev.py cover <dir> [--html]` | 封面 → 9:16 和 3:4 两张 PNG，默认取成片第 0 帧（首帧即封面）；`--html` 渲染 `cover/index.html` |
 | `ev.py hf <dir> -- <args>` | 用固定版本调用 HyperFrames CLI（如 `-- preview`、`-- snapshot --at 12`） |
 
 ## 目录
