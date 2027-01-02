@@ -1,0 +1,48 @@
+<!--
+  Scene: speed   slot 9.875s
+  Cue times (scene-local seconds, from timing.json):
+       五零九零: 1.63s
+       分三点: 3.54s
+       一点三秒: 5.53s
+       十一秒: 8.80s
+  Narration: 速度怎么样？我这台是带五零九零显卡的游戏本。让它分三点讲一段话，用显卡只要一点三秒。只用处理器也能跑，加上载入模型，要十一秒左右。
+  Visual:    顶部配置卡「本机：RTX 5090 笔记本 24G · Core Ultra 9 275HX · 64G 内存」；两根 meter：显卡 1.3 秒 / 只用 CPU 10.8 秒（含载入 4.8 秒），标「本机实测」。
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="speed" data-width="1080" data-height="1920">
+    <div id="speed-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#speed-stage");
+    const DUR = 9.875;
+    const C = {"五零九零": 1.63, "分三点": 3.54, "一点三秒": 5.53, "十一秒": 8.8};
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const cfg = K.card(stage, { x: 0, y: 0, w: 800, title: "本机配置", icon: "server",
+      body: "RTX 5090 笔记本 24G 显存<br>Core Ultra 9 275HX · 64G 内存" });
+    K.css(cfg.querySelector("p"), { fontSize: "36px", lineHeight: "1.5" });
+    K.T.rise(tl, cfg, Math.max(0.3, C["五零九零"] - 0.6));
+    const q = K.callout(stage, { x: 60, y: 300, w: 680, center: true, icon: "file", text: "任务：分三点*讲一段话*", tone: "blue" });
+    K.T.pop(tl, q, C["分三点"] - 0.2);
+    const M1 = K.meter(stage, { x: 60, y: 430, w: 680, label: "用显卡", text: "", value: 0, max: 11 });
+    const M2 = K.meter(stage, { x: 60, y: 580, w: 680, label: "只用处理器", text: "", value: 0, max: 11 });
+    M1.show(tl, C["一点三秒"] - 0.6);
+    M1.to(tl, C["一点三秒"] - 0.3, 1.3, "good", 0.5);
+    M1.text(tl, C["一点三秒"] - 0.1, "*1.3* 秒");
+    M2.show(tl, C["一点三秒"] + 1.2);
+    M2.to(tl, C["十一秒"] - 1.2, 10.8, "warn", 1.2);
+    M2.text(tl, Math.min(C["十一秒"], DUR - 2.2), "*10.8* 秒 · 含载入");
+    const tag = K.sampleTag(stage, "本机实测", { left: "60px", top: "730px" });
+    tl.set(tag, { opacity: 0 }, 0);
+    K.T.fade(tl, tag, C["一点三秒"]);
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["speed"] = tl;
+  </script>
+</template>

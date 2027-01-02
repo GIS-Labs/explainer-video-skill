@@ -6,6 +6,7 @@ pauses); Whisper then listens to the result to (a) check it says what the script
 """
 import difflib
 import random
+import re
 
 import torch
 import torchaudio
@@ -22,8 +23,36 @@ except ImportError:  # older engine venvs: `uv pip install --python <venv python
 PUNCT = set("，。！？；：、,.!?;:“”\"'‘’（）()《》【】—…·~～ ")
 
 
+_CN_DIGIT = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+_CN_UNIT = {"十": 10, "百": 100, "千": 1000}
+_CN_RUN = re.compile("[零〇一二两三四五六七八九十百千]+(?:点[零〇一二两三四五六七八九]+)?")
+
+
+def _cn_int(s: str) -> str:
+    """一 -> 1, 十一 -> 11, 四十 -> 40, 五零九零 -> 5090 (a run without units is read digit by digit)."""
+    if not any(c in _CN_UNIT for c in s):
+        return "".join(str(_CN_DIGIT[c]) for c in s)
+    total, cur = 0, 0
+    for c in s:
+        if c in _CN_DIGIT:
+            cur = _CN_DIGIT[c]
+        else:
+            total += (cur or 1) * _CN_UNIT[c]
+            cur = 0
+    return str(total + cur)
+
+
+def cn_numbers(t: str) -> str:
+    """Write Chinese numerals as Arabic ones (两点五 -> 2.5, 十一秒 -> 11秒). Applied to both the script and
+    what Whisper heard, so “两点五个G” read correctly but transcribed as “2.5个G” is not counted as a miss."""
+    def one(m):
+        a, _, b = m.group(0).partition("点")
+        return _cn_int(a) + ("." + "".join(str(_CN_DIGIT[c]) for c in b) if b else "")
+    return _CN_RUN.sub(one, t)
+
+
 def norm(t: str) -> list[str]:
-    return [c for c in simplified(t).lower() if c not in PUNCT and not c.isspace()]
+    return [c for c in cn_numbers(simplified(t).lower()) if c not in PUNCT and not c.isspace()]
 
 
 def trim(a: torch.Tensor, sr: int) -> torch.Tensor:

@@ -1,0 +1,47 @@
+<!--
+  Scene: install   slot 9.35s
+  Cue times (scene-local seconds, from timing.json):
+       官网下载: 1.15s
+       都能装: 3.68s
+       一行命令: 4.58s
+       开源的: 6.91s
+  Narration: 第一步，去 Ollama 官网下载安装。苹果、Linux 和 Windows 电脑都能装，复制一行命令就行，也可以下安装包。它是开源的，在自己电脑上用不要钱。
+  Visual:    官网下载页真实截图整窗闪 1 秒 → closeup 安装命令一行，mark 框出 → note 气泡「macOS · Linux · Windows」→ 念到“开源的”出 callout「开源 · 本机使用免费」。
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="install" data-width="1080" data-height="1920">
+    <div id="install-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#install-stage");
+    const DUR = 9.35;
+    const C = {"官网下载": 1.15, "都能装": 3.68, "一行命令": 4.58, "开源的": 6.91};
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const SRC = "assets/shots/ollama-download.png";
+    const W = K.window(stage, { src: SRC, iw: 1440, ih: 900, y: 30, w: 800, title: "ollama.com/download", font: 15 });
+    K.T.rise(tl, W.el, 0.1);
+    // OS tabs (macOS / Linux / Windows)
+    const A = W.closeup(tl, [432, 300, 212, 34], 1.15, { y: 0, w: 680, font: 13 });
+    A.mark(tl, [560, 302, 76, 30], Math.max(1.9, C["都能装"] - 0.4));
+    const os3 = K.callout(stage, { x: 60, y: 300, w: 680, center: true, icon: "check", text: "三种系统*都能装*", tone: "good" });
+    K.T.pop(tl, os3, Math.max(1.9, C["都能装"] - 1.0));
+    // the one-line install command: 14px mono in the screenshot; 360px crop at 950 wide -> ~37px, kept above y 780
+    const B = K.shot(stage, { src: SRC, iw: 1440, ih: 900, r: [46, 362, 360, 40], y: 150, w: 950, font: 14 });
+    B.show(tl, C["一行命令"] - 0.3);
+    B.mark(tl, [48, 364, 356, 36], C["一行命令"] + 0.5);
+    const alt = K.callout(stage, { x: 60, y: 430, w: 680, center: true, icon: "file", text: "也可以*下载安装包*", tone: "blue" });
+    K.T.pop(tl, alt, C["一行命令"] + 1.2);
+    const free = K.callout(stage, { x: 60, y: 560, w: 680, center: true, icon: "check", text: "开源 · 本机用*不要钱*", tone: "good" });
+    K.T.pop(tl, free, Math.min(C["开源的"], DUR - 2.2));
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["install"] = tl;
+  </script>
+</template>

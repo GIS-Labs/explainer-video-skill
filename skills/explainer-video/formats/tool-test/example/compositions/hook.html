@@ -1,0 +1,42 @@
+<!--
+  Scene: hook   slot 7.55s
+  Cue times (scene-local seconds, from timing.json):
+       不联网: 0.43s
+       不花钱: 0.93s
+       Ollama: 3.53s
+       两条命令: 5.56s
+  Narration: 不联网，不花钱，也能在自己电脑上用大模型。我拿 Ollama 实测了一遍。装好以后，只要两条命令，就能开口聊天。
+  Visual:    compare 两栏：左「云端 AI」要联网 / 对话传到服务器；右「本机 Ollama」模型下好就离线用 / 对话留在电脑里，念到“两条命令”左叉右勾。
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-stage" class="ev-stage hero"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#hook-stage");
+    const DUR = 7.55;
+    const C = {"不联网": 0.43, "不花钱": 0.93, "Ollama": 3.53, "两条命令": 5.56};
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const Cm = K.compare(box(60, 10, 680, 470), { w: 680, h: 470,
+      a: { title: "云端 AI", icon: "globe", rows: ["要联网才能用", "对话传到云端"] },
+      b: { title: "Ollama", icon: "terminal", rows: ["下好就*离线用*", "对话*留在本机*"] } });
+    stage.querySelectorAll(".ev-cmp .row").forEach((r) => K.css(r, { fontSize: "38px", padding: "20px 18px" }));
+    stage.querySelectorAll(".ev-cmp .head").forEach((r) => K.css(r, { fontSize: "44px", marginBottom: "10px" }));
+    Cm.reveal(tl, "a", 0.3);
+    Cm.reveal(tl, "b", C["不花钱"]);
+    Cm.verdict(tl, "a", false, C["Ollama"]);
+    Cm.verdict(tl, "b", true, C["Ollama"] + 0.4);
+    const tip = K.callout(stage, { x: 60, y: 520, w: 680, center: true, icon: "terminal", text: "装好以后：*两条命令*", tone: "blue" });
+    K.T.pop(tl, tip, Math.min(C["两条命令"] - 0.2, DUR - 2.2));
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

@@ -1,0 +1,43 @@
+<!--
+  Scene: verdict   slot 11.335s
+  Cue times (scene-local seconds, from timing.json):
+       比不上: 1.80s
+       在意隐私: 5.13s
+       七点六个G: 8.37s
+       很吃力: 10.61s
+  Narration: 说实话，这种小模型比不上云端的大模型，复杂问题容易答偏。它适合在意隐私、想离线用、爱折腾的人。这次它占了七点六个G显存，八个G内存的电脑会很吃力。
+  Visual:    compare 两栏：左「适合」在意隐私 / 想离线用 / 爱折腾（打勾）；右「先别急」要答复杂问题 / 内存 8G 以下（提示）；底部 callout「本机实测：运行时占 7.6G 显存」。
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="verdict" data-width="1080" data-height="1920">
+    <div id="verdict-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#verdict-stage");
+    const DUR = 11.335;
+    const C = {"比不上": 1.8, "在意隐私": 5.13, "七点六个G": 8.37, "很吃力": 10.61};
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const top = K.callout(stage, { x: 0, y: 0, w: 800, center: true, icon: "x", text: "小模型比不上*云端大模型*" });
+    K.T.pop(tl, top, C["比不上"] - 0.2);
+    const Cm = K.compare(box(60, 130, 680, 440), { w: 680, h: 440,
+      a: { title: "适合", icon: "check", rows: ["在意隐私", "想离线用", "爱折腾"] },
+      b: { title: "先别急", icon: "x", rows: ["要答复杂问题", "内存 8G 以下"] } });
+    stage.querySelectorAll(".ev-cmp .row").forEach((r) => K.css(r, { fontSize: "38px", padding: "18px 18px" }));
+    Cm.reveal(tl, "b", C["比不上"] + 1.6);
+    Cm.reveal(tl, "a", C["在意隐私"] - 0.3);
+    Cm.verdict(tl, "a", true, C["在意隐私"] + 2.2);
+    const mem = K.callout(stage, { x: 60, y: 620, w: 680, center: true, icon: "db", text: "本机实测：占 *7.6G* 显存", tone: "blue" });
+    K.T.pop(tl, mem, C["七点六个G"] - 0.2);
+    Cm.verdict(tl, "b", false, Math.min(C["很吃力"], DUR - 1.6));
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["verdict"] = tl;
+  </script>
+</template>

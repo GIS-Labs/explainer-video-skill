@@ -1,0 +1,53 @@
+<!--
+  Scene: pull   slot 10.905s
+  Cue times (scene-local seconds, from timing.json):
+       ollama pull: 1.74s
+       小模型: 5.63s
+       两点五个G: 6.49s
+       三分半: 8.22s
+  Narration: 第二步，打开终端，输入 ollama pull，后面跟模型名。我选的是通义千问四十亿参数的小模型，下载两点五个G，本机用了三分半。网速不一样，时间也不一样。
+  Visual:    code 终端打字 ollama pull qwen3:4b-instruct，进度行 100% 2.5 GB、success；下方两个 stat：2.5 GB 下载体积 / 3 分 32 秒 下载用时，标「本机实测」。
+-->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="pull" data-width="1080" data-height="1920">
+    <div id="pull-stage" class="ev-stage"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const K = window.EVKit;
+    const stage = document.querySelector("#pull-stage");
+    const DUR = 10.905;
+    const C = {"ollama pull": 1.74, "小模型": 5.63, "两点五个G": 6.49, "三分半": 8.22};
+    const box = (x, y, w, hh) => K.css(K.h("div", "", stage), { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: hh + "px" });
+
+    const code = K.code(stage, { x: 0, y: 0, w: 800, title: "终端 · 本机实测",
+      lines: ["$ ollama pull qwen3:4b-instruct", "pulling manifest", "pulling 3e4cb1417446: 100%  2.5 GB", "verifying sha256 digest", "{c:success}"] });
+    code.el.style.fontSize = "30px";
+    code.el.style.opacity = 0;
+    K.T.rise(tl, code.el, 0.2);
+    const done = code.type(tl, 0, C["ollama pull"] - 0.3, 16);
+    code.show(tl, 1, Math.min(done + 0.2, C["小模型"]));
+    code.show(tl, 2, C["小模型"] + 0.2);
+    code.show(tl, 3, C["两点五个G"] - 0.4);
+    code.show(tl, 4, C["两点五个G"]);
+    code.highlight(tl, 2, C["两点五个G"]);
+    const mk = (x, v, l) => K.card(stage, { x, y: 390, w: 330, title: v, sub: l });
+    const c1 = mk(60, "*2.5* GB", "下载体积");
+    const c2 = mk(410, "*3* 分 *32* 秒", "下载用时");
+    [c1, c2].forEach((c) => { K.css(c.querySelector("h3"), { fontSize: "52px", justifyContent: "center", textAlign: "center" }); K.css(c.querySelector(".sub"), { textAlign: "center" }); });
+    K.T.rise(tl, c1, C["两点五个G"] + 0.1);
+    K.T.rise(tl, c2, C["三分半"]);
+    const tag = K.sampleTag(stage, "本机实测", { left: "60px", top: "600px" });
+    tl.set(tag, { opacity: 0 }, 0);
+    K.T.fade(tl, tag, C["三分半"] + 0.3);
+    const tip = K.callout(stage, { x: 60, y: 660, w: 680, center: true, icon: "globe", text: "网速不同，用时*也不同*", tone: "blue" });
+    K.T.pop(tl, tip, Math.min(C["三分半"] + 1.2, DUR - 2.2));
+
+    K.enter(tl, stage);
+    K.exit(tl, stage, null, DUR);
+    window.__timelines["pull"] = tl;
+  </script>
+</template>

@@ -338,6 +338,9 @@ def pace_scenes(project: Path, cfg: dict, texts: dict, vdir: Path, pp: dict, log
                     nm.update({"key": metas[s].get("key"), "speed": c["speed"], "seed": c["seed"], "tempo": 1.0,
                                **({"base_seed": metas[s]["base_seed"]} if "base_seed" in metas[s] else {})})
                     metas[s], res[s] = nm, r
+                    # keep the cached raw.wav and its words in step right away: a run stopped before the end
+                    # would otherwise leave the new audio with the old take's word times (captions drift)
+                    (vdir / f"{s}.words.json").write_text(json.dumps(nm, ensure_ascii=False, indent=1), encoding="utf-8")
                     steps[s].append(label)
             for f in (vdir / f"{s}.try.raw.wav", vdir / f"{s}.try.words.json"):
                 f.unlink(missing_ok=True)
