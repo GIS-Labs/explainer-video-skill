@@ -244,13 +244,17 @@ def post_process(src: Path, dst: Path, p: dict, tempo: float = 1.0) -> None:
 
 
 def speech_units(text: str) -> int:
-    """Syllables the voice says: one per CJK character or digit, an English word ~ one per 3 letters."""
+    """Syllables the voice says: one per CJK character or digit, an English word ~ one per 3 letters,
+    an all-caps acronym (AI, MCP, USB) spelled out letter by letter (W counts 3: "double-u")."""
     n = 0
     for m in re.finditer(r"[A-Za-z]+|\d|[^\sA-Za-z\d]", text):
         tok = m.group(0)
         if tok in PUNCT:
             continue
-        n += max(1, round(len(tok) / 3)) if tok[0].isascii() and tok[0].isalpha() else 1
+        if tok[0].isascii() and tok[0].isalpha():
+            n += sum(3 if ch == "W" else 1 for ch in tok) if tok.isupper() and len(tok) <= 5 else max(1, round(len(tok) / 3))
+        else:
+            n += 1
     return n
 
 
