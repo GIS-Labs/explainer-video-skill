@@ -15,6 +15,7 @@ by the agent. This script does the deterministic plumbing around HyperFrames:
   ev.py voices [--engine E]    audition voice presets on the same paragraph (cosyvoice | indextts)
   ev.py layout <dir>           safe-area + fill audit of every scene's key frame
   ev.py keyframes <dir>        one still per scene from the render -> out/keyframes/, out/keyframes.jpg
+  ev.py copy <dir|copy.md>     check the one copy.md shared by 小红书 and 抖音 (标题 ≤ 22 字, 话题 ≤ 5 个)
   ev.py hf <dir> -- <args>     run the pinned HyperFrames CLI inside the project
 
 Only the Python standard library is needed, plus `edge-tts` (voice) and
@@ -1800,6 +1801,93 @@ def cmd_layout(args) -> None:
     sys.exit(1 if errors else 0)
 
 
+COPY_TITLE_MAX = 22     # 小红书 20 字 / 抖音 30 字 的共同口径按最严算：每个字符（汉字、字母、数字、标点、空格、emoji）都算 1 个
+COPY_TOPIC_MAX = 5
+COPY_SECTIONS = ("标题", "正文", "话题")
+
+
+def copy_sections(text: str) -> dict:
+    """copy.md -> {'标题': ..., '正文': ..., '话题': ...} (the `## ` sections, stripped)."""
+    out, cur = {}, None
+    for line in text.splitlines():
+        m = re.match(r"^##\s+(.+?)\s*$", line)
+        if m:
+            cur = m.group(1)
+            out[cur] = []
+        elif cur:
+            out[cur].append(line)
+    return {k: "\n".join(v).strip() for k, v in out.items()}
+
+
+def check_copy(path: Path, label: str = "", episode=None) -> tuple[list[str], list[str], dict]:
+    """Rules for the one copy.md shared by 小红书 and 抖音 (references/cover-and-copy.md). -> (errors, warnings, stats)"""
+    errors, warns = [], []
+    if not path.exists():
+        return [f"{path} not found"], [], {}
+    sec = copy_sections(path.read_text(encoding="utf-8-sig"))
+    for k in COPY_SECTIONS:
+        if not sec.get(k):
+            errors.append(f"missing or empty section `## {k}`")
+    title, body, tags = sec.get("标题", ""), sec.get("正文", ""), sec.get("话题", "")
+    if "\n" in title:
+        errors.append("标题 must be one line")
+    n = len(title)      # code points: a compound emoji (ZWJ / variation selector) counts more than 1, which is the strict side
+    if n > COPY_TITLE_MAX:
+        errors.append(f"标题 is {n} characters (max {COPY_TITLE_MAX}, every character counts 1): {title}")
+    if label and label not in title.replace(" ", "") and label.replace(" ", "") not in title.replace(" ", ""):
+        errors.append(f"标题 must carry the format name '{label}': {title}")
+    if episode and not re.search(rf"(?<!\d)0?{int(episode)}(?!\d)", title):
+        errors.append(f"标题 must carry the episode number ({int(episode):02d}): {title}")
+    topics = re.findall(r"#[^\s#]+", tags)
+    rest = re.sub(r"#[^\s#]+", "", tags).strip()
+    if rest:
+        errors.append(f"话题 must hold only #topics on one line, found extra text: {rest[:30]}")
+    if "\n" in tags:
+        errors.append("话题 must be one line (`#词 #词`)")
+    if len(topics) > COPY_TOPIC_MAX:
+        errors.append(f"{len(topics)} topics (max {COPY_TOPIC_MAX}): {' '.join(topics)}")
+    if not topics:
+        errors.append("no #topics")
+    if len(set(topics)) != len(topics):
+        errors.append(f"duplicate topics: {' '.join(topics)}")
+    if re.search(r"(?<![\w/])#[^\s#]+", body):
+        errors.append("正文 has #topics: put every topic in `## 话题` (they all count toward the 5)")
+    if not re.search(r"下一?期", body):
+        warns.append("正文 has no 下一期 preview")
+    if "关注" not in body:
+        warns.append("正文 has no 关注 line")
+    total = len(title) + len(body) + len(tags)
+    if total > 1000:
+        warns.append(f"标题 + 正文 + 话题 is {total} characters (both platforms cap the note around 1000)")
+    return errors, warns, {"title": title, "title_len": n, "topics": len(topics), "body_len": len(body)}
+
+
+def cmd_copy(args) -> None:
+    p = Path(args.path).resolve()
+    label, episode = args.label or "", args.episode
+    if p.is_dir():
+        if (p / "script.json").exists():
+            data = load_script(p)
+            label = label or (data.get("_format") or {}).get("label", "")
+            episode = episode or data.get("episode")
+            if data.get("_format") and not episode:
+                print("  warn: no \"episode\" in script.json: the 期数 in 标题 is not checked (pass --episode N)")
+        for old in ("xiaohongshu.md", "douyin.md"):
+            if (p / "out" / old).exists():
+                print(f"  note: out/{old} is from the old two-file copy; the delivery is out/copy.md only")
+        p = p / "out" / "copy.md"
+    errors, warns, st = check_copy(p, label, episode)
+    if st:
+        print(f"copy {p.name}: 标题 {st['title_len']}/{COPY_TITLE_MAX} 字，话题 {st['topics']}/{COPY_TOPIC_MAX} 个，正文 {st['body_len']} 字  —  {st['title']}")
+    for w in warns:
+        print(f"  warn: {w}")
+    for e in errors:
+        print(f"  ✗ {e}")
+    if not errors:
+        print("✓ copy ok")
+    sys.exit(1 if errors else 0)
+
+
 def cmd_hf(args) -> None:
     project = Path(args.dir).resolve()
     rest = args.rest[1:] if args.rest[:1] == ["--"] else args.rest
@@ -1832,6 +1920,10 @@ def main() -> None:
     p.set_defaults(fn=cmd_pace)
     p = sp.add_parser("layout"); p.add_argument("dir"); p.set_defaults(fn=cmd_layout)
     p = sp.add_parser("keyframes"); p.add_argument("dir"); p.set_defaults(fn=cmd_keyframes)
+    p = sp.add_parser("copy"); p.add_argument("path", help="project dir (checks out/copy.md) or a copy.md file")
+    p.add_argument("--label", help="format name the title must carry (default: script.json format)")
+    p.add_argument("--episode", type=int, help="episode number the title must carry (default: script.json episode)")
+    p.set_defaults(fn=cmd_copy)
     p = sp.add_parser("hf"); p.add_argument("dir"); p.add_argument("rest", nargs=argparse.REMAINDER); p.set_defaults(fn=cmd_hf)
     args = ap.parse_args()
     args.fn(args)

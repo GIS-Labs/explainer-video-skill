@@ -1,6 +1,6 @@
 ---
 name: explainer-video
-description: 制作知识、工具、软件、技术类的中文讲解短视频和产品介绍/推荐视频（9:16 竖屏），发小红书和抖音。从一个主题出发，依次产出口语化讲解脚本、分镜、图解动画画面（HyperFrames + 可复用组件：提交图、流程图、对比、步骤、代码块；产品介绍用的截图窗口、局部放大、标注气泡、前后对比）、本地 CosyVoice 中文配音和逐句字幕、1080x1920 MP4、封面图、两个平台的标题/简介/话题标签。用户说“做个讲解视频”“把 X 讲成一条短视频”“给 X 做个推荐/介绍视频”“出一条小红书/抖音视频”时使用。
+description: 制作知识、工具、软件、技术类的中文讲解短视频和产品介绍/推荐视频（9:16 竖屏），发小红书和抖音。从一个主题出发，依次产出口语化讲解脚本、分镜、图解动画画面（HyperFrames + 可复用组件：提交图、流程图、对比、步骤、代码块；产品介绍用的截图窗口、局部放大、标注气泡、前后对比）、本地 CosyVoice 中文配音和逐句字幕、1080x1920 MP4、封面图、两个平台共用的一份文案（标题/正文/话题标签）。用户说“做个讲解视频”“把 X 讲成一条短视频”“给 X 做个推荐/介绍视频”“出一条小红书/抖音视频”时使用。
 ---
 
 # 讲解视频（小红书 / 抖音竖屏）
@@ -145,11 +145,16 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 ## 6. 文案
 
-按 `references/cover-and-copy.md` 写 `out/xiaohongshu.md` 和 `out/douyin.md`（标题、正文/简介、话题），两个平台风格不同。
+按 `references/cover-and-copy.md` 写一份 `out/copy.md`，小红书和抖音共用：`## 标题`、`## 正文`、`## 话题` 三段，每段可直接复制粘贴。
+
+- 标题 ≤ 22 个字（汉字、字母、数字、标点、空格、emoji 都算 1 个），含主题关键词、栏目名和期数，如「一分钟讲清 02｜AI为什么会胡说八道」。
+- 话题 ≤ 5 个，一行 `#词 #词`，优先搜索量大的词，栏目名话题可占 1 个。
+- 正文：开头一句说清看完能得到什么 → 3～5 行要点 → 结尾预告下一期 + 关注引导。
+- 写完跑 `EV copy <dir>`（自动查标题字数、栏目名和期数、话题个数和格式），0 错误才交付；交付评论写上标题字数和话题个数。
 
 ## 交付
 
-给用户：`out/video.mp4`（带背景音乐）、`out/video-voice-only.mp4`（只有人声）、首帧 3:4 预览 `out/first-frame-3x4.png`、两张封面、两份文案、`out/keyframes.jpg`（或 `out/keyframes/` 下每场一张），以及预览命令 `EV hf <dir> -- preview`。说明哪些内容是示意（如示例哈希值）。
+给用户：`out/video.mp4`（带背景音乐）、`out/video-voice-only.mp4`（只有人声）、首帧 3:4 预览 `out/first-frame-3x4.png`、两张封面、一份文案 `out/copy.md`、`out/keyframes.jpg`（或 `out/keyframes/` 下每场一张），以及预览命令 `EV hf <dir> -- preview`。说明哪些内容是示意（如示例哈希值）。
 
 ## 参考
 
@@ -159,5 +164,5 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 - `references/design-system.md`：版面、字号、颜色、形状、转场、自检清单
 - `references/components.md`：EVKit 组件 API
 - `references/hyperframes-rules.md`：合成规则、工程结构
-- `references/cover-and-copy.md`：封面和平台文案
+- `references/cover-and-copy.md`：封面和文案（两平台共用一份 copy.md）
 - `references/troubleshooting.md`：常见问题（CosyVoice、FFmpeg、字体、字幕）

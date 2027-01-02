@@ -2,7 +2,7 @@
 
 一个 Claude Code skill：把一个知识、工具、软件或技术主题，做成发小红书和抖音的 9:16 中文讲解短视频。
 
-流程：主题 → 口语化脚本 → 分镜 → 图解动画 → 中文配音和字幕 → 1080x1920 MP4 → 每场关键帧自检 → 封面图 → 小红书、抖音的标题、简介和话题标签。
+流程：主题 → 口语化脚本 → 分镜 → 图解动画 → 中文配音和字幕 → 1080x1920 MP4 → 每场关键帧自检 → 封面图 → 小红书、抖音共用的一份文案（标题、正文、话题）。
 
 - **画面**：[HyperFrames](https://github.com/heygen-com/hyperframes)（HeyGen 开源，HTML/CSS/GSAP 渲染成视频）+ 自带的可复用组件库 EVKit：提交图、流程图、对比、步骤、代码块、大数字、提示卡片；做产品介绍时还有截图窗口、镜头推近、放大镜、标注气泡、前后对比和容量条。每个场景都有会动的主视觉和转场。
 - **版式**：一套写死的设计规范（字号层级、栅格、配色、圆角阴影），背景、章节标签、标题、字幕、进度条自动生成；安全区按抖音、小红书普通作品的实际遮挡高度设置，并有自动版面审核（文字不出安全区、主视觉以画面中线居中、宽度 ≥ 680px、竖直空带 ≤ 15%）。
@@ -127,7 +127,7 @@ python explainer-video-skill/skills/explainer-video/scripts/setup_cosyvoice.py
 #    “用 explainer-video 做一条讲 HTTPS 握手的讲解视频，发小红书和抖音”
 ```
 
-Claude 会按 SKILL.md 走：先给你看脚本，确认后配音、画面、渲染、截关键帧自检，最后产出 `out/video.mp4`、`out/first-frame-3x4.png`（首帧即封面的 3:4 预览）、`out/cover-9x16.png`、`out/cover-3x4.png`、`out/xiaohongshu.md`、`out/douyin.md`、`out/keyframes.jpg`。
+Claude 会按 SKILL.md 走：先给你看脚本，确认后配音、画面、渲染、截关键帧自检，最后产出 `out/video.mp4`、`out/first-frame-3x4.png`（首帧即封面的 3:4 预览）、`out/cover-9x16.png`、`out/cover-3x4.png`、`out/copy.md`（两个平台共用）、`out/keyframes.jpg`。
 
 ### 手动跑一遍样片（验证环境）
 
@@ -157,6 +157,7 @@ $EV cover     examples/git-branch   # 封面 = 成片第 0 帧 -> out/cover-9x16
 | `ev.py voices [--engine E] [--out DIR]` | 每个音色预设各出一段试听 MP3（cosyvoice 或 indextts） |
 | `ev.py pace <dir> --scene ID [--targets 4.6,4.8,5.0]` | 把一场配音按几个整片语速各出一段试听（统一停顿 + speed 参数 + 必要时换种子/atempo），并打印每段用了哪些手段 |
 | `ev.py keyframes <dir>` | 每场关键帧 → out/keyframes/、out/keyframes.jpg |
+| `ev.py copy <dir\|copy.md>` | 文案校验：两平台共用的 out/copy.md，标题 ≤ 22 字（含栏目名和期数）、话题 ≤ 5 个 |
 | `ev.py cover <dir> [--html]` | 封面 → 9:16 和 3:4 两张 PNG，默认取成片第 0 帧（首帧即封面）；`--html` 渲染 `cover/index.html` |
 | `ev.py hf <dir> -- <args>` | 用固定版本调用 HyperFrames CLI（如 `-- preview`、`-- snapshot --at 12`） |
 
