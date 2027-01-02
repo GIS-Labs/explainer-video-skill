@@ -1,0 +1,37 @@
+{
+  "name": "智境行者",
+  "platform": "小红书（抖音同步）",
+  "handle": "智境行者",
+  "positioning": "AI 与未来科技、技术工具实践",
+  "bio": "探索 AI 与未来科技的边界，在数字世界中持续前行。记录技术、工具与实践，把想象变成可落地的方案。",
+  "stage": "起号（2027-01 建品牌层时 35 粉丝）",
+  "style": {
+    "name": "tech",
+    "accent": 1,
+    "layout": 3,
+    "theme": {
+      "bg": "#060b1a",
+      "bg2": "#0b1836",
+      "ink": "#eaf1ff",
+      "muted": "#8d9bc0",
+      "dim": "#46527a",
+      "primary": "#3d8bff",
+      "accent": "#ffb547",
+      "panel-solid": "#111c38",
+      "node-bg": "#0a1430",
+      "code-bg": "#050914",
+      "on-fill": "#060b1a",
+      "on-warn": "#060b1a",
+      "cap-bg": "rgba(6,11,26,0.78)",
+      "cap-line": "rgba(120,170,255,0.16)",
+      "title-ink": "#f2f6ff",
+      "title-shadow": "0 6px 30px rgba(0,0,0,0.55), 0 0 40px rgba(61,139,255,0.25)"
+    },
+    "fonts": { "title": "noto-sans-sc", "body": "noto-sans-sc", "caption": "noto-sans-sc" }
+  },
+  "voice": { "preset": "bright-female", "rate": 6.0 },
+  "outro": {
+    "card": { "title": "智境行者", "body": "「{栏目名}」系列 · 关注看下一期", "icon": "bulb" },
+    "at": "最后一场，收尾那句念完后再留约 1.5 秒"
+  }
+}

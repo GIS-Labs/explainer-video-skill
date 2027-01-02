@@ -136,6 +136,7 @@ def resolve(data: dict) -> dict:
         "transitions": o.get("transition_list") or opts["transitions"][picks["transitions"]],
         "layout": picks["layout"],
         "music": music,
+        "css": o.get("css"),          # extra CSS file (same @section format) appended to the pack's, e.g. a brand's
     }
 
 
@@ -179,13 +180,20 @@ def for_layout(css: str, layout: int) -> str:
     return "\n".join(out)
 
 
-def css_sections(name: str, layout: int | None = None) -> dict:
-    """templates/styles/<name>.css split at `/* @section <id> */` lines -> {id: css}; with `layout`, variants resolved."""
+def css_sections(name: str, layout: int | None = None, extra: str | None = None) -> dict:
+    """templates/styles/<name>.css split at `/* @section <id> */` lines -> {id: css}; with `layout`, variants resolved.
+    `extra`: another CSS file in the same format (a brand's brand.css) whose sections are appended after the pack's."""
     f = STYLE_CSS / f"{name}.css"
-    if not f.exists():
+    text = f.read_text(encoding="utf-8") if f.exists() else ""
+    if extra:
+        ef = Path(extra)
+        if not ef.exists():
+            raise StyleError(f"style.css: {ef} not found")
+        text += "\n/* @section index */\n" + ef.read_text(encoding="utf-8")
+    if not text:
         return {}
     out, cur = {}, "index"
-    for line in f.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         m = re.match(r"\s*/\*\s*@section\s+(\w+)\s*\*/", line)
         if m:
             cur = m.group(1)
@@ -193,6 +201,11 @@ def css_sections(name: str, layout: int | None = None) -> dict:
         out.setdefault(cur, []).append(line)
     res = {k: "\n".join(v) for k, v in out.items()}
     return {k: for_layout(v, layout) for k, v in res.items()} if layout is not None else res
+
+
+def pack_css(st: dict) -> dict:
+    """The resolved style's CSS sections: the pack's, then style.css (a brand's) if any, layout variants resolved."""
+    return css_sections(st["name"], st["layout"], st.get("css"))
 
 
 # --------------------------------------------------------------------------- fonts

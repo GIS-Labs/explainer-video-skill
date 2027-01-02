@@ -87,6 +87,8 @@
 | `scenes[].cues` | 旁白里的原词；`voice` 算出它在场景里第几秒被念到 |
 | `scenes[].visual` | 这一场画面怎么演（分镜说明，写进场景草稿注释） |
 | `style` | 风格包：`tech` / `fresh` / `whiteboard` / `bold`（或中文名），`"auto"` 按主题推荐；对象形式 `{"name", "accent", "layout", "transitions", "track", "theme", "fonts", "type", "reveal", "title_in", "sketch", "paper", "transition_list"}` 固定风格内的组合或覆盖单项，见 `styles.md`。没有这个字段 = `tech` |
+| `brand` | 品牌层 id（`brands/<id>/`，如 `zhijing-xingzhe`）：风格包、配色、背景、封面模板、音色按账号统一，本文件里写的值按键覆盖；没有这个字段 = 不用品牌层。见 `formats.md` |
+| `format` | 栏目 id（`formats/<id>/`，如 `one-minute`）：按它的 `format.md` 写脚本；`ev.py build` 打印栏目和状态。没有这个字段 = 不套栏目 |
 | `voice.engine` | `auto`（按默认引擎、另一个本地引擎、edge-tts 的顺序找已安装的）/ `cosyvoice` / `indextts` / `edge` |
 | `voice.preset` | 音色预设（两个本地引擎通用），见 `assets/voices/voices.json`；默认 `bright-female`，与风格包无关 |
 | `voice.indextts` | `emo_vector`（8 维情绪：开心、愤怒、悲伤、害怕、厌恶、忧郁、惊讶、平静，默认只给开心 0.15；`[]` 关闭）、`prompt_wav`（自带参考音）、`whisper_model` |

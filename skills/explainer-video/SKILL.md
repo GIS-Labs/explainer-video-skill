@@ -5,7 +5,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 # 讲解视频（小红书 / 抖音竖屏）
 
-固定流程：主题 → 选风格包 → 口语化脚本 → 分镜 → 图解动画 → 配音和字幕 → 渲染 → 关键帧自检 → 封面 → 文案。
+固定流程：主题 → 选栏目（和品牌层）→ 选风格包 → 口语化脚本 → 分镜 → 图解动画 → 配音和字幕 → 渲染 → 关键帧自检 → 封面 → 文案。
 
 - 创作部分（脚本、分镜、每个场景的主视觉、封面、文案）由你来写。
 - 机械部分（配音、对时间轴、字幕、背景、章节标签、标题、进度条、中文字体、拼装、渲染、校验、截关键帧）交给 `scripts/ev.py`，不要手写。
@@ -20,6 +20,16 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 
 - 必需：Node 22.19+、FFmpeg、`pip install edge-tts fonttools brotli jieba`。
 - 配音：有 NVIDIA 显卡时用本地引擎，二选一或都装：CosyVoice（`python scripts/setup_cosyvoice.py`）、IndexTTS-2.5（`python scripts/setup_indextts.py`），各约 12 GB；都没装就退回 edge-tts。`script.json` 的 `voice.engine` 或环境变量 `EV_TTS_ENGINE` 指定 `cosyvoice` / `indextts` / `edge`。
+
+## 0.5 选栏目（脚本之前，必读 `references/formats.md`）
+
+账号按栏目沉淀模板：`brands/<账号>/` 是品牌层（配色、背景、封面版式、音色、片尾，每期不变），`formats/<栏目>/` 是栏目层（适用选题、每场做什么、时长节奏、封面和文案写法、示例脚本，带 `status` / 版本 / 修改记录 / 视频清单）。任务没提账号和栏目时跳过这一步，照旧出片。
+
+1. 任务点名了栏目 → 直接用它（不管状态）。没点名 → `EV formats "<选题>"`，只在 status 为 **candidate / stable** 的栏目里匹配，匹配到就按它的 `format.md` 写脚本、做封面和文案。
+2. 匹配不到 → 设计新版式，建 `formats/<新名>/`（`meta.json` status=draft、version 0.1.0；`format.md`；这期脚本放 `example/script.json`），交付评论里说明新建了哪个栏目、结构是什么。
+3. 账号有品牌层就用：`EV init <dir> --title "..." --brand <账号> --format <栏目>`（script.json 写 `"brand"` / `"format"`；品牌的风格包、配色、封面模板、音色自动生效，script.json 里写的值优先）。现有品牌：`zhijing-xingzhe`「智境行者」。
+4. 交付后在栏目 `meta.json` 的 `videos` 记一条。用户验收通过 → 升为 candidate；candidate 再复用一次且数据不低于账号平均 → stable，数据差 → retired。每次改状态都要改 skill、升版本号、推 main、同步团队 skill。
+5. 起号阶段栏目总数不超过 5 个（不含 retired），`EV formats` 会打印在用数量。
 
 ## 1. 脚本（必读 `references/script.md`）
 
@@ -126,6 +136,7 @@ description: 制作知识、工具、软件、技术类的中文讲解短视频�
 ## 参考
 
 - `references/script.md`：口语化脚本写法、script.json 字段
+- `references/formats.md`：品牌层和栏目模板（目录结构、选栏目、状态升降、合并规则）
 - `references/styles.md`：风格包（4 套的样子、怎么选、风格内轮换、覆盖参数、素材版权、新增一套）
 - `references/design-system.md`：版面、字号、颜色、形状、转场、自检清单
 - `references/components.md`：EVKit 组件 API

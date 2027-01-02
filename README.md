@@ -10,6 +10,7 @@
 - **字幕**：CosyVoice 不给逐字时间，用 Whisper 识别 + 原文对齐补上；识别结果和原文对不上的句子会自动重合成。
 - **中文字体**：Noto Sans SC 按用到的字做子集打包进工程，渲染不依赖系统字体。
 - 4 套风格包（科技深色 / 清新浅色的纸卡贴纸 / 手绘白板的边讲边画 / 快节奏大字的一幕一句话），每套打包配色背景、字体、版式、转场动效、背景音乐（旁白 4 套统一）；按主题自动推荐，`script.json` 的 `style` 可指定，风格内的强调色、版式、转场、音乐按视频轮换。详见 `skills/explainer-video/references/styles.md`。
+- 品牌层 + 栏目模板：`brands/<账号>/` 固定一个账号的配色、背景、封面版式、音色和片尾（先有「智境行者」）；`formats/<栏目>/` 沉淀可复用的栏目（脚本结构、节奏、封面和文案写法、示例脚本），按 draft → candidate → stable / retired 管理。`script.json` 写 `brand` / `format` 启用，不写照旧出片。详见 `skills/explainer-video/references/formats.md`。
 - 按风格包配一首 CC0 背景音乐（说话时自动压低约 12 dB，整片 -14 LUFS），同时输出只有人声的版本；不自动发布，最后由你手动上传。
 
 样片：`examples/git-branch`（“Git 分支是怎么工作的”，约 71 秒）。
@@ -146,7 +147,8 @@ $EV cover     examples/git-branch   # 封面 -> out/cover-9x16.png、out/cover-3
 | 命令 | 作用 |
 | --- | --- |
 | `ev.py doctor` | 检查 Node、FFmpeg、edge-tts、fonttools、CosyVoice、jieba、音色参考录音（缺了自动下载）、中文字体 |
-| `ev.py init <dir> --title T [--style S]` | 新建工程（script.json、封面模板、目录），按标题推荐风格包 |
+| `ev.py init <dir> --title T [--style S] [--brand B] [--format F]` | 新建工程（script.json、封面模板、目录），按标题推荐风格包；`--brand` 用品牌层的风格和封面模板，`--format` 记下栏目 |
+| `ev.py formats [主题]` | 列出品牌和栏目（状态、版本、用过几次）；给一个主题时匹配 candidate / stable 栏目 |
 | `ev.py styles [主题]` | 列出风格包；给一个主题时推荐一套 |
 | `ev.py voice <dir> [--force]` | 配音 + 时间轴：场景时长、cue 时间、字幕分组 |
 | `ev.py build <dir>` | 生成背景、章节标签、标题、进度条、字幕、场景草稿、字体子集 |
@@ -173,6 +175,9 @@ skills/explainer-video/
   scripts/voices.py              音色参考录音：校验，缺了自动下载
   scripts/setup_indextts.py      一键安装本地 IndexTTS-2.5
   scripts/styles.py              风格包：加载、按主题推荐、风格内轮换、字体下载校验
+  scripts/formats.py             品牌层和栏目：加载、合并进 script.json、按主题匹配栏目
+  brands/<账号>/                 品牌层：brand.json、brand.css（背景）、cover.html（封面版式）、brand.md
+  formats/<栏目>/                栏目：meta.json（状态、版本、记录、视频清单）、format.md、example/script.json
   assets/styles/styles.json      风格包定义；templates/styles/<名称>.css 是各自的样式
   assets/fonts/fonts.json        风格包字体清单（许可证、来源、SHA-256）
   templates/kit/                 EVKit 组件库（ev-kit.js）和设计规范样式（ev-kit.css）

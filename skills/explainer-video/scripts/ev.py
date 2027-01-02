@@ -7,6 +7,7 @@ by the agent. This script does the deterministic plumbing around HyperFrames:
   ev.py doctor                 check Node / FFmpeg / edge-tts / fonttools / Chinese font
   ev.py init <dir> --title T   scaffold a 1080x1920 project (style pack recommended from the title, or --style)
   ev.py styles [topic]         list the style packs / recommend one for a topic
+  ev.py formats [topic]        list brands and formats (栏目) / match a topic to a candidate or stable format
   ev.py voice <dir>            edge-tts voice per scene + word timings -> timing.json
   ev.py build <dir>            index.html, captions, scene stubs, Chinese font subset
   ev.py cover <dir>            render cover.html -> out/cover-9x16.png + out/cover-3x4.png
@@ -40,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pacing  # noqa: E402
 import voices as voicelib  # noqa: E402
 import styles as stylelib  # noqa: E402
+import formats as fmtlib  # noqa: E402  (brands + formats: references/formats.md)
 
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE.parent / "templates"
@@ -145,8 +147,9 @@ def load_script(project: Path) -> dict:
     if len(set(ids)) != len(ids):
         die("scene ids must be unique")
     try:
+        data = fmtlib.apply(data)     # brand defaults under the explicit values; data["_brand"] / data["_format"]
         return stylelib.apply(data)   # style pack defaults under the explicit values, data["_style"]
-    except stylelib.StyleError as e:
+    except (stylelib.StyleError, fmtlib.FormatError) as e:
         die(str(e))
 
 
@@ -182,7 +185,8 @@ def voice_cfg(data: dict, engine: str | None = None) -> dict:
         engine = next((e for e in order if ENGINES[e][0]()["ok"]), "edge")
     if engine == "edge":
         e = v.get("edge") or v
-        return {"engine": "edge", "name": e.get("name", DEFAULT_VOICE), "rate": e.get("rate", "+12%"),
+        rate = e.get("rate")   # voice.rate as a number is the pace target (local engines), not an edge-tts rate
+        return {"engine": "edge", "name": e.get("name", DEFAULT_VOICE), "rate": rate if isinstance(rate, str) else "+12%",
                 "pitch": e.get("pitch", "+0Hz"), "volume": e.get("volume", "+0%")}
     if engine not in ENGINES:
         die(f"unknown voice.engine '{engine}': auto, cosyvoice, indextts or edge")
@@ -453,6 +457,13 @@ def cmd_styles(args) -> None:
                 print(f"  {k:<11} 命中 {len(h)}：{' '.join(dict.fromkeys(h))}")
 
 
+def cmd_formats(args) -> None:
+    try:
+        print(fmtlib.listing(" ".join(args.topic)))
+    except fmtlib.FormatError as e:
+        die(str(e))
+
+
 # --------------------------------------------------------------------------- doctor
 
 def cmd_doctor(_args) -> None:
@@ -541,17 +552,33 @@ def cmd_init(args) -> None:
         data["title"] = args.title or project.name
         data["topic"] = args.title or ""
         try:
-            data["style"] = stylelib.canonical(args.style) if args.style else stylelib.recommend(data["title"])[0]
-        except stylelib.StyleError as e:
+            if args.brand:
+                b = fmtlib.brand(args.brand)
+                data["brand"] = b["id"]
+                print(f"  brand {b['id']} ({b.get('name', '')})：风格包、配色、音色按品牌层，script.json 里写的值优先")
+            if args.format:
+                f = fmtlib.fmt(args.format)
+                data["format"] = f["id"]
+                print(f"  format {f['id']} ({f.get('label', '')}, {f['status']})：按 formats/{f['id']}/format.md 写脚本，"
+                      f"示例 formats/{f['id']}/example/script.json")
+            if args.style:
+                data["style"] = stylelib.canonical(args.style)
+            elif args.brand:       # a brand sets its own style (pack + accent + layout + theme): leave "style" out
+                data.pop("style", None)
+            else:
+                data["style"] = stylelib.recommend(data["title"])[0]
+            pack = data.get("style") or stylelib.canonical((fmtlib.brand(args.brand).get("style") or {}).get("name") or stylelib.DEFAULT)
+        except (stylelib.StyleError, fmtlib.FormatError) as e:
             die(str(e))
-        pk = stylelib.packs()[data["style"]]
-        print(f"  style {data['style']} ({pk['label']}, 适合{pk['fits']})" + ("" if args.style else "：按标题推荐，改 script.json 的 style 可换")
+        pk = stylelib.packs()[pack]
+        print(f"  style {pack} ({pk['label']}, 适合{pk['fits']})" + ("" if args.style else "：品牌层指定" if args.brand else "：按标题推荐，改 script.json 的 style 可换")
               + f"；音乐 {' / '.join(pk['music']['tracks'])}")
         sp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     cover = project / "cover" / "index.html"   # its own mini project: one root composition per folder
     if not cover.exists():
         cover.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(TEMPLATES / "cover.html", cover)
+        bc = Path(fmtlib.brand(args.brand)["dir"]) / "cover.html" if args.brand else None   # the brand's cover layout
+        shutil.copy(bc if bc and bc.exists() else TEMPLATES / "cover.html", cover)
         (project / "cover" / "hyperframes.json").write_text(json.dumps({"name": "cover"}) + "\n", encoding="utf-8")
     gi = project / ".gitignore"
     if not gi.exists():
@@ -1087,7 +1114,7 @@ def style_json(data: dict, ids: list[str]) -> str:
 
 def render_index(data: dict, timing: dict, shared_css: str = "") -> str:
     st = data["_style"]
-    css = stylelib.css_sections(st["name"], st["layout"])
+    css = stylelib.pack_css(st)
     lay = f"lay-{st['layout']}"
     dx, dy = (st.get("drift") or [0, 0])[:2]
     hosts, audios = [], []
@@ -1207,7 +1234,7 @@ def render_chrome(data: dict, timing: dict) -> str:
     .seg {{ position: absolute; top: {PROG_Y}px; height: 8px; border-radius: 4px; background: var(--prog-track, rgba(255,255,255,0.12)); overflow: hidden; }}
     .seg .fill {{ width: 100%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transform-origin: 0 50%; }}
     /* style pack '{sty["name"]}' (templates/styles/{sty["name"]}.css, section chrome) */
-{stylelib.css_sections(sty["name"], sty["layout"]).get("chrome", "")}
+{stylelib.pack_css(sty).get("chrome", "")}
   </style>
   <div id="root" class="lay-{sty["layout"]}" data-composition-id="chrome" data-width="{W}" data-height="{H}" data-layout-allow-overlap>
 {chr(10).join(els)}
@@ -1249,7 +1276,7 @@ def render_captions(data: dict, timing: dict) -> str:
       background: {style.get('box', 'var(--cap-bg, rgba(8,12,26,0.72))')}; border: 2px solid var(--cap-line, rgba(255,255,255,0.10));
       box-shadow: var(--cap-shadow, 0 10px 30px rgba(0,0,0,0.35)); }}
     /* style pack '{st["name"]}' (templates/styles/{st["name"]}.css, section captions) */
-{stylelib.css_sections(st["name"], st["layout"]).get("captions", "")}
+{stylelib.pack_css(st).get("captions", "")}
   </style>
   <div id="root" data-composition-id="captions" data-width="{W}" data-height="{H}">
 {chr(10).join(groups)}
@@ -1299,6 +1326,8 @@ def cmd_build(args) -> None:
     (project / "index.html").write_text(render_index(data, timing, shared), encoding="utf-8")
     build_font(project, data)
     st = data["_style"]
+    if fmtlib.describe(data):
+        print(f"  {fmtlib.describe(data)}")
     print(f"  {stylelib.describe(st)}")
     print("  transitions: " + ", ".join(f"{k} {v}" for k, v in stylelib.scene_transitions(st, [s['id'] for s in timing['scenes']]).items())
           + "  (scenes that call EVKit.enter(tl, stage) without a kind)")
@@ -1316,7 +1345,7 @@ COVER_STYLE = re.compile(r'<style id="ev-style">.*?</style>\s*<script id="ev-sty
 def cover_style(data: dict) -> str:
     """The style pack's block in cover/index.html (fonts, colours, background, components), regenerated by ev.py cover."""
     st = data["_style"]
-    css = stylelib.css_sections(st["name"], st["layout"])
+    css = stylelib.pack_css(st)
     return (f'<style id="ev-style">\n      /* GENERATED by ev.py cover from style pack \'{st["name"]}\' ({st["label"]}); edits here are overwritten.\n'
             f'         Change the look with script.json style / theme; put your own cover CSS in the next style block. */\n'
             f'{font_faces(data)}\n      :root {{ {theme_vars(data.get("theme"))} }}\n'
@@ -1649,7 +1678,10 @@ def main() -> None:
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("doctor").set_defaults(fn=cmd_doctor)
     p = sp.add_parser("init"); p.add_argument("dir"); p.add_argument("--title")
-    p.add_argument("--style", help="style pack: tech | fresh | whiteboard | bold (default: recommended from the title)"); p.set_defaults(fn=cmd_init)
+    p.add_argument("--style", help="style pack: tech | fresh | whiteboard | bold (default: recommended from the title)")
+    p.add_argument("--brand", help="brand layer in brands/ (account colours, fonts, cover, voice), e.g. zhijing-xingzhe")
+    p.add_argument("--format", help="format (栏目) in formats/, e.g. one-minute"); p.set_defaults(fn=cmd_init)
+    p = sp.add_parser("formats"); p.add_argument("topic", nargs="*"); p.set_defaults(fn=cmd_formats)
     p = sp.add_parser("styles"); p.add_argument("topic", nargs="*"); p.set_defaults(fn=cmd_styles)
     p = sp.add_parser("voice"); p.add_argument("dir"); p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_voice)
     p = sp.add_parser("build"); p.add_argument("dir"); p.set_defaults(fn=cmd_build)
